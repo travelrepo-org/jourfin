@@ -35,7 +35,9 @@ the few items still open are at the end.
 | 26 | Media tray | At the bottom of the editor, above the filmstrip; to be confirmed in real use. | JOURFIN_UX §2.5 |
 | 27 | Free order | Nothing requires a trip, a time or a place. The Timeline page is always present but may be empty; chapters are named groups in the user's order; a book from an unordered pile is a supported use. | JOURFIN_UX §1.1, GEO §7 |
 | 28 | Mark | Candidate 08, the page with Jourfold's landscape, is the Jourfin mark (`assets/branding/mark.svg`). | BRAND.md |
-| 29 | Kind icons | The app mark never changes with the current output; each output kind ships its own 24-grid icon shown wherever the kind is named. | BRAND.md, OUTPUTS §6 |
+| 29 | Kind marks | The app mark never changes with the current output; each output kind ships its own coloured mark (book = candidate 02, video = 03, slideshow = 06, calendar new) shown in the sidebar's output list and wherever the kind is named. | BRAND.md, OUTPUTS §6 |
+| 30 | Trips from GitHub | Jourfin links trips from GitHub through TravelRepo's `GitHubProvider` and Git libraries: sign in, list the App's installations and TravelRepo repositories, clone read-only into Jourfin's cache, record remote URL and commit in the project. Planned for 0.7. | jourfold-integration §5, ROADMAP 0.7 |
+| 31 | GitHub sign-in shared with Jourfold | Same GitHub App as Jourfold (client id at build time), so repositories granted once are visible in both; Jourfin signs in itself by device flow. "Use Jourfold's sign-in" copies Jourfold's token from the OS secret store only on an explicit click, with the macOS keychain prompt as is, and never the other way round. | jourfold-integration §5 |
 
 ## Still open
 

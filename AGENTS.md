@@ -125,6 +125,8 @@ the pool to come back to, for the next production or the next draft.
 - Exports can strip location metadata. Photo books and videos are shared; coordinates of someone's home are
   not. Offer this where locations are rendered.
 - Immich API keys and similar secrets go through the OS secret store, never into the project file or logs.
+  Jourfin may copy Jourfold's GitHub token into its own store entry only on an explicit click; it never
+  reads another app's secrets silently.
 
 ## Testing
 

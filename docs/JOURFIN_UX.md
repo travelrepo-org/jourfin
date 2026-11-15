@@ -62,9 +62,10 @@ Top to bottom, as Jourfold's:
   and "Close project" (back to the start screen).
 - Search field "Search… Ctrl K": the command palette.
 - Sections with uppercase headers: **Collect** (Trips, Photos, Sources, Tracks, Timeline, Map),
-  **Arrange** (Storyboard, Pages), **Produce** (Outputs). Items carry count pills where a count helps
-  (photos, trips, tracks, outputs). The Timeline item is always present; without anything to line up it
-  shows "empty" instead of a count.
+  **Arrange** (Storyboard, Pages), **Produce** (Outputs, followed by one indented line per output in the
+  project with its coloured kind mark, title and kind; clicking opens it in Pages). Items carry count
+  pills where a count helps (photos, trips, tracks, outputs). The Timeline item is always present;
+  without anything to line up it shows "empty" instead of a count.
 - Bottom: the problems indicator ("2 things to check", highlighted like Jourfold's Inbox), a two-line
   status ("Saved · portable file" / "1.8 GB in one file", or "linked file" / "Originals stay in their
   folders"), and Settings. Collapsible to icons.
@@ -84,9 +85,9 @@ Two lines, as Jourfold's trip header:
 
 Below the header, the workspace starts with a toolbar row on the app background, like Jourfold's
 Timetable | List | Map bar: a segmented control where the page has views (Photos: Grid | List | Map;
-Timeline: Days | Cameras | Whole trip; Pages: the output being edited, each kind with its own icon), a
-short status text, and the page's actions on the right. Kind icons appear wherever a kind is named; the
-app mark in the sidebar never changes with the output (BRAND.md, "Kind icons").
+Timeline: Days | Cameras | Whole trip; Pages: the output being edited, each kind with its coloured mark),
+a short status text, and the page's actions on the right. Kind marks appear wherever a kind is named;
+the app mark in the sidebar never changes with the output (BRAND.md, "Kind marks").
 
 ### 2.3 Bell
 
@@ -137,8 +138,10 @@ Command palette with Ctrl+K as in Jourfold; every command has an id and can be r
 
 ### Trips
 The linked trips (title, dates, variant, commit), each with "Update from trip", "Change variant", "Open in
-Jourfold" and "Unlink", and "Link a trip" to add another (a calendar for a year links several). Without
-any: an explanation of what a trip adds.
+Jourfold" and "Unlink", and "Link a trip" to add another (a calendar for a year links several). "Link a
+trip" has three tabs: a local folder, Jourfold's trips (from Jourfold's library when Jourfold is found),
+and from 0.7 GitHub (sign in, or "Use Jourfold's sign-in"; search as in Jourfold; the clone stays
+read-only in Jourfin's cache). Without any trip: an explanation of what a trip adds.
 
 ### Words
 In the interface, the things inside a project are called by what they are: photo book, slideshow, video,
@@ -251,7 +254,8 @@ using an online style without attribution room. Never color alone; icon and text
 
 ## 8. Settings
 
-General (language, theme, density, reduced motion), Sources (defaults, Immich servers), Maps (online
+General (language, theme, density, reduced motion), Sources (defaults, Immich servers), GitHub (account,
+App, cache, disconnect; from 0.7), Maps (online
 styles opt-in, providers, cache size), Video (ffmpeg path, default preset), Fonts (bundling policy),
 Privacy (default export options), Advanced (data folder, logs, template folders, show ids).
 

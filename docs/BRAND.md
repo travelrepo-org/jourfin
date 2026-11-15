@@ -38,18 +38,29 @@ the UI mockups:
 
 The candidates draw the route as a stroke and are kept as they were for reference.
 
-## Kind icons
+## Kind marks
 
 The app mark never changes: the lockup in the sidebar says which app is open, and a mark that changed
 with the current output would blur that (and the dock icon could not follow). Instead each output kind
-brings its own icon, and the workspace shows it wherever a kind is named: the segmented control in the
-Pages toolbar, the Outputs cards, "used in" badges on photos, the export dialog header, the inspector's
-icon square for a production. The four built-in icons are `assets/branding/kinds/{photobook,video,
-slideshow,calendar}.svg`: 24-grid, stroke 2, round caps, in Lucide's language, each with a small route
-line so they read as a family (the book is candidate 02 reduced, the video is candidate 03 reduced).
-`eng/icons.py` converts them into `Icons.axaml` like any Lucide icon. An output format added later ships
-its icon the same way (OUTPUTS.md §6); without one the UI shows a generic page icon, never another
-kind's.
+brings its own **coloured mark** in the family palette, a small sibling of the app mark, and the
+workspace shows it wherever a kind or an output is named: the output list under Produce in the sidebar,
+the segmented control in the Pages toolbar, the Outputs cards, "used in" badges on photos, the export
+dialog header, the inspector's icon square for an output. The four built-in marks are
+`assets/branding/kinds/{photobook,video,slideshow,calendar}.svg`, 110 × 110 like `mark.svg`:
+
+| Kind | Mark |
+| --- | --- |
+| Photo book | candidate 02, the open book with the mint ribbon |
+| Video | candidate 03, the film slide |
+| Slideshow | candidate 06, the fanned pages |
+| Calendar | a navy page with a mint header band, two rings, teal day cells and the pin on one day |
+
+They are drawn so they still read at 16 px (the sidebar list uses 20 px, badges 14 px); each gets the
+same filled-ribbon treatment as the app mark before 0.1 ends. `eng/brand.py` turns them into
+`DrawingImage`s (`Brand.Kind.Photobook` and so on) next to the app mark. These are the only coloured
+pictograms in the chrome; navigation and actions keep Lucide's monochrome strokes, so colour means "a
+thing you made", as the trip avatar does in Jourfold. An output format added later ships its mark the
+same way (OUTPUTS.md §6); without one the UI shows a navy page with the pin, never another kind's mark.
 
 Lockups (mark + wordmark, light and dark) follow Jourfold's `lockup.svg` and `lockup-dark.svg` layout.
 The wordmark is set in Outfit SemiBold and converted to paths, with the same tracking as Jourfold's, so

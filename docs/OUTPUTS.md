@@ -140,9 +140,10 @@ show in folder, or start the next output from the same production.
 2. Implement `IOutputFormat`; declare capabilities honestly (the UI hides time controls for static
    outputs).
 3. Add a `preset` template under `templates/presets/` for its sizes and durations.
-3a. Ship a kind icon: a 24-grid monochrome stroke SVG in Lucide's language (see BRAND.md, "Kind icons"),
-    converted with `eng/icons.py`. `IOutputFormat.IconKey` names it. It appears in the Pages toolbar, on
-    the Outputs page, in "used in" badges and the export dialog; the app mark never changes with the kind.
+3a. Ship a kind mark: a 110 × 110 coloured SVG in the family palette (see BRAND.md, "Kind marks"),
+    converted with `eng/brand.py`. `IOutputFormat.MarkKey` names it. It appears in the sidebar's output
+    list, the Pages toolbar, the Outputs page, "used in" badges and the export dialog; the app mark never
+    changes with the kind.
 4. Register it at the composition roots.
 5. Add a reference render in `Jourfin.RenderTests`, a sample export in `samples/`, a section here, and
    the strings for its name and options in `Jourfin.UI/Strings`.

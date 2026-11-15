@@ -79,6 +79,15 @@ Dates are not promised.
 - Screenshot capture tool and README screenshots; user guide; release notes pipeline; install scripts;
   packaging for all six RIDs; macOS signing.
 
+## 0.7 Trips from GitHub
+
+- "Link a trip → From GitHub" with TravelRepo's `GitHubProvider` and Git libraries: device-flow sign-in
+  with the same GitHub App as Jourfold, repository search with progress, read-only clone into the cache,
+  remote URL and commit in the project, "Update from trip" by fetch.
+- "Use Jourfold's sign-in" (explicit, one-way copy of the token from Jourfold's secret store entry).
+- Settings → GitHub; shared trips on the start screen; tests with a fake secret store and TravelRepo's
+  HTTP seam, no live GitHub in CI.
+
 ## 1.0 Acceptance
 
 - Acceptance matrix like Jourfold's `V1_ACCEPTANCE_CRITERIA.md`: every documented behaviour verified on

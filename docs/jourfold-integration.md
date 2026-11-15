@@ -67,7 +67,40 @@ Protocol version 1 is this argument set. Jourfold passes only what the launcher 
   `jourfold/launcher.json` from version X on (a Jourfold change), or Jourfin falls back to the `jourfold://`
   scheme that Jourfold already registers. Until then the button is hidden when Jourfold is not found.
 
-## 5. Later (not v1)
+## 5. Trips from GitHub and the shared sign-in (0.7)
+
+Jourfold keeps trips on GitHub through TravelRepo's `GitHubProvider` (GitHub App, device flow, no
+client secret in the app) and `TravelRepo.Git`. Jourfin reuses both libraries unchanged; nothing is
+re-implemented.
+
+- **Same App.** Jourfin's release build receives the same GitHub App client id as Jourfold's
+  (`JourfinGitHubClientId` from the organisation's repository variable, stored as assembly metadata
+  exactly as Jourfold does). The App's installation is per user and repository, so a repository a user
+  granted to the App for Jourfold is visible to Jourfin after Jourfin signs in. Builds without the id
+  ask for one, as Jourfold's do.
+- **Own sign-in first.** "Link a trip → From GitHub" signs in with the device flow (a code and a browser
+  page, half a minute), stores the token in Jourfin's own entry of the OS secret store (application
+  "Jourfin"), lists installations and TravelRepo repositories with TravelRepo's discovery, and clones
+  the chosen one read-only into Jourfin's cache (`<data>/trips/<hash>/`). The project records the remote
+  URL, the variant and the commit; "Update from trip" fetches. Jourfin never pushes, never writes into
+  the clone, and never stores a token in the project file.
+- **"Use Jourfold's sign-in".** Offered when Jourfold's launcher file exists and its secret store entry
+  is readable: Jourfin copies the token into its own entry once, on an explicit click, and says so in
+  one sentence ("Jourfin now uses the GitHub account you connected in Jourfold. Disconnecting in one
+  app does not disconnect the other."). Linux Secret Service and Windows Credential Manager allow the
+  read; the macOS keychain asks the user with its own dialog, which is the right moment to say what is
+  happening. Jourfold never reads Jourfin's entry. Tokens of the App do not expire (TravelRepo's
+  provider has no refresh step); if the App is ever switched to expiring tokens, the copy becomes a
+  single shared entry owned by TravelRepo (application "TravelRepo") with a refresh lock, and both
+  apps move to it in the same release.
+- **Search.** The GitHub tab of "Link a trip" has Jourfold's search over the installations' repositories,
+  with the same progress bar and the same "not installed for any repository" explanation that opens
+  the App's installation page. Shared trips appear in Jourfin's start screen under "From a trip" with a
+  cloud icon, as in Jourfold's library.
+- **Privacy.** Nothing is fetched before the user picks a repository; Settings → GitHub shows the account,
+  the App, the cache size and "Disconnect" (which also offers to delete the cached clones).
+
+## 6. Later (not v1)
 
 - Jourfin attaches the finished PDF to the trip as a TravelRepo document, through TravelRepo commands, as
   an explicit user action.

@@ -24,9 +24,11 @@ has to invent tooling. The brand is complete enough for the shell and the instal
    `eng/macos-icon.cs`) renders from `mark.svg`: `icon-16/32/64/128/256/512.png`, `jourfin.ico` (16 to 256)
    and `jourfin.icns` (macOS body and shadow as Jourfold's). Outputs are checked in; a CI step regenerates
    them and fails on a diff, so the master stays the only source. Wire `ApplicationIcon` and the packaging.
-4. **Kind icons and Lucide icons.** `eng/icons.py` converts `assets/branding/kinds/*.svg` and the Lucide
-   icons the shell needs (pin the same Lucide version as Jourfold) into `src/Jourfin.UI/Theme/Icons.axaml`;
-   the `Icon` control is copied from Jourfold. Document the icon list in the script header.
+4. **Kind marks and Lucide icons.** `eng/brand.py` also converts the four coloured kind marks in
+   `assets/branding/kinds/*.svg` into `Brand.axaml` (`Brand.Kind.<Kind>`), after their routes are turned
+   into filled ribbons like the app mark's. `eng/icons.py` converts the Lucide icons the shell needs (pin
+   the same Lucide version as Jourfold) into `src/Jourfin.UI/Theme/Icons.axaml`; the `Icon` control is
+   copied from Jourfold. Document the icon list in the script header.
 5. **Tokens.** Copy Jourfold's `Tokens.axaml` (light and dark) into `Jourfin.UI/Theme/`, add the editor
    tokens from BRAND.md (`Canvas.Bg`, `Canvas.PageShadow`, `Guide`, `Provenance.*`), and add a test that
    compares every shared key's value with Jourfold's file when the sibling checkout exists (skipped,

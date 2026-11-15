@@ -141,7 +141,10 @@ Owns: opening a TravelRepo trip (folder, specific commit or variant), mapping en
 from days, places with coordinates, transport legs with from/to/time, stays per night, people, documents
 usable as images, trip title/dates/zone), the `TripReference` (path, remote URL, commit, variant) and
 re-linking when the folder moved. A project may link several trips; everything derived from a trip
-carries its id, and the fusion runs per trip with separate time ranges. Depends on Core and TravelRepo libraries. Read-only.
+carries its id, and the fusion runs per trip with separate time ranges. Depends on Core and TravelRepo
+libraries. Read-only. From 0.7 a trip may also come from GitHub: `TravelRepo.Providers.GitHub` for
+sign-in and discovery, `TravelRepo.Git` for a read-only clone in Jourfin's cache, the `TripReference`
+then carries the remote URL (see jourfold-integration.md §5).
 
 ### Jourfin.Media
 
@@ -174,8 +177,8 @@ Templates. Headless; no Avalonia.
 
 Each implements `IOutputFormat`:
 - `OutputCapabilities` (static pages, time, audio, print, interactivity),
-- `Kind` (stable id used by the format and the strings) and `IconKey` (the kind icon from the format's
-  package; the UI shows it wherever the kind is named, never in place of the app mark),
+- `Kind` (stable id used by the format and the strings) and `MarkKey` (the kind's coloured mark from the
+  format's package; the UI shows it wherever the kind is named, never in place of the app mark),
 - `Prepare(project, production)` → diagnostics (missing fonts, low-resolution photos, unattributed maps),
 - `RenderAsync(project, production, target, progress, cancellation)`.
 
