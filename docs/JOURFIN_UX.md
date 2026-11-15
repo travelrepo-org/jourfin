@@ -6,7 +6,7 @@ trip is and uses that to do most of the work before the user touches a page.
 
 ## 1. Workflow
 
-Three stages, visible as the three main sections of the navigation sidebar, always reachable:
+Three stages, visible as the three sections of the navigation sidebar, always reachable:
 
 ```text
 Collect  →  Arrange  →  Produce
@@ -14,28 +14,123 @@ Collect  →  Arrange  →  Produce
 
 - **Collect**: the trip, media sources, tracks, the timeline, the map of everything.
 - **Arrange**: storyboard (chapters and chosen photos) and the page editor.
-- **Produce**: productions and exports.
+- **Produce**: outputs and exports.
 
 Creating a project asks two things: a name and the storage mode, portable (originals in the file, with
 a size estimate as photos arrive) or linked (small file, originals stay at their sources), each explained
 in two lines; the mode can be changed later. A new project from Jourfold then lands in Collect with the
-trip already in place and asks for photos. A new empty project lands in Collect with "Add photos". "Build a first draft" in Arrange creates a storyboard and
-a production from templates in one step; most users should see a finished-looking book within a minute of
-adding photos and then improve it.
+trip already in place and asks for photos. A new empty project lands in Collect with "Add photos". "Build
+a first draft" in Arrange creates a storyboard and an output from templates in one step; most users
+should see a finished-looking book within a minute of adding photos and then improve it.
+
+### 1.1 Ways of working
+
+Jourfin is built for trips, but it must not insist on one. All of these are supported, in one interface,
+with the same pages:
+
+| Way | What exists | What Jourfin does | What stays quiet |
+| --- | --- | --- | --- |
+| Trip | TravelRepo trip, photos, maybe tracks | Timeline, calibration, chapters per day, map pages, suggested titles and photos | nothing |
+| Photos with times | photos with timestamps, maybe GPS, no trip | Clustering into chapters, gazetteer titles, maps where positions exist | trip-only elements (plan, stays, legs) |
+| Free order | photos, nothing else | Chapters are named groups; pages follow the order the user gives; templates, text, free placement, calendar | Timeline (present, empty), suggestions that need time or place, map region auto |
+
+The third row is the "chaos book": a year of odds and ends, a themed album, a calendar from a shoebox of
+scans. Nothing asks for a date; nothing invents one. When a trip, tracks or dates arrive later, the
+suggestions appear, and like all suggestions they can be ignored.
+
+Decided in review (15 Nov 2026): sidebar section headers are enough as the stage indicator and more may
+be added; the media tray stays at the bottom of the editor (to be confirmed in real use); the timeline
+lanes as drafted.
 
 ## 2. Shell
 
+The shell is Jourfold's, so the two apps feel like sisters. Where this document says "as Jourfold", the
+Jourfold implementation (`ShellViews.cs`, `Dialogs.About.cs`, the trip library) is the reference, and
+Jourfin's tokens, radii and spacing are the same values.
+
 ```text
-Navigation sidebar | Main workspace | Inspector
+Navigation sidebar (236) | Main workspace | Inspector (384)
 ```
 
-- Sidebar: project title, Collect / Arrange / Produce sections with their pages, and at the bottom the
-  problems indicator and settings. Collapsible to icons.
-- Workspace: the current page's content.
-- Inspector: properties of the selection; docked right, collapsible. On the canvas it is where precise
-  values live (position, size, rotation, crop, perspective, font, binding).
-- Bottom strip in Arrange: the media tray (chapter's photos, unplaced photos) and the page filmstrip.
-- Command palette with Ctrl+K as in Jourfold; every command has an id and can be remapped.
+### 2.1 Sidebar
+
+Top to bottom, as Jourfold's:
+
+- Lockup: the mark, the "Jourfin" wordmark and the version in small muted type ("v0.1.0").
+- Project switcher: a square avatar with the project's initials on a soft colour, the project title, a
+  subline ("4 outputs · 412 photos"), a chevron. The menu lists recent projects, "Open…", "New project…"
+  and "Close project" (back to the start screen).
+- Search field "Search… Ctrl K": the command palette.
+- Sections with uppercase headers: **Collect** (Trips, Photos, Sources, Tracks, Timeline, Map),
+  **Arrange** (Storyboard, Pages), **Produce** (Outputs). Items carry count pills where a count helps
+  (photos, trips, tracks, outputs). The Timeline item is always present; without anything to line up it
+  shows "empty" instead of a count.
+- Bottom: the problems indicator ("2 things to check", highlighted like Jourfold's Inbox), a two-line
+  status ("Saved · portable file" / "1.8 GB in one file", or "linked file" / "Originals stay in their
+  folders"), and Settings. Collapsible to icons.
+
+### 2.2 Header
+
+Two lines, as Jourfold's trip header:
+
+- Line 1: the project title; a soft chip for the linked trip and variant ("Spring in Japan · Main plan ▾",
+  with the trip menu: update from trip, change variant, open in Jourfold, link another; "3 trips ▾" when
+  several; a dashed "No trip · link one" when none). Right: the assistant indicator (a dot and "Assistant
+  connected" when an MCP client is attached, nothing otherwise), the bell, "Open in Jourfold", the export
+  menu icon, the primary "+ Add" (quick add: photos, page, chapter, output; Ctrl+N) and the "···" menu.
+- Line 2: metadata in small type with icons: dates, zone, a "Sample" pill for sample projects, the save
+  state with a check icon ("Saved · portable file"), and the trip state ("Trip up to date" or "Trip
+  changed · Update").
+
+Below the header, the workspace starts with a toolbar row on the app background, like Jourfold's
+Timetable | List | Map bar: a segmented control where the page has views (Photos: Grid | List | Map;
+Timeline: Days | Cameras | Whole trip; Pages: the output being edited), a short status text, and the
+page's actions on the right.
+
+### 2.3 Bell
+
+The bell is Jourfold's reminders bell with Jourfin's content: **Things to check** (the problems list,
+each with Show, Later and Done; errors that block an export are marked with an icon and the words
+"Blocks export", never colour alone) and **Working** (background work: scans, imports, renders, exports
+with progress; finished exports with Open and Show in folder). The count badge shows the number of
+things to check. A finished export also becomes a system notification when Jourfin is in the
+background, controlled by the same setting as Jourfold's desktop notifications. Without a trip there are
+no reminders; the list is simply shorter.
+
+### 2.4 Inspector
+
+Docked right, 384 px, collapsible, as Jourfold's: a soft icon square, an uppercase type label ("PHOTO",
+"CHAPTER", "CAMERA", "MONTH") with a subtitle, "···" and close; the title; a segmented tab strip
+(Details | Caption | Used in for a photo; Layout | Image | Caption on the canvas; Clock | Photos for a
+camera); then sections with uppercase labels. On the canvas it is where precise values live (position,
+size, rotation, crop, perspective, font, binding).
+
+### 2.5 Editor strip
+
+Bottom strip in Arrange: the media tray (chapter's photos, unplaced photos, whole library) above the page
+filmstrip. Decided for now; to be confirmed in real use.
+
+### 2.6 Start screen
+
+Jourfin opens, like Jourfold, with a library: a top bar with the lockup, "Search projects", Settings,
+"Open" and "+ New project"; the headline "Your projects" with the line "Each project is one file on this
+computer. Nothing is uploaded unless you export and share it."; a filter (All | Recent | From a trip);
+project cards with a cover from the project's photos, the kinds it holds as pills, trips and photo count,
+storage mode and size, last opened, and a warning line when originals are missing; a "New project" card
+with "Blank" and "From a Jourfold trip" (lists Jourfold's trips when Jourfold is found). When Jourfin was
+started from Jourfold with a trip, a bar offers to create the project for it.
+
+### 2.7 About and Settings
+
+The About dialog is Jourfold's: the mark, the name, "Version 0.1.0 “Code Name”, build <commit>", a
+tagline; cards for Jourfin (license, Website, Read license, Source code, Version history), TravelRepo
+(SDK and format version, license, source), Jourfold (version found, or "not found"), Tools and data
+(ffmpeg found or bundled, Natural Earth, fonts) and Open-source components with Notices; the OS and
+runtime line; Copy details and Close. Code names come from the same adjective-and-animal list as
+Jourfold's. Settings is Jourfold's dialog with a left navigation (§8) and "About Jourfin" at the bottom
+left.
+
+Command palette with Ctrl+K as in Jourfold; every command has an id and can be remapped.
 
 ## 3. Collect
 
@@ -72,11 +167,15 @@ Imported tracks with device, time span, distance, point count; a small map previ
 to a camera as calibration helper.
 
 ### Timeline
-The heart of Collect. A horizontal time axis across the trip's days with three lanes: schedule items (from
+The heart of Collect when there is a trip or timed photos, and an empty page otherwise. A horizontal time axis across the trip's days with three lanes: schedule items (from
 the trip), tracks (coverage bars with gaps), photos (density). Clicking a day shows that day's map with
 measured/interpolated/inferred path styling and photo markers, and a list of cameras with their clock
 offset and basis. From here the user calibrates a camera ("This photo was taken here"), anchors photos,
 and sees unplaced photos.
+
+Without times (no trip, no timestamps, no tracks) the page shows one calm empty state: what the timeline
+would do, and three ways to get there (link a trip, add tracks, set dates for a chapter), none of them
+required. It never blocks Arrange or Produce.
 
 ### Map
 The whole trip on one map, style switchable, with the same provenance distinction. Hover shows photos at
@@ -93,6 +192,11 @@ removed, renamed or moved.
 
 Removing a photo from a page or a chapter never removes it from the library; the tray's "Not used yet"
 filter shows what is still in the pool.
+
+Free order: without a trip or times, chapters are plain named groups ("Faces", "Food", "Blue things")
+with a "Not sorted yet" column holding everything else; the order of photos in a chapter is by hand or by
+file name, and "by time" is offered only when times exist. Suggested titles and boundaries do not appear;
+"Build a first draft" still works and lays the chapters out in the given order.
 
 ### Pages (editor)
 The canvas with the current page or spread at true aspect ratio; zoom and pan; rulers in mm or px; snap to

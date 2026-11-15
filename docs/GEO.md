@@ -119,6 +119,13 @@ Natural Earth, a few MB), for example "Kyoto, 3 days"; an opt-in online geocoder
 districts and landmarks. Like every derived value, chapters, their boundaries and titles are suggestions:
 the user and an assistant can merge, split, rename and move photos, and those edits survive a rebuild.
 
+Without times or positions (scans, screenshots, a camera without a clock, a project that is not a trip):
+there is no fusion to run and no clustering to suggest. Media keeps `TimeBasis.unknown`, chapters are
+whatever the user names, order within a chapter is by hand or by file name, and the gazetteer is not
+asked. The Geo library reports "nothing to place" as a normal result, not an error, so Arrange and
+Produce never wait on it. The moment times or positions appear for some media, fusion runs for those and
+leaves the rest alone.
+
 ## 8. Map rendering model
 
 A map element renders layers in a style. Styles are declarative files (`templates/maps/*.yaml`) that set

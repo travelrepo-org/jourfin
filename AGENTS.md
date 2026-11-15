@@ -16,6 +16,11 @@ templates. Jourfold is its sibling client; Jourfin is the second TravelRepo clie
 Jourfin is TravelRepo first, but a trip is optional: a generic photo book from a folder of photos must work
 without any trip. A Jourfin project is one file, not a Git repository.
 
+Time and place are optional too. A pile of photos with no dates, no GPS and no trip must become a book,
+a slideshow, a video or a calendar with nothing more than the order the user gives it. The Timeline page
+is always there, but nothing requires it: a feature that needs time or place stays quiet when they are
+missing, and the manual path works without them. Jourfin is built for trips; it must not insist on one.
+
 ## Suggestions, never verdicts
 
 Everything Jourfin derives is a proposal: chapters and their titles, chosen photos, positions, clock
@@ -64,6 +69,9 @@ the pool to come back to, for the next production or the next draft.
   any location data, and a trip without any track.
 - Without a trip, chapters come from time and distance clustering and titles from the bundled offline
   gazetteer; both are suggestions (see above).
+- Without times or positions nothing breaks: media stays usable, chapters are named groups in the user's
+  order, and anything that needs time or place says so in one line and steps aside. No errors, no
+  placeholder dates, no invented positions.
 
 ## Templates and outputs
 
@@ -81,6 +89,9 @@ the pool to come back to, for the next production or the next draft.
   presentation state and are not a second document model.
 - All document changes go through commands so they are undoable, observable by the MCP server and testable
   without a window.
+- The shell mirrors Jourfold's so the two feel like sisters: sidebar with lockup and version, project
+  switcher and Ctrl+K search; two-line header with the bell; inspector on the right; About and Settings
+  dialogs in Jourfold's layout; a start screen like Jourfold's trip library. See `docs/JOURFIN_UX.md` §2.
 - Follow `docs/BRAND.md` and `docs/JOURFIN_UX.md`. Same tokens, radii, type and dark navy as Jourfold.
   Compact, calm, travel-oriented. No gradients, glass, oversized mobile controls or heavy shadows.
 - No user-facing string is hard-coded in XAML or code. English is the source language; German ships complete.

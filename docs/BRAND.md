@@ -13,19 +13,37 @@ The product name is not translated.
 Family rules from Jourfold: a route line forming the letter, canonical SVG, a compact variant that works
 at 16 px, navy base with a mint highlight and the teal mid-tone, a white route line and a pin.
 
-Jourfin's motif: a **page with a folded corner** carrying the route. The route line enters at the bottom
-left, crosses the page and ends in the pin; the folded corner is mint, the page navy. Read as a page of a
-book, a slide, or a frame of a film, it says "the trip, kept". The draft in `assets/branding/mark.svg` is a
-starting point for a designer pass; proportions and the curve should be refined so that the mark and the
-Jourfold mark sit well side by side at 32 px. The compact variant `small.svg` drops the fold detail and
-thickens the route.
+The motif is not decided. Eight candidates live in `assets/branding/candidates/` (and on the "Logo ideas"
+board of the UI mockups), each in the family palette with the route and the pin:
+
+| # | Name | Idea |
+| --- | --- | --- |
+| 01 | Folded page | A page with a mint folded corner and a teal horizon; the route arrives at the pin. Book, slide or frame. |
+| 02 | Open book | Two leaves, navy and teal, a mint ribbon; the route crosses the gutter. |
+| 03 | Film slide | A frame of film with mint sprocket holes; says video and slideshow first. |
+| 04 | Postcard | A landscape card with a mint stamp; sits well beside Jourfold's upright J. |
+| 05 | Route f | An app tile where the route writes a lowercase f, as Jourfold's route writes its J. |
+| 06 | Stacked pages | Three fanned pages, mint, teal, navy; the front page carries the route. |
+| 07 | Horizon disc | Jourfold's landscape closed into a disc: the full stop at the end of the journey. |
+| 08 | Page with landscape | The folded page with Jourfold's own hills inside; the strongest family resemblance. |
+
+`assets/branding/mark.svg` currently holds candidate 01 so the shell has a mark. The candidates draw the
+route as a stroke; the chosen one is converted to filled paths (as Jourfold's ribbon) because `brand.py`
+handles fills only, then tuned so that it and the Jourfold mark sit well side by side at 32 px, and gets
+its compact variant `small.svg` (fewer details, thicker route) and `monochrome.svg`.
 
 Lockups (mark + wordmark, light and dark) follow Jourfold's `lockup.svg` and `lockup-dark.svg` layout.
 The wordmark is set in Outfit SemiBold and converted to paths, with the same tracking as Jourfold's, so
 the two wordmarks read as one family. No runtime dependency on Outfit.
 
-Generation: `eng/brand.py` (copied from Jourfold) turns the SVGs into Avalonia drawings; `eng/icons.py`
-produces the platform icon sets (`.ico`, `.icns`, PNG sizes) from `mark.svg`.
+Generation. Jourfold keeps the brand as canonical SVGs (`mark.svg`, `small.svg`, `monochrome.svg`,
+`wordmark.svg`, `lockup.svg`, `lockup-dark.svg`); `eng/brand.py` turns mark and wordmark into Avalonia
+drawings (`Theme/Brand.axaml`), `eng/macos-icon.cs` renders `jourfold.icns` from `mark.svg` with SkiaSharp,
+and `eng/android-icons.py` writes the Android drawables. Jourfold's PNG sizes (`icon-32…256.png`),
+`jourfold.ico` and the lockup PNGs are checked in without a generator. (`eng/icons.py` is the Lucide icon
+converter, not an app-icon tool.) Jourfin derives everything from the one master: `eng/brand.py` (copied)
+for the drawings and one script `eng/appicons.cs` (SkiaSharp, like `macos-icon.cs`) that renders the PNG
+sizes, `jourfin.ico` and `jourfin.icns` from `mark.svg`; CI checks that the generated files are current.
 
 ## Colours
 

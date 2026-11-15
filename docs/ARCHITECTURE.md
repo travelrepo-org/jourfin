@@ -358,9 +358,14 @@ shows "Create a photo book, slideshow or video with Jourfin" for a trip, and sta
 ## 16. Desktop UI
 
 See [JOURFIN_UX.md](JOURFIN_UX.md). Three stages in one window: Collect (trip, sources, tracks, timeline),
-Arrange (storyboard and canvas editor), Produce (outputs). Layout as Jourfold: navigation | workspace |
-inspector. Design system tokens as Jourfold, Plus Jakarta Sans, deep navy dark theme, Light/Dark/System,
-Comfortable/Compact density.
+Arrange (storyboard and canvas editor), Produce (outputs). The shell is Jourfold's: sidebar (236) with
+lockup, version, project switcher and Ctrl+K | workspace with a two-line header and the bell | inspector
+(384); start screen as a project library; About and Settings dialogs in Jourfold's layout. Design system
+tokens as Jourfold, Plus Jakarta Sans, deep navy dark theme, Light/Dark/System, Comfortable/Compact density.
+
+Nothing in the UI requires the timeline: a project without trip, times or positions goes through the same
+pages, with the Timeline page present but empty and every time- or place-based suggestion absent rather
+than faked (JOURFIN_UX.md §1.1).
 
 ## 17. i18n, accessibility, platforms, secrets, privacy, logging, DI, errors
 

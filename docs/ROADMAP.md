@@ -11,7 +11,11 @@ Dates are not promised.
 - `Jourfin.Format`: read and write `.jourfin`, schemas, unknown-field preservation, atomic save, fixtures
   `minimal` and `unknown-extensions`, property tests for round trips.
 - `Jourfin.Cli`: `new`, `info`, `validate`.
-- Desktop shell: window, sidebar, empty Collect/Arrange/Produce pages, settings, Light/Dark, en/de.
+- Desktop shell as Jourfold's: start screen (project library), sidebar with lockup and version, project
+  switcher, two-line header with the bell, inspector, About and Settings dialogs, empty
+  Collect/Arrange/Produce pages, Light/Dark, en/de.
+- Mark chosen from `assets/branding/candidates`, converted to filled paths; `eng/brand.py` drawings and
+  `eng/appicons.cs` (PNG sizes, `.ico`, `.icns`) generated from `mark.svg`.
 
 ## 0.2 Collect
 
@@ -41,6 +45,8 @@ Dates are not promised.
   month and week layouts switchable; presets; month strip with a per-trip filter. Rendered by the same
   PDF path.
 - Launchable from Jourfold (Jourfold change: launcher file detection, menu entry, strings, test).
+- Free order from day one: a project without trip, times or positions builds the same book from named
+  chapters in the user's order; the Timeline page shows its empty state; fixture `no-times`.
 
 **First usable release**: a trip from Jourfold plus a folder of photos becomes a PDF photo book.
 
