@@ -41,8 +41,9 @@ Jourfin.Desktop --from-trip "/path/to/trip" [--variant <branch>] [--title "<titl
   stage, asking for photos. If a `.jourfin` project already references this trip (by remote URL or path)
   in Jourfin's recent list, Jourfin offers to open that instead.
 - `--variant` names the Git branch to read; without it, the currently checked-out branch.
-- The trip folder is read with the TravelRepo libraries at the current working tree, not at a commit;
-  the snapshot records the HEAD commit for later "Update from trip" and "what changed" information.
+- The trip is read with the TravelRepo libraries at the latest version (commit) of the variant, not at
+  the working tree; the snapshot records that commit for later "Update from trip" and "what changed"
+  information. Unsaved changes in Jourfold are shown as a notice and imported only on request (§4a).
 - Jourfin never writes into the trip folder, including `.travelrepo/`.
 
 Protocol version 1 is this argument set. Jourfold passes only what the launcher file's `protocol` allows.
@@ -69,27 +70,35 @@ Protocol version 1 is this argument set. Jourfold passes only what the launcher 
   With several trips in a project the button is a menu; the trip the current selection belongs to comes
   first. Jourfold opens one trip per window, so each choice opens its own window.
 
-## 4a. Live updates: Jourfin follows changes made in Jourfold
+## 4a. Live updates: Jourfin follows versions made in Jourfold
 
 The round trip must feel immediate: a place looks wrong in Jourfin, the user opens the trip in Jourfold,
-moves the pin, and the map in Jourfin follows within seconds, without a click in Jourfin.
+moves the pin, creates a version, and the map in Jourfin follows within seconds, without a click in
+Jourfin. Jourfold saves continuously into the working tree and makes a Git commit only on "Create
+version"; Jourfin follows the versions, because a version is the moment the user says "this is right",
+and because the book stays reproducible ("built from version X").
 
-- Jourfin watches every linked local trip folder while the project is open (`FileSystemWatcher` on the
-  trip's files and `.git/HEAD`, with a polling fallback for network drives and a 500 ms debounce, because
-  Jourfold writes several files per save). It reads the working tree, as §2 says, so Jourfold's saves
-  count before they are in a version.
-- A change is applied as one undoable command, labelled "Updated from trip" with what changed ("1 place
+- **What Jourfin reads.** By default the latest version (commit) of the linked variant, through
+  `TravelRepo.Git`, never the working tree. The snapshot records the commit. A trip without any version
+  yet falls back to the working tree with the notice below.
+- **Watcher.** While the project is open, Jourfin watches `.git/HEAD`, `.git/refs/heads/<variant>` and
+  `packed-refs` of each linked local trip (polling fallback for network drives, 500 ms debounce). A new
+  commit is applied as one undoable command, labelled "Updated from trip" with what changed ("1 place
   moved, 2 titles"), through the same path as the manual "Update from trip". Derived values follow
   (positions inferred from that place, chapter titles still marked as suggested, map regions on auto);
-  everything the user or an assistant overrode stays, as always. If the user is editing the very thing
-  that changed, the change still applies and the undo stack keeps both steps.
-- The trip chip in the header shows "Trip changed · updated just now" for a moment; the Trips page lists
-  the last change with time and what it touched. A setting per trip turns automatic following off and
-  returns to the manual button ("Trip changed · Update").
-- Nothing is written into the trip, and nothing new is sent: for a GitHub-backed trip (0.7) the follow is a
-  periodic fetch that the user turns on per trip, since it talks to the network.
-- No change in Jourfold is needed; the watcher reads what Jourfold already writes. Later Jourfold may
-  write a small `changed` marker file on save so the watcher can skip reading unchanged documents.
+  everything the user or an assistant overrode stays, as always.
+- **Unsaved changes in Jourfold.** Jourfin also watches the trip's files, but only to know that Jourfold
+  has changes not in a version yet. It shows that at the trip chip ("Jourfold has changes not in a version
+  yet · Use them now") and on the Trips page; it does not apply them. "Use them now" imports the working
+  tree once, and the snapshot says "version X plus unsaved changes" until the next version arrives.
+- **Per-trip setting** `follow`: `versions` (default), `changes` (every save in Jourfold, applied at once,
+  for people who never create versions), `off` (manual "Update from trip" only). The header shows "Trip up
+  to date", "Trip changed · updated just now", or "Trip changed · Update" when following is off.
+- Nothing is written into the trip, and nothing new is sent: for a GitHub-backed trip (0.7) following is a
+  periodic fetch that the user turns on per trip, since it talks to the network; it then behaves exactly
+  like `versions`.
+- No change in Jourfold is needed; the watcher reads what Jourfold already writes. Later Jourfold's
+  "Create version" dialog may mention that Jourfin will pick the version up.
 
 ## 5. Trips from GitHub and the shared sign-in (0.7)
 

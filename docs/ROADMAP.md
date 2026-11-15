@@ -24,9 +24,10 @@ Dates are not promised.
 - Folder source, media catalogue, metadata, thumbnails, SQLite cache, import progress.
 - GPX import and track cleaning.
 - `Jourfin.Trip`: link one or several Jourfold trips, snapshots, chapters per day. `--from-trip`.
-- Follow changes: a watcher on linked trip folders applies Jourfold's edits within seconds as one
-  undoable "Updated from trip" step, overrides kept; per-trip switch; headless test with a real
-  TravelRepo write while the project is open.
+- Follow versions: a watcher on linked trips' refs applies each new Jourfold version within seconds as
+  one undoable "Updated from trip" step, overrides kept; notice and "Use them now" for unsaved Jourfold
+  changes; per-trip Versions / Every change / Off; headless test with a real TravelRepo commit while the
+  project is open.
 - Implicit "Added files" source for drag and drop, paste and file dialogs.
 - Timeline fusion and media placement with provenance; camera clock calibration (auto and manual).
 - Timeline page and the whole-trip map with offline `outline` and `minimal` styles (Natural Earth
