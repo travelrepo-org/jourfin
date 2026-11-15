@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jourfin – Start</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0F7B7A}a:hover{color:#0C6A69}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #F3F6F6; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 13px; line-height: 1.4; color: #0F2A3D; display: flex; flex-direction: column;">
+  <header style="display: flex; align-items: center; gap: 12px; padding: 12px 28px; background: #FFFFFF; border-bottom: 1px solid #E1E7E8;">
+    <svg role="img" aria-label="Jourfin" width="30" height="30" viewBox="0 0 110 110"><path fill="#103b5c" d="M22 6 H68 L96 34 V96 Q96 104 88 104 H22 Q14 104 14 96 V14 Q14 6 22 6 Z"/><path fill="#45c4af" d="M14 86 Q34 66 52 78 Q66 86 80 78 Q88 74 96 78 V96 Q96 104 88 104 H22 Q14 104 14 96 Z"/><path fill="#1593a5" d="M14 96 Q40 86 62 92 Q80 96 96 90 V96 Q96 104 88 104 H22 Q14 104 14 96 Z"/><path fill="#45c4af" d="M68 6 L96 34 H76 Q68 34 68 26 Z"/><path fill="#fff" d="M17.55 95.86 Q26 86.2 40.67 77.21 Q49.78 71.62 53.7 67.7 Q62.07 59.33 74.55 53.09 A3.25 3.25 0 0 1 77.45 58.91 Q65.93 64.67 58.3 72.3 Q53.83 76.76 44.06 82.75 Q30.25 91.22 22.45 100.14 A3.25 3.25 0 0 1 17.55 95.86 Z"/><path fill="#fff" fill-rule="evenodd" d="M76 34.4 C64 34.4 65.6 48.8 76 56 C86.4 41.6 87.2 34.4 76 34.4 Z M76 39.2 A4 4 0 1 1 76 47.2 A4 4 0 1 1 76 39.2 Z"/></svg><span style="font-weight: 700; font-size: 21px; letter-spacing: -0.02em; color: #103B5C;">Jourfin</span>
+    <div style="flex-grow: 1;"></div>
+    <label style="display: flex; align-items: center; gap: 8px; width: 320px; padding: 7px 12px; border: 1px solid #E1E7E8; border-radius: 10px; background: #FFFFFF; color: #76889A;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search projects" style="border: 0; outline: none; font: inherit; color: #0F2A3D; flex-grow: 1; background: transparent;"></label>
+    <div style="flex-grow: 1;"></div>
+    <button type="button" aria-label="Settings" style="font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 9px; border: 0; background: #FFFFFF; color: #0F2A3D;"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button><button type="button" style="font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 9px; border: 1px solid #C9D3D5; background: #FFFFFF; color: #0F2A3D;"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Open</span></button><button type="button" style="font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 9px; border: 0; background: #0F7B7A; color: #FFFFFF;"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg><span>New project</span></button>
+  </header>
+  <main style="padding: 36px 28px; display: flex; flex-direction: column; gap: 22px; max-width: 1280px; margin: 0 auto; width: 100%; box-sizing: border-box;">
+    <div style="display: flex; align-items: flex-end; gap: 16px;">
+      <div><h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em;">Your projects</h1>
+        <div style="color: #4D6170; margin-top: 4px;">Each project is one file on this computer. Nothing is uploaded unless you export and share it.</div></div>
+      <div style="flex-grow: 1;"></div>
+      <div role="group" style="display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: #EEF2F2;"><button type="button" aria-pressed="true" style="font: inherit; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 0; background: #FFFFFF; color: #0F2A3D; font-weight: 600; box-shadow: 0 1px 2px rgba(15,42,61,0.12);"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 8"/></svg>All projects</button><button type="button" style="font: inherit; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 0; background: transparent; color: #4D6170;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Recent</button><button type="button" style="font: inherit; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; border: 0; background: transparent; color: #4D6170;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c4-8 7 4 11-4s4-6 5-8"/><circle cx="4" cy="18" r="1.6"/><circle cx="20" cy="6" r="1.6"/></svg>From a trip</button></div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+      <article style="width: 300px; background: #FFFFFF; border: 1px solid #E1E7E8; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
+        <div aria-hidden="true" style="height: 140px; background: #9A4E7A; position: relative; padding: 10px; display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap;"><span style="padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.92); color: #0F2A3D; font-size: 11px; font-weight: 600;">Sample</span></div>
+        <div style="padding: 14px 16px 12px 16px; display: flex; flex-direction: column; gap: 4px;">
+          <div style="font-weight: 600; font-size: 15px; letter-spacing: -0.01em;">Spring in Japan</div>
+          <div style="color: #4D6170;">Book · Video · Slideshow · Calendar</div>
+          <div style="color: #4D6170;">1 trip · 412 photos · portable, 1.8 GB</div>
+          
+          <div style="display: flex; justify-content: space-between; color: #76889A; font-size: 12px; margin-top: 8px;"><span>Opened just now</span><span style="display: inline-flex; align-items: center; gap: 5px;"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>On this computer</span></div>
+        </div>
+      </article>
+      <article style="width: 300px; background: #FFFFFF; border: 1px solid #E1E7E8; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
+        <div aria-hidden="true" style="height: 140px; background: #4B7F6E; position: relative; padding: 10px; display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap;"></div>
+        <div style="padding: 14px 16px 12px 16px; display: flex; flex-direction: column; gap: 4px;">
+          <div style="font-weight: 600; font-size: 15px; letter-spacing: -0.01em;">Alps in July</div>
+          <div style="color: #4D6170;">Book · Slideshow</div>
+          <div style="color: #4D6170;">1 trip · 1,088 photos · linked</div>
+          <div style="display: inline-flex; align-items: center; gap: 6px; color: #8A5300; font-size: 12px;"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>2 originals not found · Re-link folder</div>
+          <div style="display: flex; justify-content: space-between; color: #76889A; font-size: 12px; margin-top: 8px;"><span>Opened 3 days ago</span><span style="display: inline-flex; align-items: center; gap: 5px;"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>On this computer</span></div>
+        </div>
+      </article>
+      <article style="width: 300px; background: #FFFFFF; border: 1px solid #E1E7E8; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
+        <div aria-hidden="true" style="height: 140px; background: #B9893F; position: relative; padding: 10px; display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap;"></div>
+        <div style="padding: 14px 16px 12px 16px; display: flex; flex-direction: column; gap: 4px;">
+          <div style="font-weight: 600; font-size: 15px; letter-spacing: -0.01em;">Odds and ends 2026</div>
+          <div style="color: #4D6170;">Book</div>
+          <div style="color: #4D6170;">No trip · 231 photos · free order</div>
+          
+          <div style="display: flex; justify-content: space-between; color: #76889A; font-size: 12px; margin-top: 8px;"><span>Opened last week</span><span style="display: inline-flex; align-items: center; gap: 5px;"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>On this computer</span></div>
+        </div>
+      </article>
+      <article style="width: 300px; background: #FFFFFF; border: 1px dashed #C9D3D5; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;">
+        <div style="display: flex; align-items: center; gap: 10px;"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 50%; background: #E0F2F0; color: #0A5A59; display: flex; align-items: center; justify-content: center;"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span><div><div style="font-weight: 600; font-size: 15px;">New project</div><div style="color: #4D6170; font-size: 12px;">Start with photos or with a trip.</div></div></div>
+        <button type="button" style="font: inherit; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid #C9D3D5; background: #FFFFFF; color: #0F2A3D;"><strong>Blank</strong><br><span style="color: #4D6170; font-size: 12px;">A folder of photos is enough. Times and places are optional.</span></button>
+        <button type="button" style="font: inherit; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid #C9D3D5; background: #FFFFFF; color: #0F2A3D;"><strong>From a Jourfold trip</strong><br><span style="color: #4D6170; font-size: 12px;">Jourfold 0.9.0 found · Spring in Japan, Weekend in Aachen</span></button>
+        <div style="color: #76889A; font-size: 12px;">You will be asked for a name and whether the file keeps the originals (portable) or points to them (linked).</div>
+      </article>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 12px; background: #FFFFFF; border: 1px solid #E1E7E8; color: #4D6170; max-width: 940px;">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F7B7A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Jourfin was started from Jourfold with the trip <strong style="color: #0F2A3D;">Weekend in Aachen</strong>. <a href="#new">Create a project for it</a> or <a href="#dismiss">not now</a>.</span>
+    </div>
+  </main>
+</div>
+</x-dc>
+</body>
+</html>

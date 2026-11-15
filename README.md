@@ -39,6 +39,7 @@ style or connect your own Immich server.
 | [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md) | The `.jourfin` file: container, document model, compatibility |
 | [docs/GEO.md](docs/GEO.md) | Timeline fusion, gap filling, map styles |
 | [docs/tasks/](docs/tasks/README.md) | Implementation tasks per milestone, for the implementing agent |
+| [docs/mockups/](docs/mockups/README.md) | Static UI mockups of every main view |
 | [docs/TEMPLATES.md](docs/TEMPLATES.md) | Template files for pages, slides, scenes, elements and themes |
 | [docs/OUTPUTS.md](docs/OUTPUTS.md) | Photo book, slideshow and video, and how to add a format |
 | [docs/MEDIA_SOURCES.md](docs/MEDIA_SOURCES.md) | Folders, Immich, GPX, and how to add a source |

@@ -30,7 +30,7 @@ the few items still open are at the end.
 | 21 | Several trips | A project links any number of trips (`trips[]`); derived data carries the trip id. | PROJECT_FORMAT §3.1 |
 | 22 | Words | Interface says photo book, slideshow, video, calendar, together "Outputs"; file = project; "production" only in code and format. | ARCHITECTURE §6 |
 | 23 | Added files | Implicit source for drag and drop, paste and file dialogs; embedded even in linked projects unless chosen otherwise. | PROJECT_FORMAT §1 |
-| 24 | Shell | The desktop shell mirrors Jourfold's: sidebar 236 with lockup and version, project switcher, Ctrl K; two-line header with the bell; inspector 384; About and Settings in Jourfold's layout; start screen as a project library. | JOURFIN_UX §2 |
+| 24 | Shell | The desktop shell mirrors Jourfold's: sidebar 236 with lockup and version, project switcher, Ctrl K; two-line header with the bell; inspector 384; About and Settings in Jourfold's layout; start screen as a project library. Boards in `docs/mockups/`. | JOURFIN_UX §2, docs/mockups |
 | 25 | Stage navigation | Sidebar section headers Collect / Arrange / Produce are the stage indicator; more headers may be added; no stage header in the workspace. | JOURFIN_UX §2.1 |
 | 26 | Media tray | At the bottom of the editor, above the filmstrip; to be confirmed in real use. | JOURFIN_UX §2.5 |
 | 27 | Free order | Nothing requires a trip, a time or a place. The Timeline page is always present but may be empty; chapters are named groups in the user's order; a book from an unordered pile is a supported use. | JOURFIN_UX §1.1, GEO §7 |

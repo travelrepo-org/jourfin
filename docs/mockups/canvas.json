@@ -1,0 +1,155 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-15T10:40:00Z"
+  },
+  "title": "Jourfin UI Mockups",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Start.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Start · project library",
+      "expand": "fill"
+    },
+    "Main.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Collect · Photos, bell open",
+      "expand": "fill"
+    },
+    "Import.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Collect · Import browser",
+      "expand": "fill"
+    },
+    "Timeline.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Collect · Timeline",
+      "expand": "fill"
+    },
+    "Storyboard.dc.html": {
+      "x": 0,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Arrange · Storyboard",
+      "expand": "fill"
+    },
+    "Editor.dc.html": {
+      "x": 1520,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Arrange · Pages (light)",
+      "expand": "fill"
+    },
+    "EditorDark.dc.html": {
+      "x": 3040,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Arrange · Pages (dark)",
+      "expand": "fill"
+    },
+    "Calendar.dc.html": {
+      "x": 4560,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Arrange · Calendar month",
+      "expand": "fill"
+    },
+    "Produce.dc.html": {
+      "x": 0,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Produce · Outputs and export",
+      "expand": "fill"
+    },
+    "About.dc.html": {
+      "x": 1520,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "About Jourfin",
+      "expand": "fill"
+    },
+    "Free.dc.html": {
+      "x": 3040,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Free mode · no trip, no times",
+      "expand": "fill"
+    },
+    "Logos.dc.html": {
+      "x": 4560,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Logo ideas",
+      "expand": "fill"
+    }
+  },
+  "order": [
+    "Start.dc.html",
+    "Main.dc.html",
+    "Import.dc.html",
+    "Timeline.dc.html",
+    "Storyboard.dc.html",
+    "Editor.dc.html",
+    "EditorDark.dc.html",
+    "Calendar.dc.html",
+    "Produce.dc.html",
+    "About.dc.html",
+    "Free.dc.html",
+    "Logos.dc.html"
+  ],
+  "designSystems": [],
+  "notes": {
+    "row0": {
+      "x": 0,
+      "y": -300,
+      "text": "Shell as Jourfold's: 236 px sidebar with lockup and version, project switcher, Ctrl K; two-line header with bell; 384 px inspector",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "row1": {
+      "x": 0,
+      "y": 720,
+      "text": "Arrange — storyboard, page editor light and dark, calendar",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "row2": {
+      "x": 0,
+      "y": 1740,
+      "text": "Produce, About, free mode without trip or times, logo ideas",
+      "kind": "title1",
+      "maxW": 6000
+    },
+    "legend": {
+      "x": 6100,
+      "y": 0,
+      "w": 520,
+      "text": "Round 2. Decided: sidebar section headers (more may come), media tray at the bottom (to be confirmed in real use), timeline lanes as drafted. Changed: shell mirrors Jourfold (sidebar, header, bell, inspector, About, start screen). New: free mode board (nothing needs a time or place), logo ideas board (eight marks, SVGs also in assets/branding/candidates). Photos are flat placeholders. The mark in the chrome is candidate 01 until one is chosen.",
+      "fill": "teal"
+    }
+  }
+}

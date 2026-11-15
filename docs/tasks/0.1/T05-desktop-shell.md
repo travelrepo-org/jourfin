@@ -1,8 +1,8 @@
 # T05 Desktop shell
 
 Branch: `0.1/t05-desktop-shell`. Depends on: T01 (brand, icons, tokens), T02 (document), T03 (open and
-save). Read: `docs/JOURFIN_UX.md` §§1, 2, 7, 8, 10 to 14, `docs/BRAND.md`, the UI mockups (the boards
-"Start", "Collect · Photos", "About"; link in `docs/OPEN_QUESTIONS.md` #24), Jourfold's `ShellViews.cs`,
+save). Read: `docs/JOURFIN_UX.md` §§1, 2, 7, 8, 10 to 14, `docs/BRAND.md`, the UI mockups in `docs/mockups/`
+(`Start`, `Main`, `About`, `Free`), Jourfold's `ShellViews.cs`,
 `Dialogs.About.cs`, `Dialogs.Settings.cs`, the library view and `docs/screenshots.md`.
 
 ## Goal
