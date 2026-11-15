@@ -38,6 +38,7 @@ the few items still open are at the end.
 | 29 | Kind marks | The app mark never changes with the current output; each output kind ships its own coloured mark (book = candidate 02, video = 03, slideshow = 06, calendar new) shown in the sidebar's output list and wherever the kind is named. | BRAND.md, OUTPUTS §6 |
 | 30 | Trips from GitHub | Jourfin links trips from GitHub through TravelRepo's `GitHubProvider` and Git libraries: sign in, list the App's installations and TravelRepo repositories, clone read-only into Jourfin's cache, record remote URL and commit in the project. Planned for 0.7. | jourfold-integration §5, ROADMAP 0.7 |
 | 31 | GitHub sign-in shared with Jourfold | Same GitHub App as Jourfold (client id at build time), so repositories granted once are visible in both; Jourfin signs in itself by device flow. "Use Jourfold's sign-in" copies Jourfold's token from the OS secret store only on an explicit click, with the macOS keychain prompt as is, and never the other way round. | jourfold-integration §5 |
+| 32 | Follow trip changes | Jourfin watches linked local trip folders and applies Jourfold's edits within seconds as one undoable "Updated from trip" command, overrides kept; on by default per trip, manual "Update from trip" when off; GitHub trips follow by opt-in fetch. | jourfold-integration §4a, ROADMAP 0.2 |
 
 ## Still open
 

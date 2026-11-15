@@ -207,8 +207,9 @@ stays:
   - {id, place, nights: [2027-04-01, 2027-04-02]}
 ```
 
-The snapshot is derived and refreshed from the trip when the user asks ("Update from trip"); edits to the
-snapshot are not allowed. Chapters and captions that were derived from it keep a reference so they can be
+The snapshot is derived and refreshed from the trip, automatically while Jourfin follows a local trip's
+folder (`follow: true`, the default) or when the user asks ("Update from trip"); edits to the snapshot are
+not allowed. Chapters and captions that were derived from it keep a reference so they can be
 refreshed or kept.
 
 ### 3.5 Storyboard

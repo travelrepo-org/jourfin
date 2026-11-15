@@ -142,7 +142,9 @@ from days, places with coordinates, transport legs with from/to/time, stays per 
 usable as images, trip title/dates/zone), the `TripReference` (path, remote URL, commit, variant) and
 re-linking when the folder moved. A project may link several trips; everything derived from a trip
 carries its id, and the fusion runs per trip with separate time ranges. Depends on Core and TravelRepo
-libraries. Read-only. From 0.7 a trip may also come from GitHub: `TravelRepo.Providers.GitHub` for
+libraries. Read-only. `TripWatcher` follows a linked local folder (file system events, debounced, polling
+fallback) and raises a typed change set that `Jourfin.Application` turns into one "Updated from trip"
+command (jourfold-integration.md §4a). From 0.7 a trip may also come from GitHub: `TravelRepo.Providers.GitHub` for
 sign-in and discovery, `TravelRepo.Git` for a read-only clone in Jourfin's cache, the `TripReference`
 then carries the remote URL (see jourfold-integration.md §5).
 

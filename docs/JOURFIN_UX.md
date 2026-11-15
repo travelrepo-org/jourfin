@@ -82,8 +82,9 @@ Two lines, as Jourfold's trip header:
   default), the export
   menu icon, the primary "+ Add" (quick add: photos, page, chapter, output; Ctrl+N) and the "···" menu.
 - Line 2: metadata in small type with icons: dates, zone, a "Sample" pill for sample projects, the save
-  state with a check icon ("Saved · portable file"), and the trip state ("Trip up to date" or "Trip
-  changed · Update").
+  state with a check icon ("Saved · portable file"), and the trip state ("Trip up to date", "Trip changed ·
+  updated just now" while Jourfin follows the trip automatically, or "Trip changed · Update" when
+  following is turned off for that trip).
 
 Below the header, the workspace starts with a toolbar row on the app background, like Jourfold's
 Timetable | List | Map bar: a segmented control where the page has views (Photos: Grid | List | Map;
@@ -139,7 +140,9 @@ Command palette with Ctrl+K as in Jourfold; every command has an id and can be r
 ## 3. Collect
 
 ### Trips
-The linked trips (title, dates, variant, commit), each with "Update from trip", "Change variant", "Open in
+The linked trips (title, dates, variant, commit, last change and what it touched), each with "Follow
+changes" (on by default for local trips: edits made in Jourfold appear in Jourfin within seconds, as one
+undoable step), "Update from trip" when following is off, "Change variant", "Open in
 Jourfold" and "Unlink", and "Link a trip" to add another (a calendar for a year links several). "Link a
 trip" has three tabs: a local folder, Jourfold's trips (from Jourfold's library when Jourfold is found),
 and from 0.7 GitHub (sign in, or "Use Jourfold's sign-in"; search as in Jourfold; the clone stays
