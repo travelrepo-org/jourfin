@@ -1,0 +1,26 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Deterministic>true</Deterministic>
+    <!-- The single source of the Jourfin version. Packages, installers and the About window read it from here,
+         and the release workflow only accepts the tag v$(Version). -->
+    <Version>0.1.0</Version>
+    <!-- TravelRepo package version used when ../travelrepo is not checked out beside this repository. -->
+    <TravelRepoVersion>0.12.0</TravelRepoVersion>
+    <Authors>Jourfin contributors</Authors>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+    <!-- Public source repository, shown in the About window. -->
+    <RepositoryUrl>https://github.com/travelrepo-org/jourfin</RepositoryUrl>
+    <!-- Jourfin's web page will live under the Jourfold site; add WebsiteUrl here once it exists. -->
+    <!-- Shared package versions, so every project uses the same ones. -->
+    <AvaloniaVersion>12.1.4</AvaloniaVersion>
+    <SkiaSharpVersion>3.119.4</SkiaSharpVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
+  </ItemGroup>
+</Project>

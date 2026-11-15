@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><Description>Jourfin document model, commands, timeline model with provenance, and the abstractions for outputs, media sources, templates and map styles. No UI, no I/O.</Description></PropertyGroup><ItemGroup><PackageReference Include="NodaTime" Version="3.2.2"/></ItemGroup></Project>

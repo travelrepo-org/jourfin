@@ -1,0 +1,149 @@
+# Outputs
+
+An output turns a production into something to hand over: a PDF, a folder with an HTML slideshow, an MP4.
+Three ship first. The fourth must be a new project and a DI registration, nothing more.
+
+## 1. Contract
+
+```csharp
+namespace Jourfin.Core.Outputs;
+
+public interface IOutputFormat
+{
+    OutputId Id { get; }                       // "photobook", "slideshow", "video"
+    OutputCapabilities Capabilities { get; }   // Time, Audio, Print, Interactive, MultiFile
+    IReadOnlyList<PresetId> DefaultPresets { get; }
+    OutputDiagnostics Prepare(Project project, Production production, OutputOptions options);
+    Task<OutputResult> RenderAsync(Project project, Production production, OutputOptions options,
+                                   OutputTarget target, IProgress<OutputProgress> progress,
+                                   CancellationToken cancellation);
+}
+```
+
+- `Prepare` is cheap and side-effect free: it lists what will be wrong (missing fonts, photos below the
+  print resolution, maps without attribution, pages over duration, missing originals in linked mode)
+  with severity, so the export dialog shows them before the long render.
+- `RenderAsync` writes to `OutputTarget` (a file or a folder), reports progress with page numbers, and
+  honors cancellation by leaving no partial file behind.
+- Outputs render through `Jourfin.Rendering` only. They do not lay out anything themselves.
+- Outputs are deterministic for the same inputs. Timestamps inside files (PDF creation date, MP4 metadata)
+  are taken from `OutputOptions.Timestamp` so render tests can pin them.
+
+Registration at the composition root (`Jourfin.Desktop`, `Jourfin.Cli`, `Jourfin.Mcp`):
+
+```csharp
+services.AddOutput<PhotoBookOutput>().AddOutput<SlideshowOutput>().AddOutput<VideoOutput>();
+```
+
+The export dialog, the CLI and the MCP `list_outputs` tool enumerate the registry; nothing else knows
+the concrete formats.
+
+## 2. Photo book (PDF)
+
+`Jourfin.Outputs.PhotoBook`. Capabilities: Print.
+
+- Vector PDF through SkiaSharp's `SKDocument` (text stays text, maps stay vector), images embedded at
+  original resolution capped by a configurable maximum effective DPI (default 300 for print, 150 for
+  screen).
+- Presets: generic sizes only (A4 and A3 landscape/portrait, square 21 and 30 cm, US Letter) with 3 mm
+  bleed and optional crop marks, plus home printing (borderless A4, no bleed, duplex page order). No
+  print service measurements ship with Jourfin; people make and share them as preset files
+  (TEMPLATES.md §6). Spreads as pairs of pages with the gutter respected by templates
+  (`layout.gutter_safe`).
+- Cover: a separate production page set with spine width computed from page count and the preset's
+  paper (`spine_mm_per_page`).
+- Color: sRGB in v1, with a diagnostic noting that print services may convert. CMYK/ICC profiles are a
+  roadmap item.
+- PDF tags: document title, language, alt text for photos from `alt`, reading order per page from slot
+  order. Fonts embedded (subset).
+- Diagnostics: effective DPI per photo below 200 (warning) or 120 (error), text outside the safe area,
+  missing fonts, inferred-position maps without provenance styling when the user disabled it (info).
+- Option: "Remove location metadata" (strips EXIF GPS from embedded images), "Screen version" (smaller,
+  no bleed, hyperlinks work).
+
+## 3. Slideshow (HTML and in-app)
+
+`Jourfin.Outputs.Slideshow`. Capabilities: Time, Interactive, MultiFile (single-file option). Targets:
+`html` (default) and `pdf`.
+
+What a slideshow is in Jourfin: a self-contained, offline HTML page with one image per slide (rendered by
+the same renderer at the chosen resolution), keyboard and touch navigation, optional autoplay with the
+page durations, captions as real text for accessibility, and an optional music track. It opens in any
+browser, can be put on a USB stick for grandparents, or uploaded to a static host. There is also a
+**presentation mode** inside Jourfin that plays the same production full-screen with the same timing;
+it uses the renderer live and needs no export.
+
+- Output: `index.html` plus `slides/` and `assets/`; option "Single file" inlines everything as data URIs
+  (up to a size the dialog states).
+- Resolution presets: 1920×1080, 2560×1440, 3840×2160; the renderer rasterizes pages at exactly that size.
+- Transitions: a CSS subset of the transition templates (cut, dissolve, fade, slide). Map-fly is not
+  available in HTML and falls back to dissolve; `Prepare` says so.
+- Accessibility: slides are a list with headings; captions and alt text in the DOM; controls focusable;
+  autoplay off by default; respects `prefers-reduced-motion`.
+- No external requests: fonts are rendered into the images; the page loads nothing from the network.
+- **PDF target**: the same slides as a landscape PDF, one slide per page at the production's aspect, for
+  viewing on a tablet or TV from any PDF reader and for sending by mail. Screen PDF (no bleed, hyperlinks
+  and captions as text, alt text), rendered through the shared PDF writer in `Jourfin.Rendering` that the
+  photo book also uses. Transitions and durations do not apply; `Prepare` says so.
+- PPTX is a candidate for later.
+
+## 4. Video (MP4)
+
+`Jourfin.Outputs.Video`. Capabilities: Time, Audio.
+
+- Frames rendered by `Jourfin.Rendering` at `fps` with page time `t` sampled per frame; motion templates
+  animate crops and transforms; map `animate` draws tracks progressively and `follow` moves the region.
+- Transitions blend consecutive pages over their duration.
+- Encoding through ffmpeg as an external process (`IVideoEncoder`): frames are streamed as raw RGBA over
+  a pipe, never written as thousands of PNGs. v1 presets: H.264 in MP4, yuv420p, 1080p (default) and 4K
+  (2160p), CRF-based quality (Small, Balanced, High); H.265/HEVC in MP4 and VP9 in WebM as options when
+  the ffmpeg build has the encoders (`ffmpeg -encoders` is parsed once and cached; the bundled fallback
+  has them).
+- Audio (v1): one or more audio files from the user, in order, trimmed to the video length, faded in
+  and out per preset, loudness-normalized with ffmpeg's `loudnorm`; optional ducking is a later item.
+  Jourfin ships no music; the dialog reminds that music needs a license for the intended use.
+- ffmpeg discovery: a compatible system ffmpeg (version ≥ 6, required encoders present) is preferred; a
+  pinned build is bundled as fallback per platform; Advanced settings can pick a path. Never shell
+  strings; argument arrays, timeouts, cancellation that kills the process, stderr parsed only for
+  progress lines (`-progress pipe:`), logs redacted of paths.
+- Diagnostics: duration total, pages shorter than a transition, portrait photos in a landscape frame
+  without a motion or background rule, missing audio file, ffmpeg not found or lacking an encoder.
+- Determinism: frame rendering is deterministic; encoding is not bit-exact across ffmpeg builds, so
+  render tests compare decoded sample frames with a tolerance.
+
+## 4a. Photo calendar (PDF)
+
+A calendar is a production kind, not a new file format: it renders through the photo book's PDF path with
+calendar presets (A3 and A4 portrait and landscape, square, with a hanging-strip top margin) and
+templates (cover, month page with one photo and a grid, month page with several photos, week page). The
+`calendar_grid` element draws the month or week with localized names, the week start, optional week
+numbers and user marks (birthdays, free text). Switching a production between month and week layout
+rebuilds its pages from the templates, keeping the photos assigned to each month where possible.
+
+Photo suggestion for a calendar is deliberately simple: the user chooses which photos go to which month;
+the storyboard offers the library ordered by time or by place, and a "spread the chosen photos over the
+months" helper distributes a selection. Jourfin does not guess that a beach photo suits December.
+
+Calendars often span several trips (a year of holidays): a project links any number of trips, and the
+month strip can filter the library by trip. v1 has month and week layouts; holiday sets, moon phases and
+sunrise times are ideas on the roadmap, not planned work.
+
+## 5. Shared export UX
+
+See JOURFIN_UX.md §9. Each export shows `Prepare` diagnostics grouped by severity, the estimated size and
+duration, the privacy options, the target path, and a progress with cancel. After export: open the file,
+show in folder, or start the next output from the same production.
+
+## 6. Adding a format
+
+1. New project `Jourfin.Outputs.<Name>` referencing Core and Rendering.
+2. Implement `IOutputFormat`; declare capabilities honestly (the UI hides time controls for static
+   outputs).
+3. Add a `preset` template under `templates/presets/` for its sizes and durations.
+4. Register it at the composition roots.
+5. Add a reference render in `Jourfin.RenderTests`, a sample export in `samples/`, a section here, and
+   the strings for its name and options in `Jourfin.UI/Strings`.
+6. The MCP `list_outputs` and `export` tools pick it up from the registry.
+
+Candidates: PPTX, printable calendar, EPUB, poster (single page at large format), GIF/WebP animation,
+photo book service upload (a provider API, opt-in).

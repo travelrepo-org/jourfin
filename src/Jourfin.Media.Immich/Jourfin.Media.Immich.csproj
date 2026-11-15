@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><Description>Immich media source over its REST API, with the API key in the OS secret store.</Description></PropertyGroup><ItemGroup><ProjectReference Include="../Jourfin.Core/Jourfin.Core.csproj"/><ProjectReference Include="../Jourfin.Media/Jourfin.Media.csproj"/></ItemGroup></Project>

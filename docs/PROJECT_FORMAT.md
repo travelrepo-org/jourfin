@@ -1,0 +1,377 @@
+# Jourfin project format v1 (draft)
+
+A Jourfin project is one file with the extension `.jourfin`. It holds everything needed to open the project
+on another computer: the document, the media it uses, the tracks, the fonts and the templates. It is not a
+Git repository and has no history of its own; undo is in the running app, versions are the user's copies.
+
+## 1. Container
+
+The file is a ZIP archive (ZIP64 allowed) with this layout:
+
+```text
+project.jourfin
+├── mimetype                     "application/vnd.jourfin.project" stored first, uncompressed
+├── jourfin.yaml                 manifest: format version, app version, title, ids
+├── document/
+│   ├── project.yaml             sources, trip reference, clocks, themes, extensions
+│   ├── media.yaml               media catalogue entries
+│   ├── tracks/<id>.yaml         one track per file (segments and points)
+│   ├── trip/<id>.yaml           one imported trip skeleton per linked trip (days, places, legs, stays, people)
+│   ├── storyboard.yaml
+│   └── productions/<id>.yaml    one production per file, with its pages and elements
+├── assets/sha256/ab/abcdef...   content-addressed binaries (photos, videos, audio, SVG), stored
+├── fonts/<family>-<style>.ttf   bundled fonts, with fonts.yaml (family, style, license, source)
+├── templates/<id>/              templates used by the project (copies, so the file opens anywhere)
+└── cache/                       optional derived data (timeline, thumbnails); may be absent
+```
+
+Rules:
+
+- `mimetype` first and uncompressed, so file managers and other tools can sniff the type.
+- Media bytes are stored with the ZIP `STORE` method. They are already compressed; storing them means a
+  save copies entries byte for byte and does not re-encode. YAML and fonts use `DEFLATE`.
+- Saving writes a new file next to the old one and renames it over the old one when complete. Unchanged
+  asset entries are copied raw from the previous archive. A failed save leaves the previous file intact.
+- Paths are forward-slash, UTF-8, no `..`, no absolute paths. A reader rejects anything else.
+- Binary identity is the sha256 of the content; the same photo placed twice is stored once.
+
+### Size
+
+A project holds one **library**: the media the user imported. Browsing a source does not put anything
+into the project; the source catalogue (everything a folder or server has) lives in the local cache.
+Importing copies an item's metadata, a thumbnail and, in a portable project, its original into the
+library. Files dropped onto the library or a page, pasted or picked directly belong to the implicit
+source `added`, which remembers the original path; in a linked project such a file is embedded anyway
+unless the user chooses to keep it linked, because a loose file is likely to move. Any production references library items by id. An item may be in the library without being on
+any page, and removing it from a page does not remove it from the library; removing it from the library
+is refused while a production references it.
+
+Photo books easily reach several gigabytes. A project is either **portable** (used originals stored in the file; large, exports anywhere) or
+**linked** (even used originals stay at the source, only proxies are stored; small, but exports at full
+quality need the sources). The mode is chosen when the project is created, in a dialog that explains
+both with an estimate of the size; there is no silent default. It can be changed later ("Make portable",
+"Make linked"). The UI always says which mode a project is in and what is missing. Re-linking a moved
+folder or a different Immich server matches by hash.
+
+## 2. Manifest `jourfin.yaml`
+
+```yaml
+format: jourfin/1.0
+created_with: Jourfin 0.1.0
+id: 0195f36c-4d2c-7701-9c76-b1a215244100
+title: Spring in Japan
+created: 2026-11-15T09:00:00Z
+modified: 2026-11-20T18:21:03Z
+mode: portable            # or linked
+features: []              # capabilities a reader must know to open the file fully, see §7
+extensions: {}
+```
+
+## 3. Document files
+
+All document files are YAML with the same conventions as TravelRepo: UTF-8, two-space indent, keys in a
+stable order per schema, no flow mappings for entities, no anchors or aliases, times in ISO-8601. Every
+entity has `id` (UUID v7), `type`, and `extensions: {}`. Writers emit keys in schema order and omit
+fields with default values, so a tiny edit gives a tiny diff when people keep projects in a sync folder.
+
+### 3.1 `project.yaml`
+
+```yaml
+id: ...
+type: project
+title: Spring in Japan
+language: en            # language of texts the user writes; not translated
+trips:                                                     # any number; a book usually has one, a calendar several
+  - id: ...
+    type: trip
+    path: /home/alex/Documents/Jourfold/Spring in Japan    # as last seen; may be stale
+    remote: https://github.com/alex/spring-in-japan.git     # optional
+    commit: 3f9c1e...                                       # snapshot taken at this commit
+    variant: main                                           # Git branch; shown as variant to users
+    imported: 2026-11-15T09:02:11Z
+    snapshot: trip/<id>.yaml
+sources:
+  - id: ...
+    type: source
+    kind: added                 # the implicit "Added files" source: drag and drop, clipboard, file picker
+    name: Added files
+  - id: ...
+    type: source
+    kind: folder
+    name: Camera 2027
+    root: /home/alex/Pictures/Japan 2027
+    include: ["**/*.jpg", "**/*.heic", "**/*.mp4"]
+  - id: ...
+    type: source
+    kind: immich
+    name: Home Immich
+    server: https://photos.example.org
+    album: 7b2c...           # or a time range
+    # the API key is in the OS secret store, never here
+clocks:
+  - id: ...
+    type: clock
+    camera: "SONY ILCE-7M4 / 0123456"      # make, model, serial if present
+    offset: PT9H                           # add to the camera's wall time to get the true local time
+    zone: Asia/Tokyo                       # zone the corrected wall time belongs to, if known
+    basis: calibrated                      # calibrated | manual | assumed
+    anchor:                                # how it was calibrated, for the inspector
+      media: ...
+      track_point_time: 2027-04-03T02:14:00Z
+themes: [...]
+privacy:
+  hide_places: [<place id>]                # never rendered on maps or written into exports
+  round_coordinates_to_m: 0                # 0 = exact
+extensions: {}
+```
+
+### 3.2 `media.yaml`
+
+```yaml
+items:
+  - id: ...
+    type: media
+    kind: photo                     # photo | video | audio | graphic
+    hash: {algorithm: sha256, value: ab12...}
+    stored: original                # original | proxy | none (metadata only)
+    name: DSC01234.JPG
+    media_type: image/jpeg
+    source: <source id>
+    source_ref: "2027/04/DSC01234.JPG"      # path or Immich asset id, for re-linking
+    width: 7008
+    height: 4672
+    duration: null                  # videos: ISO duration
+    camera: "SONY ILCE-7M4 / 0123456"
+    taken:
+      wall: 2027-04-03T11:14:22     # as recorded by the device
+      clock: <clock id>             # applied offset
+      instant: 2027-04-03T02:14:22Z # derived: corrected
+      confidence: exact             # exact | minute | hour | day | unknown
+    position:
+      latitude: 35.0116
+      longitude: 135.7681
+      altitude: 54
+      provenance: interpolated      # measured | interpolated | inferred | manual
+      from: <track id>              # or place id for inferred
+      accuracy_m: 25
+    rating: 0
+    tags: [temple]
+    caption: Fushimi Inari in the morning
+    alt: Red torii gates lined up along a path
+    people: [<trip person id>]
+    extensions: {}
+```
+
+`position.provenance` is required whenever `position` is present. A reader that finds a position without
+provenance treats it as `manual` and reports a warning.
+
+### 3.3 Tracks
+
+```yaml
+id: ...
+type: track
+name: Morning hike
+device: Garmin Fenix 7
+source_name: 2027-04-05-hike.gpx
+segments:
+  - points:
+      - [2027-04-05T00:12:03Z, 35.01201, 135.76822, 54.2]   # time, lat, lon, ele? as compact lists
+      - ...
+extensions: {}
+```
+
+Points use compact flow sequences; this is the one place where flow style is allowed, because tracks
+have thousands of points. The original GPX is kept as an asset for export and audit.
+
+### 3.4 Trip snapshots
+
+One per linked trip: a reduced copy of what Jourfin uses, so the project opens without the trip
+repository. Media items, chapters, legs and places carry the id of the trip they belong to; bindings
+such as `{{trip.title}}` resolve to the chapter's trip, and `{{trips[]}}` lists all of them for a cover.
+
+```yaml
+type: trip_snapshot
+id: ...
+title: Spring in Japan
+start: 2027-04-01
+end: 2027-04-14
+timezone: Asia/Tokyo
+people: [{id, name}]
+places: [{id, name, local_name, latitude, longitude, timezone}]
+days:
+  - date: 2027-04-03
+    items: [{id, title, kind, category, start, end, place, people}]
+legs:                         # transport with both ends: for arcs and lines
+  - {id, kind: flight, from: <place>, to: <place>, start, end}
+stays:
+  - {id, place, nights: [2027-04-01, 2027-04-02]}
+```
+
+The snapshot is derived and refreshed from the trip when the user asks ("Update from trip"); edits to the
+snapshot are not allowed. Chapters and captions that were derived from it keep a reference so they can be
+refreshed or kept.
+
+### 3.5 Storyboard
+
+```yaml
+type: storyboard
+chapters:
+  - id: ...
+    title: Kyoto
+    days: [2027-04-03, 2027-04-04]
+    region: {auto: true}                   # or explicit bounds
+    media: [<media id>, ...]               # chosen; order matters
+    candidates: [<media id>, ...]          # suggested, not chosen
+    notes: ""
+    trip: <trip id>                        # when derived from a trip
+    source: trip                           # trip | clustering | manual
+```
+
+### 3.6 Productions
+
+A project holds any number of productions of any kind; they share the library, the trip snapshot and the
+storyboard, and each has its own pages. Kinds in v1: `photobook`, `slideshow`, `video`, `calendar`.
+
+```yaml
+id: ...
+type: production
+kind: photobook                 # photobook | slideshow | video | calendar; extensible
+title: Spring in Japan          # shown in Produce; several productions may share a kind
+preset: jourfin.presets.a4-landscape
+theme: <theme id>
+unit: mm                        # mm for print, px for screen
+page_size: {width: 297, height: 210}
+bleed_mm: 3                     # print only
+pages:
+  - id: ...
+    type: page
+    chapter: <chapter id>
+    template: jourfin.pages.two-photos-map
+    template_params: {gap: 6}
+    duration: PT6S              # slideshow and video only
+    transition: {kind: dissolve, duration: PT0.8S}
+    edited: true                # the user changed the layout; rebuilds keep this page
+    elements:
+      - id: ...
+        type: photo
+        slot: left
+        media: <media id>
+        frame: {x: 12, y: 12, width: 130, height: 186}
+        transform: {rotate: 0, mirror_x: false, scale: 1.0, perspective: null}
+        crop: {x: 0.1, y: 0, width: 0.8, height: 1}      # fractions of the source
+        mask: rounded
+        corner_radius: 3
+        motion: {from: {...}, to: {...}}                 # video only, keyframed
+        caption_binding: "{{media.caption}}"
+        alt: "{{media.alt}}"
+      - id: ...
+        type: map
+        slot: map
+        frame: {...}
+        style: jourfin.maps.outline
+        region: {auto: true, padding: 0.1}
+        layers: [land, borders, track, legs, media_markers, place_labels, attribution]
+        animate: {kind: draw_track, duration: PT4S}       # video only
+      - id: ...
+        type: text
+        frame: {...}
+        text: "Day {{chapter.day_number}} · {{chapter.title}}"
+        style: {font: "Plus Jakarta Sans", weight: 600, size_pt: 18, color: "@text"}
+        align: {horizontal: start, vertical: center}
+      - id: ...
+        type: shape
+        shape: rect
+        frame: {...}
+        fill: "@accent-soft"
+```
+
+A calendar production adds a `calendar` block and uses `calendar_grid` elements:
+
+```yaml
+kind: calendar
+preset: jourfin.presets.calendar-a3-portrait
+calendar:
+  start: 2028-01                # first month
+  months: 12
+  layout: month                 # month | week; switchable, pages are rebuilt from templates
+  week_start: monday
+  locale: de                    # month and weekday names
+  holidays: null                # optional holiday set id; none in v1
+pages:
+  - type: page
+    template: jourfin.pages.calendar-month-photo-top
+    month: 2028-01
+    elements:
+      - type: photo ...
+      - type: calendar_grid
+        frame: {...}
+        month: "{{page.month}}"
+        marks: [{date: 2028-01-14, text: "Mum's birthday"}]
+```
+
+Colors starting with `@` reference theme tokens; literal colors are hex. Text may contain bindings
+(`{{...}}`), resolved at render time from the trip snapshot, the chapter and the media item; the resolved
+text is also stored as `resolved_text` when the user freezes it ("Detach from trip").
+
+## 4. Fonts
+
+`fonts/fonts.yaml` lists every bundled font file with family, style, the license as the file declares it,
+and where it came from (`user` or `template`). Only fonts the user added as files, and fonts that ship with
+templates, are bundled. System fonts are never copied into a project: many may not be redistributed. A
+text that uses a system font renders with it on this computer and gets a diagnostic ("uses the system
+font Segoe UI; other computers will substitute") with a one-click "Add a font file to the project" to
+replace it. A missing font is reported in diagnostics with the substitution used; the output never
+silently changes typeface without a warning.
+
+## 5. Templates
+
+Templates used by a production are copied into `templates/<id>/` with their version. A project opened with
+a newer built-in template of the same id uses its own copy until the user chooses "Update template", so a
+file renders the same wherever it is opened. See TEMPLATES.md.
+
+## 6. Schema and validation
+
+JSON Schema 2020-12 documents in `schemas/jourfin/1.0/` constrain each YAML file. Validation steps:
+
+```text
+ZIP structure -> mimetype -> manifest version -> per-file schema -> semantic checks
+```
+
+Semantic checks: referenced ids exist, no element is referenced by index or page by number, media hashes present in `stored: original` entries exist in
+`assets/`, positions carry provenance, chapters reference known media, template ids resolvable, page units
+match the production unit, durations present for time-based kinds, no two elements share an id.
+
+Validation and semantic checks are separate, as in TravelRepo.
+
+## 7. Compatibility
+
+- **Unknown fields** anywhere are preserved through read, edit and write. The reader keeps a lossless
+  envelope per document; the writer emits unknown fields after the known ones in their original order.
+- **Extension namespaces**: `extensions.<vendor>.<key>` for anything not in the schema. Jourfin's own
+  experimental data uses `extensions.jourfin.*`.
+- **Format version**: `jourfin/1.x` readers open any `1.y` file. Features a reader must understand to show
+  the file fully are listed in `features`; a reader that lacks one opens the file read-only and says what
+  it cannot show, rather than refusing or dropping data.
+- **Migrations**: `Jourfin.Format` migrates older minor versions in memory on open; the file is rewritten
+  in the new version only when the user saves. Each migration has a fixture pair (before, after).
+- **Templates**: a template id with a version; a project pins the version it embeds.
+- **Older Jourfin and newer file**: open read-only with a message naming the needed version.
+
+Every change to the format needs: schema update, round-trip test, migration or feature flag, fixture in
+`samples/`, and an entry in the format changelog section of this document.
+
+## 8. Fixtures
+
+`samples/` holds, as source trees that a build step packs into `.jourfin` files:
+
+- `minimal/`: one page, one photo, no trip.
+- `no-trip-photobook/`: a folder-only book with clustering-based chapters.
+- `tokyo/`, `aachen/`, `new-zealand/`: Jourfold's sample trips with synthetic photos and tracks, including
+  a camera clock set to the home zone and a date-line crossing (New Zealand).
+- `unknown-extensions/`: files with vendor extensions and unknown fields that must survive a round trip.
+- `linked-mode/`: a project whose originals are missing, for the re-link flow.
+- `every-template/`: one page per built-in template for render tests.
+
+## 9. Format changelog
+
+- 1.0 (draft): initial.

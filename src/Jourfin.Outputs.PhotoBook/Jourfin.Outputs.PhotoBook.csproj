@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><Description>Photo book output: vector PDF with bleed, crop marks, spreads, cover and print diagnostics.</Description></PropertyGroup><ItemGroup><ProjectReference Include="../Jourfin.Core/Jourfin.Core.csproj"/><ProjectReference Include="../Jourfin.Rendering/Jourfin.Rendering.csproj"/></ItemGroup></Project>

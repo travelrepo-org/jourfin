@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><Description>GPX tracks, photo positions and the trip merged into one timeline: camera clock calibration, interpolation, inference, geodesics, projections and bundled map data.</Description></PropertyGroup><ItemGroup><ProjectReference Include="../Jourfin.Core/Jourfin.Core.csproj"/></ItemGroup></Project>

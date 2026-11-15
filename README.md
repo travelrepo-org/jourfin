@@ -1,0 +1,62 @@
+# Jourfin
+
+Turn a finished trip into a photo book, a slideshow or a video. Jourfin reads a trip from the open
+[TravelRepo](https://github.com/travelrepo-org/travelrepo) format, adds your photos, videos and GPS tracks,
+merges them into one timeline, and helps you lay out pages with maps, pictures and text. It is the sibling of
+[Jourfold](https://github.com/travelrepo-org/jourfold), the trip planner, and shares its look. Windows, macOS
+and Linux. GPL-3.0-or-later.
+
+Jourfin is at the design stage. Nothing here runs yet; the documents below describe what will be built.
+
+## What it will do
+
+- **Start from the trip.** Open a trip you planned in Jourfold and get its days, places, stays and people as
+  the skeleton of your book, slideshow or video. A trip is optional: a plain photo book from a folder works too.
+- **Bring the pictures.** Import photos and videos from folders or an [Immich](https://immich.app) server,
+  plus GPX tracks from a watch, phone or bike computer. Other sources can be added.
+- **One timeline.** Photo times, track points and the trip's schedule are merged into one timeline with
+  positions. Photos without GPS get a position from the track or the trip, marked as estimated. A camera clock
+  in the wrong time zone can be corrected once for all its photos.
+- **Maps in several styles.** Country outlines with the route, a coloured map, a minimal line, the whole trip
+  or one day, with photos as markers, a flight arc or a hike with its elevation.
+- **Templates, not code.** Pages, slides, scenes and elements come from template files you can copy and
+  change. Photos can be placed freely, rotated, mirrored, cropped, zoomed or tilted in perspective. Text uses
+  any font on your computer or one you add; fonts travel inside the project file.
+- **Three outputs first.** A print-ready PDF photo book, a slideshow, and a video with animated maps. More
+  formats plug in without changing the core.
+- **Work with an assistant.** An AI assistant that supports MCP can read the project and build pages while
+  you watch; its changes appear in the open window and can be undone like your own.
+
+Everything is saved in one `.jourfin` file. Nothing leaves your computer unless you turn on an online map
+style or connect your own Immich server.
+
+## Documents
+
+| Document | Content |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Rules for contributors and implementing agents |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Solution structure, boundaries, rendering, geo, MCP, packaging |
+| [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md) | The `.jourfin` file: container, document model, compatibility |
+| [docs/GEO.md](docs/GEO.md) | Timeline fusion, gap filling, map styles |
+| [docs/TEMPLATES.md](docs/TEMPLATES.md) | Template files for pages, slides, scenes, elements and themes |
+| [docs/OUTPUTS.md](docs/OUTPUTS.md) | Photo book, slideshow and video, and how to add a format |
+| [docs/MEDIA_SOURCES.md](docs/MEDIA_SOURCES.md) | Folders, Immich, GPX, and how to add a source |
+| [docs/JOURFIN_UX.md](docs/JOURFIN_UX.md) | Desktop workflow and interface |
+| [docs/mcp.md](docs/mcp.md) | The MCP server for AI assistants |
+| [docs/jourfold-integration.md](docs/jourfold-integration.md) | How Jourfold finds and starts Jourfin |
+| [docs/BRAND.md](docs/BRAND.md) | Logo, colours, type |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones to a first release |
+| [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Decisions still to make |
+| [docs/development.md](docs/development.md) | Building and testing |
+
+## Development
+
+Requires a .NET 10 SDK (CI uses 10.0.401), Git and Python 3. Place TravelRepo at `../travelrepo` for workspace
+builds.
+
+```sh
+dotnet build Jourfin.sln
+dotnet test Jourfin.sln
+```
+
+See [docs/development.md](docs/development.md).

@@ -1,0 +1,141 @@
+# Jourfin repository instructions
+
+These rules apply to the Jourfin repository in addition to the workspace-level instructions. Read
+`docs/ARCHITECTURE.md` before changing structure, `docs/PROJECT_FORMAT.md` before touching anything that is
+saved, and `docs/OPEN_QUESTIONS.md` for decisions that are still open.
+
+## What Jourfin is
+
+Jourfin turns a finished trip into something to keep: a photo book, a slideshow, a video or a photo
+calendar. It reads a
+TravelRepo trip (places, schedule, stays, people, documents) and adds what a trip repository does not hold:
+photos and videos from folders or Immich, GPX tracks, and free text. From these it builds one trip timeline
+with positions, suggests photos and chapters, renders maps in several styles, and lays everything out with
+templates. Jourfold is its sibling client; Jourfin is the second TravelRepo client.
+
+Jourfin is TravelRepo first, but a trip is optional: a generic photo book from a folder of photos must work
+without any trip. A Jourfin project is one file, not a Git repository.
+
+## Suggestions, never verdicts
+
+Everything Jourfin derives is a proposal: chapters and their titles, chosen photos, positions, clock
+offsets, map regions, captions, layouts. Each carries its provenance and can be overridden by the user
+and by an assistant through MCP, and an override survives every rebuild, re-import and "Update from
+trip". No derived value is ever final or read-only. When a rule would make something unchangeable, the
+rule is wrong.
+
+Photo selection in particular is never final. People take many times more photos than a book holds. A
+project has one media library; placing a photo on a page references it, removing it from a page keeps
+it in the library, and a photo leaves the library only when no production references it. The library is
+the pool to come back to, for the next production or the next draft.
+
+## Boundaries
+
+- Jourfin reads TravelRepo trips through the public TravelRepo libraries. It never writes into a trip
+  repository in v1. Canonical trip semantics (time, places, schedule, exports) stay in TravelRepo; do not
+  re-implement them. If a rule is about trip data, it probably belongs in TravelRepo.
+- `Jourfin.Core`, `Jourfin.Geo`, `Jourfin.Media*`, `Jourfin.Rendering`, `Jourfin.Outputs.*`, `Jourfin.Templates`
+  and `Jourfin.Mcp` must not depend on Avalonia, on `Jourfin.Desktop` or on desktop-only APIs. They are the
+  reusable product; the desktop app is one client of them, the CLI and the MCP server are the others.
+- Jourfin may reuse Jourfold's design tokens, fonts and brand conventions (`docs/BRAND.md`) but does not
+  reference Jourfold projects. The two apps talk through the contract in `docs/jourfold-integration.md`.
+- Rendering has one implementation (`Jourfin.Rendering`, SkiaSharp). The editor canvas, the PDF, the video
+  frames and the slideshow images come from the same scene renderer. Do not add a second layout engine.
+
+## Project file
+
+- `.jourfin` is a single file (ZIP container, YAML manifest, content-addressed assets). See
+  `docs/PROJECT_FORMAT.md`. The format is a product surface: every change needs a schema update, a round-trip
+  test, a migration or an explicit "older versions cannot open this" note, and a fixture.
+- Never silently drop unknown fields or extension namespaces. Preserve what you do not understand.
+- Required information never lives only in YAML comments.
+- Saves are atomic. A failed save leaves the previous file intact. Media bytes are stored uncompressed and are
+  copied between archive versions without re-encoding.
+- The project is canonical. Caches, thumbnails, indexes and settings live in the local app data and are
+  rebuildable. Deleting local app state must not lose project content.
+
+## Geo and time
+
+- Use Noda Time. Camera timestamps are local wall-clock times of unknown reliability; GPX times are UTC;
+  TravelRepo times are zoned. Every fusion step says which it is working with.
+- Every position has a provenance (`measured`, `interpolated`, `inferred`, `manual`) and keeps it through
+  rendering. Never present an inferred position as measured.
+- Tests cover DST transitions, a camera clock on the wrong zone, a trip across the date line, photos without
+  any location data, and a trip without any track.
+- Without a trip, chapters come from time and distance clustering and titles from the bundled offline
+  gazetteer; both are suggestions (see above).
+
+## Templates and outputs
+
+- Page, slide, scene, element and theme templates are declarative files (`docs/TEMPLATES.md`), including the
+  built-in ones. A template that needs code is a sign the template language is missing something; extend the
+  language, do not special-case the template.
+- Outputs implement `IOutputFormat` and declare their capabilities (time, audio, print, interactivity).
+  Adding a fourth output must not change `Jourfin.Core`.
+- Output rendering is deterministic for a given project, template set and renderer version. Tests compare
+  against committed reference renders with a tolerance, on Linux, Windows and macOS.
+
+## Desktop app
+
+- Avalonia and CommunityToolkit.Mvvm, as in Jourfold. Views stay thin; view models orchestrate commands and
+  presentation state and are not a second document model.
+- All document changes go through commands so they are undoable, observable by the MCP server and testable
+  without a window.
+- Follow `docs/BRAND.md` and `docs/JOURFIN_UX.md`. Same tokens, radii, type and dark navy as Jourfold.
+  Compact, calm, travel-oriented. No gradients, glass, oversized mobile controls or heavy shadows.
+- No user-facing string is hard-coded in XAML or code. English is the source language; German ships complete.
+- Keyboard access and screen-reader semantics are release requirements. Direct-manipulation canvas
+  operations (move, resize, rotate, crop) also have keyboard and inspector equivalents. State is never
+  communicated by color alone.
+- Windows, macOS and Linux (GNOME and KDE) are first-class. Platform behavior stays behind services.
+
+## Keeping the future open
+
+- Mobile companion and collaboration are roadmap items, not v1. Do not block them: libraries stay free of
+  Avalonia and desktop APIs; commands are serializable and carry entity ids, never indexes or filenames;
+  entities keep UUIDs and live in per-entity or per-production files so a future merge can work on them;
+  no global mutable singletons; nothing in the format assumes one writer except the lock.
+- People on photos: v1 has tags only. `IPeopleProvider` in Core is the seam for Immich people, Apple
+  Photos people and a possible local recognition later; nothing else may hard-code the absence.
+
+## MCP and agents
+
+- The MCP server exposes the same commands the UI uses, with the same validation. It has no AI logic.
+- When the project is open in Jourfin, the server runs inside the running app so changes appear at once and
+  are undoable there; a headless fallback serves a closed file. See `docs/mcp.md`.
+- Keep `skills/jourfin/SKILL.md` (the agent guide) in step with the tools and the format.
+
+## Privacy
+
+- Nothing leaves the computer without an explicit user action: no analytics, no crash upload, no automatic
+  map tile or Immich access. Online map styles, routing and media servers are opt-in and say what is sent.
+- System fonts are never bundled into a project file. Only fonts the user adds as files travel with the
+  project; a text in a system font gets a diagnostic naming the substitution on other computers.
+- Exports can strip location metadata. Photo books and videos are shared; coordinates of someone's home are
+  not. Offer this where locations are rendered.
+- Immich API keys and similar secrets go through the OS secret store, never into the project file or logs.
+
+## Testing
+
+- xUnit v3 and Avalonia headless tests, as in Jourfold. Tests write only to temporary directories and need no
+  network, no Immich, no ffmpeg of their own beyond the one the build provides.
+- Fixtures: a minimal project, a project without a trip, the Jourfold sample trips with synthetic photos and
+  tracks (Tokyo, Aachen, New Zealand), a camera-clock-offset case, a date-line case, unknown extensions, each
+  built-in template, and one reference render per output.
+- Property-based tests for container round trips, timeline interpolation and template parameter validation.
+
+## Documentation and README
+
+- Keep `docs/` consistent with the code: format, templates, outputs, MCP tools, Jourfold contract.
+- README stays concise and factual. Frontend changes refresh the affected screenshots with the capture tool
+  once it exists; no mockups in place of real captures.
+- Release notes follow Jourfold's `docs/releases/<version>.yaml` convention once releases start.
+
+## Working style for the implementing agent
+
+Follow `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`. Decide small things yourself and write significant
+deviations down in `docs/adr/`. Collect genuinely blocking questions and ask them together at a checkpoint.
+Prefer a working vertical slice (import photos and a trip, build a timeline, lay out one chapter, export one
+PDF) over broad scaffolding. No silent mocks or TODOs in place of hard requirements. Changes that need
+Jourfold (the "Open in Jourfin" entry) are made in the Jourfold repository with the same branch name, as
+described in `docs/jourfold-integration.md`.

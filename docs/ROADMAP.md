@@ -1,0 +1,114 @@
+# Roadmap
+
+Milestones are vertical slices: each ends with something a person can use. Version numbers follow
+Jourfold's practice (`Directory.Build.props` is the single source; releases are tagged `v<Version>`).
+Dates are not promised.
+
+## 0.1 Skeleton and format
+
+- Solution, projects, CI on three platforms, lock files, notices check, brand drawings.
+- `Jourfin.Core` document model and command bus with undo.
+- `Jourfin.Format`: read and write `.jourfin`, schemas, unknown-field preservation, atomic save, fixtures
+  `minimal` and `unknown-extensions`, property tests for round trips.
+- `Jourfin.Cli`: `new`, `info`, `validate`.
+- Desktop shell: window, sidebar, empty Collect/Arrange/Produce pages, settings, Light/Dark, en/de.
+
+## 0.2 Collect
+
+- Folder source, media catalogue, metadata, thumbnails, SQLite cache, import progress.
+- GPX import and track cleaning.
+- `Jourfin.Trip`: link one or several Jourfold trips, snapshots, chapters per day. `--from-trip`.
+- Implicit "Added files" source for drag and drop, paste and file dialogs.
+- Timeline fusion and media placement with provenance; camera clock calibration (auto and manual).
+- Timeline page and the whole-trip map with offline `outline` and `minimal` styles (Natural Earth
+  bundled).
+- Fixtures: `tokyo`, `aachen`, `new-zealand` with synthetic media and tracks.
+
+## 0.3 Arrange and the first book
+
+- Template packages, built-in page templates (cover, chapter opener with map, one to four photos, text
+  page, trip summary), the default theme, presets for A4 and square.
+- Project creation dialog with the storage mode (portable or linked) explained.
+- Storyboard generation and suggestion scoring; "Build a first draft".
+- Rendering: scene graph, photos with crop/rotate/mirror/zoom, text with bundled fonts, maps with tracks
+  and markers, shapes.
+- Canvas editor with selection, move, resize, rotate, crop mode, inspector, undo; keyboard equivalents;
+  headless tests.
+- Photo book PDF output with bleed and diagnostics. Reference render tests.
+- Library and import browser with filters (date, place and radius, camera, source, suggested for trip);
+  reference-counted removal.
+- Calendar kind: `calendar_grid` element with localized names, week start and week numbers, free marks;
+  month and week layouts switchable; presets; month strip with a per-trip filter. Rendered by the same
+  PDF path.
+- Launchable from Jourfold (Jourfold change: launcher file detection, menu entry, strings, test).
+
+**First usable release**: a trip from Jourfold plus a folder of photos becomes a PDF photo book.
+
+## 0.4 Slideshow and assistant
+
+- Time in productions: durations, transitions; slideshow HTML output, slideshow PDF target (one slide
+  per landscape page) and in-app presentation mode.
+- MCP server (attached and headless), `render_preview`, agent guide, "Connect an AI assistant".
+- Perspective transform for photos; element templates (captioned photo, day badge, statistics).
+- `terrain-soft` and `night` map styles; globe projection for whole-trip maps.
+- Font handling: user font files bundled, system fonts never; diagnostics and "Add a font file".
+- Offline gazetteer for chapter titles without a trip.
+
+## 0.5 Video
+
+- Motion templates, map track drawing and follow, frame renderer, ffmpeg encoder with discovery and
+  pinned fallback, presets 1080p (default) and 4K, H.264 default with H.265 and VP9/WebM options, audio
+  files with fades and loudness normalization.
+- Elevation profile element; chapter and trip statistics.
+- Linked mode and re-link flow; missing originals diagnostics.
+
+## 0.6 Immich and polish
+
+- Immich source with secret store, albums and time ranges, server thumbnails.
+- Online raster map styles opt-in (`street`, `satellite`; providers from a config file like Jourfold's,
+  attribution baked in), routing opt-in.
+- Privacy options in exports (strip metadata, hide places, round coordinates).
+- Screenshot capture tool and README screenshots; user guide; release notes pipeline; install scripts;
+  packaging for all six RIDs; macOS signing.
+
+## 1.0 Acceptance
+
+- Acceptance matrix like Jourfold's `V1_ACCEPTANCE_CRITERIA.md`: every documented behaviour verified on
+  Windows, macOS, GNOME and KDE, Light and Dark, en and de.
+- Format 1.0 frozen; migration tests from every 0.x fixture.
+
+## 1.x, in rough order
+
+- Media sources: Nextcloud/WebDAV, then Apple Photos (macOS, with its people), then phone over USB (MTP).
+- Map styles: `street-vector` from OpenFreeMap or a Protomaps PMTiles extract (vector tile renderer);
+  `relief` with hill shading from an opt-in elevation service or a bundled coarse raster.
+- People on photos through `IPeopleProvider`: Immich people, Apple Photos people.
+- Trip summary poster output; PPTX slideshow; EPUB; GIF/WebP teaser.
+- FIT and TCX tracks; RAW decoding; HEIC on Linux without system codecs.
+- Online geocoder opt-in to refine chapter titles below the offline gazetteer's level.
+- Writing the PDF back to the trip as a TravelRepo document; TravelRepo extension for tracks, so Jourfold
+  can show the recorded route.
+- CMYK/ICC and PDF/X for print services.
+- Audio ducking and per-chapter music in videos.
+
+## Ideas, not scheduled
+
+Recorded so they are not forgotten; none is planned for v1 or the release after it.
+
+- Calendar extras: holiday sets per country and region, moon phases, sunrise and sunset, school holidays.
+- Local face recognition behind `IPeopleProvider`.
+- A second `.jourfin` project as a media source.
+- Historical weather on chapter pages.
+- Photo book service upload through a provider API.
+
+## After 1.0: mobile companion and collaboration
+
+Both are wanted and both are kept possible by v1's rules (ARCHITECTURE.md §21): no Avalonia below
+`Jourfin.UI`, serializable commands with entity ids, UUID identity and per-entity files in the format.
+
+- **Mobile companion**: choose photos for chapters and review the storyboard on the phone; the project
+  file or a stream of commands syncs with the desktop. Starts as an Avalonia mobile project on top of the
+  same libraries, like Jourfold's mobile app.
+- **Collaboration**: two people on one project, with a three-way merge of `.jourfin` files at the entity
+  level and typed conflicts in plain language, the way TravelRepo merges trips. Needs a format-level
+  design (base version tracking inside the file) before implementation.

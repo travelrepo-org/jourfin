@@ -1,0 +1,62 @@
+name: Jourfin CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: jourfin
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: jourfin
+      # Changes that span repositories use the same branch name in each. Build against that TravelRepo
+      # branch when it exists, otherwise against its default branch.
+      - id: travelrepo
+        shell: bash
+        working-directory: .
+        env:
+          REPO: ${{ vars.TRAVELREPO_REPOSITORY }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          if git ls-remote --exit-code --heads "https://github.com/$REPO.git" "$BRANCH" > /dev/null; then
+            echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.TRAVELREPO_REPOSITORY }}
+          ref: ${{ steps.travelrepo.outputs.ref }}
+          path: travelrepo
+      - name: Use the pinned SDK
+        shell: bash
+        run: cp eng/sdk.json global.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: jourfin/eng/sdk.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
+      - run: dotnet restore --locked-mode
+      - run: dotnet build Jourfin.sln -c Release --no-restore
+      - run: dotnet format Jourfin.sln --verify-no-changes --no-restore
+      - run: dotnet test Jourfin.sln -c Release --no-build --logger trx --blame-hang-timeout 20m

@@ -1,0 +1,37 @@
+# Decisions and open questions
+
+Answers recorded on 2026-11-15 after the first review. Each decision is reflected in the documents named;
+the few items still open are at the end.
+
+## Decided
+
+| # | Topic | Decision | Where |
+| --- | --- | --- | --- |
+| 1 | Container | One `.jourfin` ZIP file with stored media and atomic save. A bundle folder is not planned. | PROJECT_FORMAT §1, ADR-001 |
+| 2 | Storage mode | Asked when a project is created, portable or linked, both explained; no silent default; changeable later. | PROJECT_FORMAT §1, JOURFIN_UX §1 |
+| 3 | Slideshow | Offline HTML plus in-app presentation mode, plus a landscape screen PDF (one slide per page, no bleed options). PPTX later. | OUTPUTS §3 |
+| 4 | ffmpeg | Compatible system ffmpeg preferred, pinned build bundled as fallback on every platform. | OUTPUTS §4, ARCHITECTURE §2 |
+| 5 | Map data | Natural Earth bundled for offline styles (with populated places for the gazetteer). Raster tiles opt-in in 0.6; vector tiles (OpenFreeMap/Protomaps) and relief from elevation data in 1.x. | GEO §8–9, ROADMAP |
+| 6 | Online providers | Opt-in, configured like Jourfold's `config/map-providers.json`, attribution baked in; only providers whose terms allow app and print use are preconfigured (OpenFreeMap, keyed Stadia/Thunderforest); not the OSM standard tile server. | GEO §8 |
+| 7 | License | GPL-3.0-or-later for the whole repository. | LICENSE, Directory.Build.props |
+| 8 | Names | `Jourfin.*`, `travelrepo-org/jourfin`, app data folder `jourfin`, `.jourfin`, `jourfin://`. Web page under the Jourfold site (jourfold.dev) once it exists; until then only the repository is linked. | Directory.Build.props |
+| 9 | Jourfold integration | Launch only in v1. PDF back to the trip and a route extension are 1.x. | jourfold-integration |
+| 10 | System fonts | Never bundled. Only user-added font files and template fonts travel with the project; system fonts get a diagnostic and "Add a font file". | PROJECT_FORMAT §4 |
+| 11 | Print | sRGB PDF with bleed and crop marks in v1; CMYK/ICC and PDF/X later. Generic sizes and home printing ship; print-service measurements are user-made preset files, editable in Jourfin, shared across projects. | OUTPUTS §2, TEMPLATES §6 |
+| 12 | Video | H.264 MP4 1080p default, 4K option, H.265 and VP9/WebM options, user audio files with fades and normalization, no bundled music. | OUTPUTS §4 |
+| 13 | Sources after Folder and Immich | Nextcloud/WebDAV, then Apple Photos (macOS), then phone over USB. Google Photos not planned. | MEDIA_SOURCES §7 |
+| 14 | People and ML | No recognition in v1; tags only. `IPeopleProvider` seam for Immich, Apple Photos and a possible local recogniser later. | ARCHITECTURE §5, MEDIA_SOURCES §5a, ROADMAP |
+| 15 | Chapters without a trip | Time and distance clustering with titles from the bundled offline gazetteer; online geocoder opt-in later. | GEO §7 |
+| 16 | Suggestions | Everything derived is a suggestion with provenance, overridable by user and assistant; overrides survive rebuilds. | AGENTS.md |
+| 17 | Mobile and collaboration | Both on the roadmap after 1.0; v1 keeps them possible by its architecture rules. | ARCHITECTURE §21, ROADMAP |
+| 18 | First commit | Not yet; the files are reviewed first. | – |
+| 19 | Library | One library per project; productions reference it; removal from a page keeps the item; removal from the library only when unreferenced. Import browser over the source catalogue with filters; nothing enters by browsing. | PROJECT_FORMAT §1, JOURFIN_UX §3 |
+| 20 | Calendar | Fourth kind in v1: month and week layouts, localized names, week start, marks; rendered by the PDF path. Holidays, moon and sun are unscheduled ideas. | OUTPUTS §4a |
+| 21 | Several trips | A project links any number of trips (`trips[]`); derived data carries the trip id. | PROJECT_FORMAT §3.1 |
+| 22 | Words | Interface says photo book, slideshow, video, calendar, together "Outputs"; file = project; "production" only in code and format. | ARCHITECTURE §6 |
+| 23 | Added files | Implicit source for drag and drop, paste and file dialogs; embedded even in linked projects unless chosen otherwise. | PROJECT_FORMAT §1 |
+
+## Still open
+
+Nothing at the moment. New questions go here with the assumption the documents currently make, so work
+can continue while they wait.

@@ -1,0 +1,76 @@
+# Jourfold ↔ Jourfin
+
+Jourfold plans the trip; Jourfin tells its story afterwards. The two are separate applications with
+separate installs. This document is the contract between them; the Jourfold side is implemented in the
+Jourfold repository, on a branch with the same name as the Jourfin change.
+
+## 1. Discovery: how Jourfold knows Jourfin is installed
+
+Jourfin writes a launcher file on every start and on install:
+
+```text
+Linux:    $XDG_DATA_HOME/jourfin/launcher.json      (default ~/.local/share/jourfin/launcher.json)
+macOS:    ~/Library/Application Support/Jourfin/launcher.json
+Windows:  %LOCALAPPDATA%\Jourfin\launcher.json
+```
+
+```json
+{
+  "version": "0.1.0",
+  "executable": "/home/alex/.local/share/jourfin-app/Jourfin.Desktop",
+  "protocol": 1,
+  "capabilities": ["from-trip", "open-project"]
+}
+```
+
+Jourfold reads it when it builds a trip's menu; if the executable exists, the entry is shown. No registry
+scanning, no PATH guessing; the file is the single mechanism on all three platforms. Jourfin removes it on
+uninstall where the installer can (Windows, Debian); a stale file whose executable is missing counts as not
+installed.
+
+In addition Jourfin registers the `.jourfin` file association and the `jourfin://` URL scheme for ordinary
+desktop use. Jourfold does not depend on the scheme.
+
+## 2. Start: how Jourfold hands over a trip
+
+```sh
+Jourfin.Desktop --from-trip "/path/to/trip" [--variant <branch>] [--title "<title>"]
+```
+
+- Jourfin opens a new, unsaved project with the trip linked and the snapshot imported, in the Collect
+  stage, asking for photos. If a `.jourfin` project already references this trip (by remote URL or path)
+  in Jourfin's recent list, Jourfin offers to open that instead.
+- `--variant` names the Git branch to read; without it, the currently checked-out branch.
+- The trip folder is read with the TravelRepo libraries at the current working tree, not at a commit;
+  the snapshot records the HEAD commit for later "Update from trip" and "what changed" information.
+- Jourfin never writes into the trip folder, including `.travelrepo/`.
+
+Protocol version 1 is this argument set. Jourfold passes only what the launcher file's `protocol` allows.
+
+## 3. Jourfold side
+
+- `IExternalTools` service in `Jourfold.Infrastructure` with `FindJourfin()` reading the launcher file
+  and `StartJourfin(tripPath, variant)` starting the process with argument arrays.
+- Trip menu entry and command palette command: **Create a photo book, slideshow or video with Jourfin…**
+  for every trip (the planner cannot know the trip is over; a trip whose end date has passed may show the
+  entry more prominently, for example in the library card's menu). When Jourfin is not installed, the
+  entry leads to a short sheet that explains Jourfin and links to its releases page; nothing is downloaded
+  automatically.
+- Strings in en and de; a test with a fake launcher file in a temporary data home; README sentence and
+  user-guide paragraph.
+- Nothing from Jourfin is referenced at build time.
+
+## 4. Jourfin side
+
+- `--from-trip` in `Jourfin.Desktop/Program.cs`, routed to `Jourfin.Application`.
+- "Open in Jourfold" in Jourfin's Trip page uses the same idea in reverse: Jourfold writes
+  `jourfold/launcher.json` from version X on (a Jourfold change), or Jourfin falls back to the `jourfold://`
+  scheme that Jourfold already registers. Until then the button is hidden when Jourfold is not found.
+
+## 5. Later (not v1)
+
+- Jourfin attaches the finished PDF to the trip as a TravelRepo document, through TravelRepo commands, as
+  an explicit user action.
+- TravelRepo gains an optional extension for tracks and photo positions so a Jourfold user can see the
+  recorded route; Jourfin would then write through TravelRepo, never directly.
+- Jourfold shows "Photo book exists" with a link to the project file.
