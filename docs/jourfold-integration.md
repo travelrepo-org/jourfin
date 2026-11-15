@@ -66,6 +66,8 @@ Protocol version 1 is this argument set. Jourfold passes only what the launcher 
 - "Open in Jourfold" in Jourfin's Trip page uses the same idea in reverse: Jourfold writes
   `jourfold/launcher.json` from version X on (a Jourfold change), or Jourfin falls back to the `jourfold://`
   scheme that Jourfold already registers. Until then the button is hidden when Jourfold is not found.
+  With several trips in a project the button is a menu; the trip the current selection belongs to comes
+  first. Jourfold opens one trip per window, so each choice opens its own window.
 
 ## 5. Trips from GitHub and the shared sign-in (0.7)
 
@@ -101,6 +103,9 @@ re-implemented.
   the App, the cache size and "Disconnect" (which also offers to delete the cached clones).
 
 ## 6. Later (not v1)
+
+- Jourfold accepts `jourfold://open?trip=<path or remote>&date=<yyyy-mm-dd>` so "Open in Jourfold" from a
+  day's chapter lands on that day in the timetable (a Jourfold change; protocol note in the launcher file).
 
 - Jourfin attaches the finished PDF to the trip as a TravelRepo document, through TravelRepo commands, as
   an explicit user action.

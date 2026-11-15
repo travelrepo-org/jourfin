@@ -77,7 +77,9 @@ Two lines, as Jourfold's trip header:
 - Line 1: the project title; a soft chip for the linked trip and variant ("Spring in Japan · Main plan ▾",
   with the trip menu: update from trip, change variant, open in Jourfold, link another; "3 trips ▾" when
   several; a dashed "No trip · link one" when none). Right: the assistant indicator (a dot and "Assistant
-  connected" when an MCP client is attached, nothing otherwise), the bell, "Open in Jourfold", the export
+  connected" when an MCP client is attached, nothing otherwise), the bell, "Open in Jourfold" (one trip:
+  opens it; several trips: a menu of the trips, with the trip of the current selection first and as the
+  default), the export
   menu icon, the primary "+ Add" (quick add: photos, page, chapter, output; Ctrl+N) and the "···" menu.
 - Line 2: metadata in small type with icons: dates, zone, a "Sample" pill for sample projects, the save
   state with a check icon ("Saved · portable file"), and the trip state ("Trip up to date" or "Trip
