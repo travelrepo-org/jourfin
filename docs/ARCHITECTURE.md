@@ -174,6 +174,8 @@ Templates. Headless; no Avalonia.
 
 Each implements `IOutputFormat`:
 - `OutputCapabilities` (static pages, time, audio, print, interactivity),
+- `Kind` (stable id used by the format and the strings) and `IconKey` (the kind icon from the format's
+  package; the UI shows it wherever the kind is named, never in place of the app mark),
 - `Prepare(project, production)` → diagnostics (missing fonts, low-resolution photos, unattributed maps),
 - `RenderAsync(project, production, target, progress, cancellation)`.
 

@@ -13,8 +13,17 @@ The product name is not translated.
 Family rules from Jourfold: a route line forming the letter, canonical SVG, a compact variant that works
 at 16 px, navy base with a mint highlight and the teal mid-tone, a white route line and a pin.
 
-The motif is not decided. Eight candidates live in `assets/branding/candidates/` (and on the "Logo ideas"
-board of the UI mockups), each in the family palette with the route and the pin:
+Decided (15 Nov 2026): candidate **08, the page with Jourfold's landscape**. A page with a mint folded
+corner; inside it Jourfold's own hills, mint behind and teal in front; the white route climbs from the
+bottom left to the pin. Read as a page of a book, a slide or a frame, it says "the trip, kept", and next
+to Jourfold's J it is unmistakably the sister. `assets/branding/mark.svg` holds it with the route as a
+filled ribbon (converted from the stroke with SkiaSharp's `GetFillPath`), no transforms, arcs only in the
+pin, so `brand.py` can process it as it processes Jourfold's. `small.svg` is a copy until a 16 px pass
+simplifies it. Still to do in 0.1: `monochrome.svg`, `wordmark.svg` (Outfit SemiBold, Jourfold's
+tracking, converted to paths), the two lockups, and a check at 32 px beside the Jourfold mark.
+
+The eight candidates considered live in `assets/branding/candidates/` and on the "Logo ideas" board of
+the UI mockups:
 
 | # | Name | Idea |
 | --- | --- | --- |
@@ -27,10 +36,20 @@ board of the UI mockups), each in the family palette with the route and the pin:
 | 07 | Horizon disc | Jourfold's landscape closed into a disc: the full stop at the end of the journey. |
 | 08 | Page with landscape | The folded page with Jourfold's own hills inside; the strongest family resemblance. |
 
-`assets/branding/mark.svg` currently holds candidate 01 so the shell has a mark. The candidates draw the
-route as a stroke; the chosen one is converted to filled paths (as Jourfold's ribbon) because `brand.py`
-handles fills only, then tuned so that it and the Jourfold mark sit well side by side at 32 px, and gets
-its compact variant `small.svg` (fewer details, thicker route) and `monochrome.svg`.
+The candidates draw the route as a stroke and are kept as they were for reference.
+
+## Kind icons
+
+The app mark never changes: the lockup in the sidebar says which app is open, and a mark that changed
+with the current output would blur that (and the dock icon could not follow). Instead each output kind
+brings its own icon, and the workspace shows it wherever a kind is named: the segmented control in the
+Pages toolbar, the Outputs cards, "used in" badges on photos, the export dialog header, the inspector's
+icon square for a production. The four built-in icons are `assets/branding/kinds/{photobook,video,
+slideshow,calendar}.svg`: 24-grid, stroke 2, round caps, in Lucide's language, each with a small route
+line so they read as a family (the book is candidate 02 reduced, the video is candidate 03 reduced).
+`eng/icons.py` converts them into `Icons.axaml` like any Lucide icon. An output format added later ships
+its icon the same way (OUTPUTS.md §6); without one the UI shows a generic page icon, never another
+kind's.
 
 Lockups (mark + wordmark, light and dark) follow Jourfold's `lockup.svg` and `lockup-dark.svg` layout.
 The wordmark is set in Outfit SemiBold and converted to paths, with the same tracking as Jourfold's, so

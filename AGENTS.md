@@ -144,7 +144,8 @@ the pool to come back to, for the next production or the next draft.
 
 ## Working style for the implementing agent
 
-Follow `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`. Decide small things yourself and write significant
+Follow `docs/ARCHITECTURE.md` and `docs/ROADMAP.md`; the work is cut into tasks under `docs/tasks/<milestone>/`,
+one branch and one pull request per task, in the order the milestone's README gives. Decide small things yourself and write significant
 deviations down in `docs/adr/`. Collect genuinely blocking questions and ask them together at a checkpoint.
 Prefer a working vertical slice (import photos and a trip, build a timeline, lay out one chapter, export one
 PDF) over broad scaffolding. No silent mocks or TODOs in place of hard requirements. Changes that need

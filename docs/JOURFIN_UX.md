@@ -84,8 +84,9 @@ Two lines, as Jourfold's trip header:
 
 Below the header, the workspace starts with a toolbar row on the app background, like Jourfold's
 Timetable | List | Map bar: a segmented control where the page has views (Photos: Grid | List | Map;
-Timeline: Days | Cameras | Whole trip; Pages: the output being edited), a short status text, and the
-page's actions on the right.
+Timeline: Days | Cameras | Whole trip; Pages: the output being edited, each kind with its own icon), a
+short status text, and the page's actions on the right. Kind icons appear wherever a kind is named; the
+app mark in the sidebar never changes with the output (BRAND.md, "Kind icons").
 
 ### 2.3 Bell
 

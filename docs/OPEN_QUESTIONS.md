@@ -34,11 +34,10 @@ the few items still open are at the end.
 | 25 | Stage navigation | Sidebar section headers Collect / Arrange / Produce are the stage indicator; more headers may be added; no stage header in the workspace. | JOURFIN_UX §2.1 |
 | 26 | Media tray | At the bottom of the editor, above the filmstrip; to be confirmed in real use. | JOURFIN_UX §2.5 |
 | 27 | Free order | Nothing requires a trip, a time or a place. The Timeline page is always present but may be empty; chapters are named groups in the user's order; a book from an unordered pile is a supported use. | JOURFIN_UX §1.1, GEO §7 |
+| 28 | Mark | Candidate 08, the page with Jourfold's landscape, is the Jourfin mark (`assets/branding/mark.svg`). | BRAND.md |
+| 29 | Kind icons | The app mark never changes with the current output; each output kind ships its own 24-grid icon shown wherever the kind is named. | BRAND.md, OUTPUTS §6 |
 
 ## Still open
 
-- **The mark.** Eight candidates in `assets/branding/candidates` (see BRAND.md). Until one is chosen, the
-  mockups and the first shell use candidate 01 (folded page).
-
-New questions go here with the assumption the documents currently make, so work can continue while they
+Nothing at the moment. New questions go here with the assumption the documents currently make, so work can continue while they
 wait.

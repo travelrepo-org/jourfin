@@ -14,8 +14,10 @@ Dates are not promised.
 - Desktop shell as Jourfold's: start screen (project library), sidebar with lockup and version, project
   switcher, two-line header with the bell, inspector, About and Settings dialogs, empty
   Collect/Arrange/Produce pages, Light/Dark, en/de.
-- Mark chosen from `assets/branding/candidates`, converted to filled paths; `eng/brand.py` drawings and
-  `eng/appicons.cs` (PNG sizes, `.ico`, `.icns`) generated from `mark.svg`.
+- Brand: `monochrome.svg`, `wordmark.svg`, lockups and a 16 px pass on `small.svg` for the chosen mark;
+  `eng/brand.py` drawings, kind icons through `eng/icons.py`, and `eng/appicons.cs` (PNG sizes, `.ico`,
+  `.icns`) generated from `mark.svg`.
+- Tasks for this milestone: `docs/tasks/0.1/`.
 
 ## 0.2 Collect
 
