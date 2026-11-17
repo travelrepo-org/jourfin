@@ -32,7 +32,7 @@ Dates are not promised.
 - Timeline fusion and media placement with provenance; camera clock calibration (auto and manual).
 - Timeline page and the whole-trip map with offline `outline` and `minimal` styles (Natural Earth
   bundled).
-- Fixtures: `tokyo`, `aachen`, `new-zealand` with synthetic media and tracks.
+- Fixtures: `tokyo`, `hamburg`, `new-zealand` with synthetic media and tracks.
 
 ## 0.3 Arrange and the first book
 

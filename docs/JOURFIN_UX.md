@@ -280,7 +280,7 @@ reduced motion disables canvas animations and presentation transitions become cu
 ## 11. Localization
 
 English and German complete; strings in `Jourfin.UI/Strings/{en,de}.json` with parity tests; long German
-labels tested in the inspector and export dialog; place names like Aachen and Whakarewarewa in captions.
+labels tested in the inspector and export dialog; place names like Hamburg and Te Whanganui-a-Tara in captions.
 
 ## 12. Platform behavior
 

@@ -368,7 +368,7 @@ Every change to the format needs: schema update, round-trip test, migration or f
 
 - `minimal/`: one page, one photo, no trip.
 - `no-trip-photobook/`: a folder-only book with clustering-based chapters.
-- `tokyo/`, `aachen/`, `new-zealand/`: Jourfold's sample trips with synthetic photos and tracks, including
+- `tokyo/`, `hamburg/`, `new-zealand/`: Jourfold's sample trips with synthetic photos and tracks, including
   a camera clock set to the home zone and a date-line crossing (New Zealand).
 - `unknown-extensions/`: files with vendor extensions and unknown fields that must survive a round trip.
 - `linked-mode/`: a project whose originals are missing, for the re-link flow.

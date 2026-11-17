@@ -16,7 +16,7 @@ format must pass, and the generators that later milestones' tests reuse.
    `linked` (a linked project whose originals are in a sibling folder, one missing), `two-outputs`
    (library shared by a photo book and a calendar, reference counts > 1), `older-version` (format 1.0
    written by hand with a field the 1.1 migration will add later, to prove the pipeline runs).
-   Trip-based fixtures (`tokyo`, `aachen`, `new-zealand`) come in 0.2 when `Jourfin.Trip` exists; leave
+   Trip-based fixtures (`tokyo`, `hamburg`, `new-zealand`) come in 0.2 when `Jourfin.Trip` exists; leave
    the folder layout ready.
 2. **Generators.** Property-test generators for projects, productions, pages, elements, media items and
    command sequences in a shared `Jourfin.Tests.Generators` folder, used by T02's and T03's property tests
