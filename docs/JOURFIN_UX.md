@@ -155,7 +155,8 @@ calendar. Together they are "Outputs". The `.jourfin` file is the project. Nobod
 
 ### Photos (the library)
 The first thing under Collect: the photos and videos that are in the project, as a grid with time,
-place, camera and "used in" (book, slideshow, …) badges, filters and sorting. Only imported media is here.
+place, camera and "used in" (book, slideshow, …) badges, a badge for videos (with length), motion photos
+and 360° items, filters and sorting. Only imported media is here.
 A photo can be dragged from here onto pages, chapters or the map. Removing a photo from the library is
 offered only when nothing references it; otherwise the menu says "Used on 3 pages in Spring in Japan
 (book) and 1 scene in the video" and offers to show them.
@@ -226,6 +227,12 @@ Element handling:
   inserted from a menu ("Chapter title", "Day number", "Place of photo") and show as chips while editing.
 - Map element: style, region (auto/fixed/follow), layers toggles, provenance styling toggle, label
   language. Edits to the region are drag and zoom on the element itself.
+- Videos and motion photos: a frame picker (scrub, step by frame with the arrow keys) for the still; in
+  slideshows and videos a trim bar for start and end, volume (muted by default) and speed. "Use as video"
+  on a motion photo plays its clip.
+- 360°: a view switch (flat, panorama strip, little planet); in flat view drag to look around and zoom to
+  change the field of view, with yaw, pitch, roll and field of view as numbers in the inspector. In
+  slideshows and videos the view can get keyframes at the current time.
 - Time (slideshow and video): a duration field per page, motion pattern per photo, transition per page;
   a timeline ruler shows total time; a "preview from here" plays the production in a window with the real
   renderer.

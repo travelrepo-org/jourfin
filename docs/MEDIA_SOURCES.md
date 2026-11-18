@@ -34,8 +34,12 @@ Sources never write. They never contact anything the user has not configured. A 
 - Reads EXIF/XMP with `MetadataExtractor`; HEIC/HEIF through the platform or a managed decoder (decision
   in the media slice; macOS and Windows have system codecs, Linux needs libheif or a managed fallback).
   RAW: sidecar JPEG preferred, otherwise embedded preview; full RAW decoding is a roadmap item.
-- Videos: duration, dimensions, creation time and GPS via ffprobe when available; otherwise container
-  parsing for the common MP4/MOV atoms.
+- Videos: duration, dimensions, frame rate, sound, creation time, GPS and spherical (360°) metadata via
+  ffprobe; poster frames for the grid through `IVideoDecoder`.
+- Motion photos (Samsung, Google) are split from their JPEG or HEIC container into photo and clip; iPhone
+  Live Photos are paired with their `.MOV`. Either becomes one library item (VIDEO_AND_360.md §1).
+- 360°: GPano XMP for photos, spherical metadata for videos; raw dual-fisheye files are listed with a hint
+  to export them from the camera's app.
 - Change detection by modification time and size; hashing on first import and when those change.
 - Re-link: when a root is missing, the user picks the new root; items match by relative path, then by hash.
 
@@ -47,6 +51,7 @@ Sources never write. They never contact anything the user has not configured. A 
 - Immich already has EXIF, GPS and often reverse-geocoded place names; Jourfin takes them as `measured`
   positions when they come from the file and as `inferred` when Immich derived them from an album
   location. Clock calibration still applies to the wall time.
+- Live Photos come with Immich's linked video asset and become one item with their clip, as from a folder.
 - Pinned API version; a health check reports version mismatches as a warning, not a failure.
 - Nothing is sent to the server but the queries and the asset ids requested. The source settings say so.
 

@@ -141,6 +141,12 @@ items:
     width: 7008
     height: 4672
     duration: null                  # videos: ISO duration
+    frame_rate: null                # videos: frames per second
+    audio: false                    # videos: whether there is sound
+    projection: flat                # flat | equirectangular (360°); see VIDEO_AND_360.md
+    initial_view: null              # 360°: {yaw, pitch, roll} from the file's metadata
+    motion: null                    # motion photo or Live Photo: the clip that belongs to the photo
+    #  {hash: {algorithm: sha256, value: ...}, media_type: video/mp4, duration: PT2.9S, still: PT1.5S}
     camera: "SONY ILCE-7M4 / 0123456"
     taken:
       wall: 2027-04-03T11:14:22     # as recorded by the device
@@ -161,6 +167,11 @@ items:
     people: [<trip person id>]
     extensions: {}
 ```
+
+`projection` is derived (from metadata, or suggested from a 2 : 1 aspect ratio) and the user can change
+it; an override is kept in `extensions.jourfin.projection_override` until the format gains provenance
+for it. A motion photo is one item: its clip is a separate asset referenced by `motion.hash`, and `still`
+is where in the clip the photo was taken.
 
 `position.provenance` is required whenever `position` is present. A reader that finds a position without
 provenance treats it as `manual` and reports a warning.
@@ -266,6 +277,26 @@ pages:
         motion: {from: {...}, to: {...}}                 # video only, keyframed
         caption_binding: "{{media.caption}}"
         alt: "{{media.alt}}"
+        still: null                                      # video or motion photo: the frame shown, e.g. PT3.2S
+        view: null                                       # 360°: see the video element below
+      - id: ...
+        type: video                                      # slideshow and video; static outputs show `still`
+        slot: right
+        media: <media id>
+        frame: {...}
+        clip: {from: PT12S, to: PT18.5S}                 # in the source
+        volume: 0.0                                      # 0 = muted (the default), 1 = as recorded
+        speed: 1.0
+        still: PT14S
+        view:                                            # 360° only
+          mode: flat                                     # flat | panorama | planet
+          yaw: 120                                       # degrees; pitch, roll likewise
+          pitch: -10
+          roll: 0
+          fov: 75                                        # flat: field of view in degrees
+          keyframes:                                     # slideshow and video: a moving view
+            - {at: 0.0, yaw: 120, pitch: -10, fov: 75}
+            - {at: 1.0, yaw: 200, pitch: 0, fov: 90, easing: ease-in-out}
       - id: ...
         type: map
         slot: map

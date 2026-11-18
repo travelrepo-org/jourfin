@@ -116,7 +116,7 @@ Owns:
 - commands and queries (`IDocumentCommand`, `CommandResult`, `ValidationIssue`) that every client uses;
 - `IOutputFormat`, `IMediaSource`, `ITemplateCatalog`, `IMapStyle`, `ITripSource`, `IPeopleProvider`
   (people on photos from a source or a future recogniser; v1 ships no implementation beyond tags),
-  `IGazetteer` (offline place names) abstractions;
+  `IGazetteer` (offline place names), `IVideoDecoder` and `IVideoEncoder` (ffmpeg behind them) abstractions;
 - typed IDs (UUID v7), units (mm, px, seconds), geometry primitives (`Rect`, `Transform3`);
 - typed errors.
 
@@ -171,7 +171,8 @@ resolution. Depends on Core. Built-in templates are embedded resources generated
 
 Owns: scene graph construction from pages, SkiaSharp rendering to raster, PDF and recordable pictures,
 text shaping with HarfBuzz through SkiaSharp, font resolution (project bundle → user fonts → system),
-image decode cache, color management (sRGB in v1), map layer rendering (styles, tracks, markers, arcs,
+image decode cache, video frames through `IVideoDecoder`, 360° projections (flat view, panorama strip,
+little planet; VIDEO_AND_360.md) as one SkSL resampling shared by canvas, PDF and frames, color management (sRGB in v1), map layer rendering (styles, tracks, markers, arcs,
 labels, attribution), animation sampling (a page at time t). Depends on Core, Geo (for projections) and
 Templates. Headless; no Avalonia.
 

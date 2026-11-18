@@ -60,6 +60,9 @@ the concrete formats.
   missing fonts, inferred-position maps without provenance styling when the user disabled it (info).
 - Option: "Remove location metadata" (strips EXIF GPS from embedded images), "Screen version" (smaller,
   no bleed, hyperlinks work).
+- Videos and motion photos appear as a still (the frame the element names); 360° photos and videos as a
+  flat view, panorama strip or little planet (VIDEO_AND_360.md). The effective-DPI check uses the
+  resolution of the frame or of the projected view.
 
 ## 3. Slideshow (HTML and in-app)
 
@@ -67,7 +70,9 @@ the concrete formats.
 `html` (default) and `pdf`.
 
 What a slideshow is in Jourfin: a self-contained, offline HTML page with one image per slide (rendered by
-the same renderer at the chosen resolution), keyboard and touch navigation, optional autoplay with the
+the same renderer at the chosen resolution) and video clips placed over it where a slide has a `video`
+element (embedded H.264 MP4, played with their volume; a 360° clip or a moving 360° view is rendered to a
+flat clip first), keyboard and touch navigation, optional autoplay with the
 page durations, captions as real text for accessibility, and an optional music track. It opens in any
 browser, can be put on a USB stick for grandparents, or uploaded to a static host. There is also a
 **presentation mode** inside Jourfin that plays the same production full-screen with the same timing;
@@ -94,6 +99,9 @@ it uses the renderer live and needs no export.
 - Frames rendered by `Jourfin.Rendering` at `fps` with page time `t` sampled per frame; motion templates
   animate crops and transforms; map `animate` draws tracks progressively and `follow` moves the region.
 - Transitions blend consecutive pages over their duration.
+- Video elements play their clip (start, end, speed) decoded through `IVideoDecoder`; 360° sources are
+  projected per frame with the element's view and its keyframes (VIDEO_AND_360.md). Clip sound is mixed
+  with the music at the element's volume.
 - Encoding through ffmpeg as an external process (`IVideoEncoder`): frames are streamed as raw RGBA over
   a pipe, never written as thousands of PNGs. v1 presets: H.264 in MP4, yuv420p, 1080p (default) and 4K
   (2160p), CRF-based quality (Small, Balanced, High); H.265/HEVC in MP4 and VP9 in WebM as options when

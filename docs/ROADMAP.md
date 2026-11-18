@@ -29,6 +29,9 @@ Dates are not promised.
   changes; per-trip Versions / Every change / Off; headless test with a real TravelRepo commit while the
   project is open.
 - Implicit "Added files" source for drag and drop, paste and file dialogs.
+- Videos, motion photos and 360° in the library: ffmpeg discovery and the pinned fallback (moved here from
+  0.5), `IVideoDecoder`, poster frames, motion photo splitting and Live Photo pairing, 360° detection with
+  the "Treat as 360°?" suggestion, raw-file hint; fixtures with generated media (VIDEO_AND_360.md).
 - Timeline fusion and media placement with provenance; camera clock calibration (auto and manual).
 - Timeline page and the whole-trip map with offline `outline` and `minimal` styles (Natural Earth
   bundled).
@@ -45,6 +48,8 @@ Dates are not promised.
 - Canvas editor with selection, move, resize, rotate, crop mode, inspector, undo; keyboard equivalents;
   headless tests.
 - Photo book PDF output with bleed and diagnostics. Reference render tests.
+- Stills from videos and motion photos with the frame picker; 360° flat view, panorama strip and little
+  planet; checked with a DJI Osmo 360 export.
 - Library and import browser with filters (date, place and radius, camera, source, suggested for trip);
   reference-counted removal.
 - Calendar kind: `calendar_grid` element with localized names, week start and week numbers, free marks;
@@ -61,6 +66,8 @@ Dates are not promised.
 - Time in productions: durations, transitions; slideshow HTML output, slideshow PDF target (one slide
   per landscape page) and in-app presentation mode.
 - MCP server (attached and headless), `render_preview`, agent guide, "Connect an AI assistant".
+- Video clips in slides (trim, volume, speed) in HTML and presentation mode, motion photo clips, moving
+  360° views by keyframes; audio playback decision (ADR).
 - Perspective transform for photos; element templates (captioned photo, day badge, statistics).
 - `terrain-soft` and `night` map styles; globe projection for whole-trip maps.
 - Font handling: user font files bundled, system fonts never; diagnostics and "Add a font file".
@@ -68,8 +75,8 @@ Dates are not promised.
 
 ## 0.5 Video
 
-- Motion templates, map track drawing and follow, frame renderer, ffmpeg encoder with discovery and
-  pinned fallback, presets 1080p (default) and 4K, H.264 default with H.265 and VP9/WebM options, audio
+- Motion templates (including 360° look-around), video clips with sound mixed under the music, moving
+  360° views of photos and videos, map track drawing and follow, frame renderer, ffmpeg encoder, presets 1080p (default) and 4K, H.264 default with H.265 and VP9/WebM options, audio
   files with fades and loudness normalization.
 - Elevation profile element; chapter and trip statistics.
 - Linked mode and re-link flow; missing originals diagnostics.
@@ -116,6 +123,8 @@ Dates are not promised.
 
 Recorded so they are not forgotten; none is planned for v1 or the release after it.
 
+- 360°: an interactive viewer in the HTML slideshow; exporting a 360° video; stitching raw dual-fisheye
+  files (DJI Osmo 360, Insta360, GoPro Max) in Jourfin.
 - Calendar extras: holiday sets per country and region, moon phases, sunrise and sunset, school holidays.
 - Local face recognition behind `IPeopleProvider`.
 - A second `.jourfin` project as a media source.
