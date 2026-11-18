@@ -253,6 +253,34 @@ public interface IVideoSession : IAsyncDisposable
     Task CompleteAsync(CancellationToken cancellation);
 }
 
+/// <summary>A decoded video frame.</summary>
+/// <param name="Time">Its time in the source.</param>
+/// <param name="Width">Width in pixels.</param>
+/// <param name="Height">Height in pixels.</param>
+/// <param name="Rgba">The pixels, RGBA, row by row.</param>
+public sealed record VideoFrame(Duration Time, int Width, int Height, ReadOnlyMemory<byte> Rgba);
+
+/// <summary>
+/// Decodes videos and motion photo clips: single frames for stills and thumbnails, a stream of frames for
+/// clips. The implementation runs ffmpeg; Core only knows this contract.
+/// </summary>
+public interface IVideoDecoder
+{
+    /// <summary>The frame shown at a time.</summary>
+    /// <param name="path">The video file.</param>
+    /// <param name="at">The time in the video.</param>
+    /// <param name="maxSize">The longest side to scale down to, or null for the full size.</param>
+    /// <param name="cancellation">Stops the decoding.</param>
+    Task<VideoFrame> FrameAtAsync(string path, Duration at, int? maxSize, CancellationToken cancellation);
+
+    /// <summary>Frames of a range at a frame rate, in order.</summary>
+    /// <param name="path">The video file.</param>
+    /// <param name="range">The range in the video.</param>
+    /// <param name="framesPerSecond">The frame rate to sample at.</param>
+    /// <param name="cancellation">Stops the decoding.</param>
+    IAsyncEnumerable<VideoFrame> FramesAsync(string path, ClipRange range, double framesPerSecond, CancellationToken cancellation);
+}
+
 /// <summary>Encodes videos. The implementation runs ffmpeg; Core only knows this contract.</summary>
 public interface IVideoEncoder
 {

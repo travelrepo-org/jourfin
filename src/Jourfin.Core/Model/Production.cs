@@ -136,10 +136,11 @@ public sealed record Transition(string Kind, Duration Duration);
 /// <summary>
 /// Something on a page. Geometry is absolute in the production's unit; the template slot it came from is
 /// kept so the template can be applied again. Element kinds are a closed set in 0.1; new kinds come with the
-/// template language.
+/// template language. Photo and video elements share <see cref="MediaElement"/>.
 /// </summary>
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(PhotoElement), "photo")]
+[JsonDerivedType(typeof(VideoElement), "video")]
 [JsonDerivedType(typeof(TextElement), "text")]
 [JsonDerivedType(typeof(MapElement), "map")]
 [JsonDerivedType(typeof(ShapeElement), "shape")]
@@ -162,8 +163,11 @@ public abstract record Element : IEntity
     Guid IEntity.Key => Id.Value;
 }
 
-/// <summary>A photo or video frame from the library.</summary>
-public sealed record PhotoElement : Element
+/// <summary>
+/// Something from the library in a frame: what photo and video elements share. A video or motion photo shows
+/// a still; a 360° item shows a view of it.
+/// </summary>
+public abstract record MediaElement : Element
 {
     /// <summary>The library item shown; null for an empty slot.</summary>
     public Id<MediaItem>? Media { get; init; }
@@ -180,12 +184,77 @@ public sealed record PhotoElement : Element
     /// <summary>The corner radius of a rounded mask, in the production's unit.</summary>
     public double CornerRadius { get; init; }
 
+    /// <summary>
+    /// For a video or motion photo: the time of the frame shown where nothing plays (books, calendars, PDFs,
+    /// thumbnails). Null means the default: the photo of a motion photo, a third into a video.
+    /// </summary>
+    public Duration? Still { get; init; }
+
+    /// <summary>For a 360° item: how it is projected into the frame. Null shows its initial flat view.</summary>
+    public SphericalView? View { get; init; }
+
     /// <summary>The caption, usually a binding such as <c>{{media.caption}}</c>.</summary>
     public string? Caption { get; init; }
 
     /// <summary>The description for people who cannot see it, usually <c>{{media.alt}}</c>.</summary>
     public string? Alt { get; init; }
 }
+
+/// <summary>A still picture: a photo, a frame of a video or motion photo, or a view of a 360° item.</summary>
+public sealed record PhotoElement : MediaElement;
+
+/// <summary>
+/// A clip from a video or the clip of a motion photo, for slideshows and videos. Where nothing plays it
+/// shows its <see cref="MediaElement.Still"/>.
+/// </summary>
+public sealed record VideoElement : MediaElement
+{
+    /// <summary>The part of the source that plays.</summary>
+    public required ClipRange Clip { get; init; }
+
+    /// <summary>Loudness from 0 (muted, the default) to 1 (as recorded).</summary>
+    public double Volume { get; init; }
+
+    /// <summary>Playback speed, from 0.25 to 4.</summary>
+    public double Speed { get; init; } = 1;
+}
+
+/// <summary>Start and end within a source clip.</summary>
+/// <param name="From">The start.</param>
+/// <param name="To">The end; after <paramref name="From"/>.</param>
+public sealed record ClipRange(Duration From, Duration To);
+
+/// <summary>How a 360° picture appears in a frame.</summary>
+public enum ViewMode
+{
+    /// <summary>What a normal camera would see in one direction.</summary>
+    Flat,
+
+    /// <summary>The whole circle as a wide strip.</summary>
+    Panorama,
+
+    /// <summary>The stereographic "little planet".</summary>
+    Planet,
+}
+
+/// <summary>
+/// The view of a 360° item. Flat uses all angles and the field of view; the panorama strip uses yaw as its
+/// starting heading, pitch as the horizon's height and the field of view as the vertical band; the little
+/// planet uses roll as its rotation and the field of view as its zoom (a negative pitch looks up for a
+/// "tunnel").
+/// </summary>
+/// <param name="Mode">Flat, panorama strip or little planet.</param>
+/// <param name="Angles">Where it looks.</param>
+/// <param name="FieldOfView">Degrees.</param>
+/// <param name="Keyframes">For slideshows and videos: how the view moves over the page's time; empty when it stands still.</param>
+public sealed record SphericalView(ViewMode Mode, ViewAngles Angles, double FieldOfView, ValueList<ViewKeyframe> Keyframes);
+
+/// <summary>A view at a moment of the page's time.</summary>
+/// <param name="At">The moment, as a fraction of the page's time from 0 to 1.</param>
+/// <param name="Angles">Where it looks.</param>
+/// <param name="FieldOfView">Degrees.</param>
+/// <param name="Easing">The easing towards this keyframe, such as <c>ease-in-out</c>; null for linear.</param>
+public sealed record ViewKeyframe(double At, ViewAngles Angles, double FieldOfView, string? Easing = null);
 
 /// <summary>How a photo is turned, mirrored, zoomed and tilted.</summary>
 /// <param name="Rotate">Degrees clockwise.</param>

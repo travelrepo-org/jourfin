@@ -3,6 +3,9 @@ namespace Jourfin.Core;
 /// <summary>What a suggestion was derived from.</summary>
 public enum SuggestionBasis
 {
+    /// <summary>The file's own metadata, such as the 360° markers in its XMP or container.</summary>
+    Metadata,
+
     /// <summary>The linked trip: its days, places, stays and transport legs.</summary>
     Trip,
 
@@ -12,7 +15,7 @@ public enum SuggestionBasis
     /// <summary>Scoring of the media, such as time coverage, variety and sharpness.</summary>
     Score,
 
-    /// <summary>The content itself, such as a map region fitted around the chapter's positions.</summary>
+    /// <summary>The content itself, such as a map region fitted around the chapter's positions or a 2 : 1 picture taken for 360°.</summary>
     Content,
 
     /// <summary>A template's default.</summary>

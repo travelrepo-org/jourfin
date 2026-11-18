@@ -26,7 +26,22 @@ public static class SampleProjects
             Photo(10, camera, "DSC01001.JPG", "Fushimi Inari Taisha in the morning"),
             Photo(11, camera, "DSC01002.JPG", "Arashiyama Bamboo Grove"),
             Photo(12, camera, "DSC01003.JPG", "Deer in Nara Park"),
-            Photo(13, added, "IMG_0004.HEIC", null),
+            Photo(13, added, "IMG_0004.HEIC", null) with
+            {
+                Motion = new MotionClip(ContentHash.Sha256(113.ToString("x64")), "video/quicktime", Duration.FromMilliseconds(2900), Duration.FromMilliseconds(1500)),
+            },
+            Photo(14, camera, "CAM_0005.MP4", "Walking up to Kiyomizu-dera") with
+            {
+                Kind = MediaKind.Video,
+                MediaType = "video/mp4",
+                Width = 7680,
+                Height = 3840,
+                Duration = Duration.FromSeconds(42),
+                FrameRate = 30,
+                Audio = true,
+                Projection = Suggested<Projection>.Of(new(Projection.Equirectangular, SuggestionBasis.Metadata, 1, "Suggestion.ProjectionFromMetadata")),
+                InitialView = new ViewAngles(0, 0, 0),
+            },
         };
         var kyoto = new Chapter
         {
@@ -84,9 +99,47 @@ public static class SampleProjects
             Sources = [.. project.Sources, new MediaSource { Id = camera, Kind = SourceKind.Folder, Name = "Camera", Root = "/home/alex/Pictures/Japan 2027", Include = ["**/*.jpg"] }],
             Library = [.. media],
             Storyboard = new Storyboard([kyoto, nara]),
-            Productions = [book],
+            Productions = [book, Slideshow(media[4].Id)],
         };
     }
+
+    /// <summary>A slideshow with a moving 360° clip and a still from it.</summary>
+    public static Production Slideshow(Id<MediaItem> video) => new()
+    {
+        Id = IdOf<Production>(32),
+        Kind = ProductionKind.Slideshow,
+        Title = "Kyoto in 360°",
+        Unit = PageUnit.Pixels,
+        PageSize = new Size(1920, 1080),
+        Pages =
+        [
+            new Page
+            {
+                Id = IdOf<Page>(46),
+                Duration = Duration.FromSeconds(8),
+                Elements =
+                [
+                    new VideoElement
+                    {
+                        Id = IdOf<Element>(61),
+                        Frame = new Rect(0, 0, 1920, 1080),
+                        Media = video,
+                        Clip = new ClipRange(Duration.FromSeconds(12), Duration.FromSeconds(20)),
+                        Volume = 0.5,
+                        Still = Duration.FromSeconds(14),
+                        View = new SphericalView(ViewMode.Flat, new ViewAngles(120, -10, 0), 75,
+                            [new ViewKeyframe(0, new ViewAngles(120, -10, 0), 75), new ViewKeyframe(1, new ViewAngles(200, 0, 0), 90, "ease-in-out")]),
+                    },
+                ],
+            },
+            new Page
+            {
+                Id = IdOf<Page>(47),
+                Duration = Duration.FromSeconds(5),
+                Elements = [new PhotoElement { Id = IdOf<Element>(62), Frame = new Rect(0, 0, 1920, 1080), Media = video, Still = Duration.FromSeconds(30), View = new SphericalView(ViewMode.Planet, default, 140, []) }],
+            },
+        ],
+    };
 
     public static MediaItem Photo(int n, Id<MediaSource> source, string name, string? caption) => new()
     {

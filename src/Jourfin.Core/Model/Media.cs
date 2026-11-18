@@ -80,6 +80,24 @@ public sealed record MediaItem : IEntity
     /// <summary>Length, for videos and audio.</summary>
     public Duration? Duration { get; init; }
 
+    /// <summary>Frames per second, for videos.</summary>
+    public double? FrameRate { get; init; }
+
+    /// <summary>Whether a video has sound.</summary>
+    public bool Audio { get; init; }
+
+    /// <summary>
+    /// Whether the picture is flat or a 360° equirectangular image. Derived from metadata or suggested from a
+    /// 2 : 1 aspect ratio; the user can override it.
+    /// </summary>
+    public Suggested<Projection> Projection { get; init; } = new(Model.Projection.Flat);
+
+    /// <summary>The view a 360° item opens with, from its metadata.</summary>
+    public ViewAngles? InitialView { get; init; }
+
+    /// <summary>The clip of a motion photo or Live Photo, which belongs to the photo; null for other items.</summary>
+    public MotionClip? Motion { get; init; }
+
     /// <summary>The camera or device: make, model and serial when known.</summary>
     public string? Camera { get; init; }
 
@@ -110,6 +128,29 @@ public sealed record MediaItem : IEntity
     /// <inheritdoc />
     Guid IEntity.Key => Id.Value;
 }
+
+/// <summary>How a picture maps onto the view.</summary>
+public enum Projection
+{
+    /// <summary>An ordinary flat picture.</summary>
+    Flat,
+
+    /// <summary>A 360° picture in equirectangular projection: longitude across, latitude down, 2 : 1.</summary>
+    Equirectangular,
+}
+
+/// <summary>A direction to look in, in degrees.</summary>
+/// <param name="Yaw">Turn to the right from the picture's centre, −180 to 180.</param>
+/// <param name="Pitch">Up from the horizon, −90 to 90.</param>
+/// <param name="Roll">Tilt clockwise.</param>
+public readonly record struct ViewAngles(double Yaw, double Pitch, double Roll);
+
+/// <summary>The short clip of a motion photo or Live Photo, kept with the photo as one library item.</summary>
+/// <param name="Hash">The clip's bytes in the asset store.</param>
+/// <param name="MediaType">The clip's media type, such as <c>video/mp4</c> or <c>video/quicktime</c>.</param>
+/// <param name="Duration">Its length.</param>
+/// <param name="Still">Where in the clip the photo was taken.</param>
+public sealed record MotionClip(ContentHash Hash, string MediaType, Duration Duration, Duration Still);
 
 /// <summary>A capture time as the device recorded it and as Jourfin corrected it.</summary>
 /// <param name="Wall">The device's wall-clock time, as recorded.</param>

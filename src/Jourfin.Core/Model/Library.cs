@@ -21,7 +21,7 @@ public static class Library
             {
                 foreach (var element in page.Elements)
                 {
-                    if (element is PhotoElement { Media: { } shown } && shown == media)
+                    if (element is MediaElement { Media: { } shown } && shown == media)
                     {
                         usages.Add(new MediaUsage(production.Id, page.Id, element.Id));
                     }

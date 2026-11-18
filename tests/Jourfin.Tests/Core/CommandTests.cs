@@ -43,7 +43,7 @@ public sealed class CommandTests
             (Start, new SetStorageMode(StorageMode.Linked)),
             (Start, new AddTripLink(new TripLink { Id = IdOf<TripLink>(5), Path = "/trips/Autumn in Hamburg", Follow = TripFollow.Off }, IdOf<TripLink>(4))),
             (new AddTripLink(new TripLink { Id = IdOf<TripLink>(5), Path = "/trips/Autumn in Hamburg" }).Apply(Start).Document, new RemoveTripLink(IdOf<TripLink>(5))),
-            (Start, new AddMedia(Photo(14, IdOf<MediaSource>(3), "DSC01005.JPG", "Dotonbori at night"), IdOf<MediaItem>(10))),
+            (Start, new AddMedia(Photo(15, IdOf<MediaSource>(3), "DSC01006.JPG", "Dotonbori at night"), IdOf<MediaItem>(10))),
             (Start, new RemoveMedia(IdOf<MediaItem>(13))),
             (Start, new AddProduction(calendar, book)),
             (withCalendar, new RemoveProduction(calendar.Id)),

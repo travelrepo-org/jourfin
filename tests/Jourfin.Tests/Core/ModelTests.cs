@@ -74,10 +74,31 @@ public sealed class ModelTests
     }
 
     [Fact]
+    public void AVideoIsUsedByItsClipsAndItsStills()
+    {
+        var project = Japan();
+        var video = IdOf<MediaItem>(14);
+        Assert.Equal(
+            [new MediaUsage(IdOf<Production>(32), IdOf<Page>(46), IdOf<Element>(61)), new MediaUsage(IdOf<Production>(32), IdOf<Page>(47), IdOf<Element>(62))],
+            project.UsedIn(video));
+        Assert.Equal(DiagnosticCodes.MediaInUse, Assert.Single(new RemoveMedia(video).Validate(project)).Code);
+    }
+
+    [Fact]
+    public void A360OverrideSurvivesNewDetection()
+    {
+        var item = Japan().Library[1];
+        var detected = item.Projection.WithSuggestion(new(Projection.Equirectangular, SuggestionBasis.Content, 0.4, "Suggestion.ProjectionFromAspect"));
+        Assert.Equal(Projection.Equirectangular, detected.Value);
+        var flat = detected.Override(Projection.Flat, CommandOrigin.User);
+        Assert.Equal(Projection.Flat, flat.WithSuggestion(new(Projection.Equirectangular, SuggestionBasis.Metadata, 1, "Suggestion.ProjectionFromMetadata")).Value);
+    }
+
+    [Fact]
     public void ProjectsCompareByContent()
     {
         Assert.Equal(Japan(), Japan());
-        Assert.NotEqual(Japan(), Japan() with { Library = Japan().Library.RemoveAt(3) });
+        Assert.NotEqual(Japan(), Japan() with { Library = Japan().Library.RemoveAt(2) });
     }
 
     [Fact]

@@ -109,8 +109,8 @@ Projects are split where a boundary is worth enforcing with a reference, not for
 ### Jourfin.Core
 
 Owns:
-- the document model: `Project`, `Production`, `Page`, `Element` (photo, text, map, shape,
-  calendar grid; a closed set until the template language adds kinds), `Theme`, `Chapter`, `Storyboard`,
+- the document model: `Project`, `Production`, `Page`, `Element` (photo, video, text, map, shape,
+  calendar grid; photo and video share `MediaElement` with stills and 360° views; a closed set until the template language adds kinds), `Theme`, `Chapter`, `Storyboard`,
   all immutable records that compare by content, each with an `Extensions` bag for unknown fields and
   extension namespaces;
 - `MediaItem` and `Track` references with provenance;
@@ -246,7 +246,7 @@ Project
 ├── productions[]    Production: kind (photobook, slideshow, video, calendar), preset, theme, pages[]
 │                    Any number per project; each references library media by id.
 │   └── pages[]      Page: size, duration?, template ref, elements[]
-│       └── elements[]  Photo | Text | Map | Shape | CalendarGrid, with geometry, transform, style, bindings
+│       └── elements[]  Photo | Video | Text | Map | Shape | CalendarGrid, with geometry, transform, style, bindings
 ├── themes[]         colors, fonts, spacing (a theme is a template of kind theme)
 ├── fonts[]          bundled font files with license notes
 └── extensions       namespaced unknown data, preserved

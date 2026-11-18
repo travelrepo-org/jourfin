@@ -21,7 +21,7 @@ public sealed record AddPage(Id<Production> Production, Page Page, Id<Page>? Bef
             if (ProjectIds.CheckNew(document, id) is { Count: > 0 } taken) return taken;
         }
         if (Page.Chapter is { } chapter && !Positions.Has(document.Storyboard.Chapters, chapter.Value)) return Invalid(DiagnosticCodes.NotFound, chapter.Value);
-        if (Page.Elements.OfType<PhotoElement>().FirstOrDefault(e => e.Media is { } m && !Positions.Has(document.Library, m.Value)) is { } missing)
+        if (Page.Elements.OfType<MediaElement>().FirstOrDefault(e => e.Media is { } m && !Positions.Has(document.Library, m.Value)) is { } missing)
         {
             return Invalid(DiagnosticCodes.NotFound, missing.Media!.Value.Value);
         }
@@ -89,7 +89,7 @@ public sealed record AddElement(Id<Page> Page, Element Element, Id<Element>? Bef
     {
         if (document.PageById(Page) is not { } page) return Invalid(DiagnosticCodes.NotFound, Page.Value);
         if (ProjectIds.CheckNew(document, Element.Id.Value) is { Count: > 0 } taken) return taken;
-        if (Element is PhotoElement { Media: { } media } && !Positions.Has(document.Library, media.Value)) return Invalid(DiagnosticCodes.NotFound, media.Value);
+        if (Element is MediaElement { Media: { } media } && !Positions.Has(document.Library, media.Value)) return Invalid(DiagnosticCodes.NotFound, media.Value);
         return Positions.CheckAdd(page.Elements, Element, Before?.Value);
     }
 

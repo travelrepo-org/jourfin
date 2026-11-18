@@ -62,5 +62,6 @@ Serialization to YAML (T03), geo fusion (0.2), rendering (0.3), any UI.
 
 ## Assumptions while questions wait
 
-Page elements are a closed set in 0.1 (`photo`, `text`, `map`, `shape`, `calendar_grid`) with an
+Page elements are a closed set in 0.1 (`photo`, `video`, `text`, `map`, `shape`, `calendar_grid`; video and
+360° fields as VIDEO_AND_360.md) with an
 `Extensions` bag; new element kinds come with the template language in 0.3.

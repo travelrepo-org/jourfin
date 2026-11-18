@@ -34,6 +34,9 @@ public sealed class Registry
     /// <summary>Offline place names, when bundled.</summary>
     public IGazetteer? Gazetteer { get; set; }
 
+    /// <summary>The video decoder, when available.</summary>
+    public IVideoDecoder? VideoDecoder { get; set; }
+
     /// <summary>The video encoder, when available.</summary>
     public IVideoEncoder? VideoEncoder { get; set; }
 
