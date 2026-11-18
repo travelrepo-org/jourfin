@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/travelrepo-org/jourfin/schemas/jourfin/1.0/production.schema.json",
+  "title": "document/productions/<id>.yaml",
+  "type": "object",
+  "required": ["id", "type", "kind", "title", "unit", "page_size"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "type": { "const": "production" },
+    "kind": { "type": "string", "minLength": 1 },
+    "title": { "type": "string", "minLength": 1 },
+    "preset": { "type": "string" },
+    "theme": { "$ref": "common.schema.json#/$defs/id" },
+    "unit": { "enum": ["mm", "px"] },
+    "page_size": {
+      "type": "object", "required": ["width", "height"],
+      "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } }
+    },
+    "bleed_mm": { "type": "number", "minimum": 0 },
+    "calendar": {
+      "type": "object", "required": ["start", "months", "layout", "week_start", "locale"],
+      "properties": {
+        "start": { "$ref": "common.schema.json#/$defs/year_month" }, "months": { "type": "integer", "minimum": 1 },
+        "layout": { "enum": ["month", "week"] },
+        "week_start": { "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] },
+        "locale": { "type": "string" }
+      }
+    },
+    "pages": { "type": "array", "items": { "$ref": "#/$defs/page" } },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  },
+  "$defs": {
+    "page": {
+      "type": "object",
+      "required": ["id", "type"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "type": { "const": "page" },
+        "chapter": { "$ref": "common.schema.json#/$defs/id" },
+        "template": { "type": "string" },
+        "template_params": { "type": "object" },
+        "duration": { "$ref": "common.schema.json#/$defs/duration" },
+        "transition": {
+          "type": "object", "required": ["kind", "duration"],
+          "properties": { "kind": { "type": "string" }, "duration": { "$ref": "common.schema.json#/$defs/duration" } }
+        },
+        "edited": { "type": "boolean" },
+        "month": { "$ref": "common.schema.json#/$defs/year_month" },
+        "elements": { "type": "array", "items": { "$ref": "#/$defs/element" } },
+        "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+      }
+    },
+    "view": {
+      "type": "object",
+      "required": ["mode", "fov"],
+      "properties": {
+        "mode": { "enum": ["flat", "panorama", "planet"] },
+        "yaw": { "type": "number" }, "pitch": { "type": "number", "minimum": -90, "maximum": 90 }, "roll": { "type": "number" },
+        "fov": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 },
+        "keyframes": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["at", "fov"],
+            "properties": {
+              "at": { "type": "number", "minimum": 0, "maximum": 1 }, "yaw": { "type": "number" },
+              "pitch": { "type": "number", "minimum": -90, "maximum": 90 }, "roll": { "type": "number" },
+              "fov": { "type": "number", "exclusiveMinimum": 0, "maximum": 360 }, "easing": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "media_element": {
+      "properties": {
+        "media": { "$ref": "common.schema.json#/$defs/id" },
+        "transform": {
+          "type": "object",
+          "properties": {
+            "rotate": { "type": "number" }, "mirror_x": { "type": "boolean" }, "scale": { "type": "number", "exclusiveMinimum": 0 },
+            "perspective": { "type": "array", "minItems": 9, "maxItems": 9, "items": { "type": "number" } }
+          }
+        },
+        "crop": { "$ref": "common.schema.json#/$defs/rect" },
+        "mask": { "type": "string" },
+        "corner_radius": { "type": "number", "minimum": 0 },
+        "still": { "$ref": "common.schema.json#/$defs/duration" },
+        "view": { "$ref": "#/$defs/view" },
+        "caption": { "type": "string" },
+        "alt": { "type": "string" }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": ["id", "type", "frame"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "type": { "type": "string", "minLength": 1 },
+        "slot": { "type": "string" },
+        "frame": { "$ref": "common.schema.json#/$defs/rect" },
+        "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "photo" } } }, "then": { "$ref": "#/$defs/media_element" } },
+        {
+          "if": { "properties": { "type": { "const": "video" } } },
+          "then": {
+            "allOf": [{ "$ref": "#/$defs/media_element" }],
+            "required": ["clip"],
+            "properties": {
+              "clip": {
+                "type": "object", "required": ["from", "to"],
+                "properties": { "from": { "$ref": "common.schema.json#/$defs/duration" }, "to": { "$ref": "common.schema.json#/$defs/duration" } }
+              },
+              "volume": { "type": "number", "minimum": 0, "maximum": 1 },
+              "speed": { "type": "number", "minimum": 0.25, "maximum": 4 }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "text" } } },
+          "then": {
+            "required": ["text", "style"],
+            "properties": {
+              "text": { "type": "string" }, "resolved_text": { "type": "string" },
+              "style": {
+                "type": "object", "required": ["font", "weight", "size_pt", "color"],
+                "properties": {
+                  "font": { "type": "string" }, "weight": { "type": "integer", "minimum": 1, "maximum": 1000 },
+                  "size_pt": { "type": "number", "exclusiveMinimum": 0 }, "color": { "type": "string" }
+                }
+              },
+              "align": {
+                "type": "object", "required": ["horizontal", "vertical"],
+                "properties": { "horizontal": { "enum": ["start", "center", "end"] }, "vertical": { "enum": ["start", "center", "end"] } }
+              }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "map" } } },
+          "then": {
+            "required": ["style"],
+            "properties": { "style": { "type": "string" }, "region": { "$ref": "common.schema.json#/$defs/region" }, "layers": { "$ref": "common.schema.json#/$defs/texts" } }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "shape" } } },
+          "then": { "required": ["shape"], "properties": { "shape": { "type": "string" }, "fill": { "type": "string" }, "stroke": { "type": "string" } } }
+        },
+        {
+          "if": { "properties": { "type": { "const": "calendar_grid" } } },
+          "then": {
+            "required": ["month"],
+            "properties": {
+              "month": { "type": "string" },
+              "marks": {
+                "type": "array",
+                "items": { "type": "object", "required": ["date", "text"], "properties": { "date": { "$ref": "common.schema.json#/$defs/date" }, "text": { "type": "string" } } }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

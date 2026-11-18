@@ -1,2 +1,8 @@
-Sample projects as source trees; a build step packs them into `.jourfin` files for tests and screenshots.
-Planned fixtures are listed in `docs/PROJECT_FORMAT.md` §8. Media here is synthetic.
+Packed sample projects, made from the source trees in `tests/fixtures/` by the test helper and checked
+against them by `FormatContractTests.TheCommittedSamplesMatchTheirSources`. After changing a fixture, run
+the tests with `JOURFIN_UPDATE_SAMPLES=1` to rewrite these files. Media here is generated, never real.
+
+- `minimal.jourfin`: one page, one photo, no trip.
+- `unknown-extensions.jourfin`: data a newer Jourfin or another tool might write; it must survive a save.
+
+See `docs/PROJECT_FORMAT.md` §8.

@@ -1,0 +1,30 @@
+id: 0195f36c-4d2c-7000-8000-00000000b001
+type: project
+title: Autumn in Hamburg
+language: de
+trips:
+  - id: 0195f36c-4d2c-7000-8000-00000000b004
+    type: trip
+    path: /home/sam/Trips/Autumn in Hamburg
+    commit: 9a1b2c3
+    follow: changes
+    snapshot_policy: keep-last-three
+sources:
+  - id: 0195f36c-4d2c-7000-8000-00000000b002
+    type: source
+    kind: added
+  - id: 0195f36c-4d2c-7000-8000-00000000b003
+    type: source
+    kind: webdav
+    name: Shared photos
+    server: https://dav.example.org/photos
+    extensions:
+      jourfin: {sync_window_days: 30}
+outputs: [0195f36c-4d2c-7000-8000-00000000b030]
+privacy:
+  round_coordinates_to_m: 100
+  blur_faces: true
+extensions:
+  acme:
+    palette: [warm, harbour]
+mood: rainy

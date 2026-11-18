@@ -1,0 +1,12 @@
+type: storyboard
+chapters:
+  - id: 0195f36c-4d2c-7000-8000-00000000b020
+    type: chapter
+    title: Harbour
+    title_suggestion: {value: Landungsbrücken, basis: clustering, confidence: 0.6, reason: Suggestion.ChapterFromClustering}
+    title_by: user
+    span:
+      days: [2027-10-02]
+      weather: rain
+    media: [0195f36c-4d2c-7000-8000-00000000b010]
+    colour: '#2E6F95'

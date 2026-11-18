@@ -145,6 +145,7 @@ public sealed record Transition(string Kind, Duration Duration);
 [JsonDerivedType(typeof(MapElement), "map")]
 [JsonDerivedType(typeof(ShapeElement), "shape")]
 [JsonDerivedType(typeof(CalendarGridElement), "calendar_grid")]
+[JsonDerivedType(typeof(UnknownElement), "unknown")]
 public abstract record Element : IEntity
 {
     /// <summary>The element's id.</summary>
@@ -346,6 +347,17 @@ public sealed record CalendarGridElement : Element
 
     /// <summary>Days with a note.</summary>
     public ValueList<CalendarMark> Marks { get; init; } = [];
+}
+
+/// <summary>
+/// An element of a kind this version does not know, such as one a newer Jourfin added. Everything but its
+/// id, slot and frame is in <see cref="Element.Extensions"/>; it is kept, moved and saved as it is, and not
+/// drawn.
+/// </summary>
+public sealed record UnknownElement : Element
+{
+    /// <summary>The element type as written in the file.</summary>
+    public required string Kind { get; init; }
 }
 
 /// <summary>A note on a calendar day.</summary>

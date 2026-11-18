@@ -1,0 +1,42 @@
+type: library
+items:
+  - id: 0195f36c-4d2c-7000-8000-00000000b010
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: 31cbfa2f4f2744a0278576034a104097f130aa63296496cfd7f358dfcff412a9}
+    name: Elbphilharmonie.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-00000000b002
+    width: 48
+    height: 32
+    taken:
+      wall: 2027-10-02T16:45:10
+      confidence: exact
+      basis: local_uncalibrated
+      offset_guess: +02:00
+    position:
+      latitude: 53.5413
+      longitude: 9.9841
+      provenance: measured
+      accuracy_m: 8
+      source_satellites: 11
+    colour_profile: Display P3
+    tags: [harbour, concert hall]
+  - id: 0195f36c-4d2c-7000-8000-00000000b011
+    type: media
+    kind: video
+    hash: {algorithm: sha256, value: 5c2e8a1f0d3b47e6a9c1f2e3d4b5a6978877665544332211ffeeddccbbaa0099}
+    stored: none
+    name: Harbour ferry.mp4
+    media_type: video/mp4
+    source: 0195f36c-4d2c-7000-8000-00000000b003
+    source_ref: 2027/10/harbour-ferry.mp4
+    duration: PT41.5S
+    frame_rate: 29.97
+    audio: true
+    projection: equirectangular
+    projection_suggestion: {value: equirectangular, basis: metadata, confidence: 1, reason: Suggestion.ProjectionFromMetadata, detector: sv3d}
+    initial_view: {yaw: 0, pitch: 0, roll: 0}
+    stabilised: true
+extensions:
+  acme: {last_scan: 2027-10-03T19:00:00Z}

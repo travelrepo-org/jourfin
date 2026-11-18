@@ -1,0 +1,50 @@
+id: 0195f36c-4d2c-7000-8000-00000000b030
+type: production
+kind: slideshow
+title: Hamburg slideshow
+unit: px
+page_size: {width: 1920, height: 1080}
+pages:
+  - id: 0195f36c-4d2c-7000-8000-00000000b040
+    type: page
+    chapter: 0195f36c-4d2c-7000-8000-00000000b020
+    duration: PT6S
+    transition: {kind: dissolve, duration: PT0.8S, curve: ease-out}
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-00000000b050
+        type: video
+        frame: {x: 0, y: 0, width: 1920, height: 1080, z: 2}
+        media: 0195f36c-4d2c-7000-8000-00000000b011
+        clip: {from: PT10S, to: PT16S}
+        volume: 0.4
+        view:
+          mode: flat
+          yaw: 90
+          pitch: -5
+          roll: 0
+          fov: 80
+          keyframes:
+            - {at: 0, yaw: 90, fov: 80}
+            - {at: 1, yaw: 160, fov: 95, easing: ease-in-out, hold: 0.2}
+          horizon_lock: true
+      - id: 0195f36c-4d2c-7000-8000-00000000b051
+        type: text
+        frame: {x: 80, y: 900, width: 900, height: 100}
+        text: '{{chapter.title}}'
+        style: {font: Plus Jakarta Sans, weight: 600, size_pt: 40, color: '@text', shadow: soft}
+  - id: 0195f36c-4d2c-7000-8000-00000000b041
+    type: page
+    duration: PT5S
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-00000000b052
+        type: sticker
+        frame: {x: 100, y: 100, width: 200, height: 200}
+        sticker: anchor
+  - id: 0195f36c-4d2c-7000-8000-00000000b042
+    type: page
+    duration: PT4S
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-00000000b053
+        type: photo
+        frame: {x: 0, y: 0, width: 1920, height: 1080}
+        media: 0195f36c-4d2c-7000-8000-00000000b010

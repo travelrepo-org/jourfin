@@ -1,0 +1,637 @@
+using Jourfin.Core;
+using Jourfin.Core.Model;
+using Jourfin.Format.Yaml;
+using static Jourfin.Format.Yaml.Scalars;
+
+namespace Jourfin.Format.Documents;
+
+/// <summary>
+/// The YAML form of every document of the format, in both directions. Keys are written in schema order,
+/// defaults are left out, and unknown fields go back where they were read (PROJECT_FORMAT.md §3, §7).
+/// </summary>
+internal static class Codec
+{
+    // ---- manifest (jourfin.yaml) ----
+
+    public static UnknownMapping WriteManifest(Project p) => new Writer()
+        .Typed("format", p.Manifest.Format)
+        .Text("created_with", p.Manifest.CreatedWith)
+        .Typed("id", Id(p.Id))
+        .Text("title", p.Title)
+        .Typed("created", Str(p.Manifest.Created))
+        .Typed("modified", Str(p.Manifest.Modified))
+        .Typed("mode", Name(p.Mode))
+        .Texts("features", p.Manifest.Features)
+        .Rest(p.Manifest.Extensions)
+        .Build();
+
+    public static (Manifest Manifest, Id<Project> Id, string Title, StorageMode Mode) ReadManifest(UnknownMapping root)
+    {
+        var f = new Fields(root, "jourfin.yaml");
+        var manifest = new Manifest
+        {
+            Format = f.Text("format"),
+            CreatedWith = f.Text("created_with"),
+            Created = f.Parse("created", ParseInstant),
+            Modified = f.Parse("modified", ParseInstant),
+            Features = f.Texts("features"),
+        };
+        var id = f.Parse("id", ParseId<Project>);
+        var title = f.Text("title");
+        var mode = f.Parse("mode", ParseEnum<StorageMode>);
+        return (manifest with { Extensions = f.Rest() }, id, title, mode);
+    }
+
+    // ---- project.yaml ----
+
+    public static UnknownMapping WriteProject(Project p) => new Writer()
+        .Typed("id", Id(p.Id))
+        .Typed("type", "project")
+        .Text("title", p.Title)
+        .Text("language", p.Language)
+        .List("trips", p.Trips, t => WriteTrip(t).Build())
+        .List("sources", p.Sources, s => WriteSource(s).Build())
+        .List("clocks", p.Clocks, c => WriteClock(c).Build())
+        .List("themes", p.Themes, t => new Writer().Typed("id", Id(t.Id)).Typed("type", "theme").Text("name", t.Name).Text("template", t.Template).Rest(t.Extensions).Build())
+        .List("fonts", p.Fonts, f => new Writer().Typed("id", Id(f.Id)).Typed("type", "font").Text("family", f.Family).Text("style", f.Style)
+            .Text("license", f.License).Typed("origin", Name(f.Origin)).FlowMap("file", Hash(f.File)).Rest(f.Extensions).Build())
+        .List("outputs", p.Productions, x => YamlTree.Typed(Id(x.Id)), flow: true)
+        .Map("privacy", p.Privacy == PrivacySettings.Default ? null : new Writer()
+            .List("hide_places", p.Privacy.HidePlaces, g => YamlTree.Typed(g.ToString("D")), flow: true)
+            .Int("round_coordinates_to_m", p.Privacy.RoundCoordinatesToMetres, skip: 0))
+        .Rest(p.Extensions)
+        .Build();
+
+    /// <summary>The project document, and the order of the productions by id.</summary>
+    public static (Project Project, List<Guid> Outputs) ReadProject(UnknownMapping root, Project start)
+    {
+        var f = new Fields(root, "project.yaml");
+        f.Node("type");
+        var privacy = f.OptMap("privacy");
+        var project = start with
+        {
+            Id = f.Parse("id", ParseId<Project>),
+            Title = f.Text("title"),
+            Language = f.OptText("language") ?? "en",
+            Trips = f.List("trips", ReadTrip),
+            Sources = f.List("sources", ReadSource),
+            Clocks = f.List("clocks", ReadClock),
+            Themes = f.List("themes", t =>
+            {
+                t.Node("type");
+                return new Theme { Id = t.Parse("id", ParseId<Theme>), Name = t.Text("name"), Template = t.OptText("template"), Extensions = t.Rest() };
+            }),
+            Fonts = f.List("fonts", t =>
+            {
+                t.Node("type");
+                return new FontFile
+                {
+                    Id = t.Parse("id", ParseId<FontFile>),
+                    Family = t.Text("family"),
+                    Style = t.Text("style"),
+                    License = t.OptText("license"),
+                    Origin = t.Parse("origin", ParseEnum<FontOrigin>),
+                    File = ReadHash(t.Map("file")),
+                    Extensions = t.Rest(),
+                };
+            }),
+            Privacy = privacy is null ? PrivacySettings.Default : new PrivacySettings(privacy.Parsed("hide_places", ParseGuid), privacy.Int("round_coordinates_to_m", 0)),
+        };
+        var outputs = f.Parsed("outputs", ParseGuid).ToList();
+        return (project with { Extensions = f.Rest() }, outputs);
+    }
+
+    private static Writer WriteTrip(TripLink t) => new Writer()
+        .Typed("id", Id(t.Id)).Typed("type", "trip").Text("path", t.Path).Text("remote", t.Remote).Text("commit", t.Commit).Text("variant", t.Variant)
+        .Typed("imported", t.Imported is { } i ? Str(i) : null).Bool("unsaved", t.Unsaved)
+        .Typed("follow", t.Follow == TripFollow.Versions ? null : Name(t.Follow)).Rest(t.Extensions);
+
+    private static TripLink ReadTrip(Fields f)
+    {
+        f.Node("type");
+        return new TripLink
+        {
+            Id = f.Parse("id", ParseId<TripLink>),
+            Path = f.Text("path"),
+            Remote = f.OptText("remote"),
+            Commit = f.OptText("commit"),
+            Variant = f.OptText("variant"),
+            Imported = f.OptParse("imported", ParseInstant),
+            Unsaved = f.Bool("unsaved", false),
+            Follow = f.OptParse("follow", ParseEnum<TripFollow>) ?? TripFollow.Versions,
+            Extensions = f.Rest(),
+        };
+    }
+
+    private static Writer WriteSource(MediaSource s) => new Writer()
+        .Typed("id", Id(s.Id)).Typed("type", "source").Text("kind", s.Kind.Value).Text("name", s.Name).Text("root", s.Root)
+        .Texts("include", s.Include).Text("server", s.Server).Text("album", s.Album).Rest(s.Extensions);
+
+    private static MediaSource ReadSource(Fields f)
+    {
+        f.Node("type");
+        return new MediaSource
+        {
+            Id = f.Parse("id", ParseId<MediaSource>),
+            Kind = new SourceKind(f.Text("kind")),
+            Name = f.OptText("name"),
+            Root = f.OptText("root"),
+            Include = f.Texts("include"),
+            Server = f.OptText("server"),
+            Album = f.OptText("album"),
+            Extensions = f.Rest(),
+        };
+    }
+
+    private static Writer WriteClock(ClockOffset c) => new Writer()
+        .Typed("id", Id(c.Id)).Typed("type", "clock").Text("camera", c.Camera).Typed("offset", Str(c.Offset)).Text("zone", c.Zone)
+        .Typed("basis", Name(c.Basis))
+        .Map("anchor", c.Anchor is { } a ? new Writer().Typed("media", Id(a.Media)).Typed("track_point_time", Str(a.TrackPointTime)) : null)
+        .Rest(c.Extensions);
+
+    private static ClockOffset ReadClock(Fields f)
+    {
+        f.Node("type");
+        var anchor = f.OptMap("anchor");
+        return new ClockOffset
+        {
+            Id = f.Parse("id", ParseId<ClockOffset>),
+            Camera = f.Text("camera"),
+            Offset = f.Parse("offset", ParseDuration),
+            Zone = f.OptText("zone"),
+            Basis = f.Parse("basis", ParseEnum<ClockBasis>),
+            Anchor = anchor is null ? null : new ClockAnchor(anchor.Parse("media", ParseId<MediaItem>), anchor.Parse("track_point_time", ParseInstant)),
+            Extensions = f.Rest(),
+        };
+    }
+
+    // ---- media.yaml ----
+
+    public static UnknownMapping WriteLibrary(Project p) => new Writer()
+        .Typed("type", "library")
+        .List("items", p.Library, m => WriteMedia(m).Build(), keepEmpty: true)
+        .Rest(p.LibraryExtensions)
+        .Build();
+
+    public static (ValueList<MediaItem> Items, Extensions Extensions) ReadLibrary(UnknownMapping root)
+    {
+        var f = new Fields(root, "media.yaml");
+        f.Node("type");
+        var items = f.List("items", ReadMedia);
+        return (items, f.Rest());
+    }
+
+    private static Writer WriteMedia(MediaItem m) => new Writer()
+        .Typed("id", Id(m.Id)).Typed("type", "media").Typed("kind", Name(m.Kind)).FlowMap("hash", Hash(m.Hash))
+        .Typed("stored", m.Stored == StoredForm.Original ? null : Name(m.Stored))
+        .Text("name", m.Name).Text("media_type", m.MediaType).Typed("source", Id(m.Source)).Text("source_ref", m.SourceRef)
+        .Int("width", m.Width, skip: 0).Int("height", m.Height, skip: 0)
+        .Typed("duration", m.Duration is { } d ? Str(d) : null).Number("frame_rate", m.FrameRate).Bool("audio", m.Audio)
+        .Suggestible("projection", m.Projection, v => YamlTree.Typed(Name(v)), Projection.Flat)
+        .FlowMap("initial_view", m.InitialView is { } v ? Angles(v) : null)
+        .Map("motion", m.Motion is { } c ? new Writer().FlowMap("hash", Hash(c.Hash)).Text("media_type", c.MediaType).Typed("duration", Str(c.Duration)).Typed("still", Str(c.Still)) : null)
+        .Text("camera", m.Camera)
+        .Map("taken", m.Taken is { } t ? new Writer()
+            .Typed("wall", t.Wall is { } w ? Str(w) : null).Typed("clock", t.Clock is { } k ? Id(k) : null)
+            .Typed("instant", t.Instant is { } i ? Str(i) : null).Typed("confidence", Name(t.Confidence)).Typed("basis", Name(t.Basis)) : null)
+        .Map("position", m.Position is { } p ? new Writer()
+            .Number("latitude", p.Latitude).Number("longitude", p.Longitude).Number("altitude", p.Altitude)
+            .Typed("provenance", Name(p.Provenance)).Typed("from", p.From?.ToString("D")).Number("accuracy_m", p.AccuracyMetres) : null)
+        .Int("rating", m.Rating, skip: 0).Texts("tags", m.Tags).Text("caption", m.Caption).Text("alt", m.Alt)
+        .List("people", m.People, g => YamlTree.Typed(g.ToString("D")), flow: true)
+        .Rest(m.Extensions);
+
+    private static MediaItem ReadMedia(Fields f)
+    {
+        f.Node("type");
+        var taken = f.OptMap("taken");
+        var position = f.OptMap("position");
+        var motion = f.OptMap("motion");
+        var view = f.OptMap("initial_view");
+        return new MediaItem
+        {
+            Id = f.Parse("id", ParseId<MediaItem>),
+            Kind = f.Parse("kind", ParseEnum<MediaKind>),
+            Hash = ReadHash(f.Map("hash")),
+            Stored = f.OptParse("stored", ParseEnum<StoredForm>) ?? StoredForm.Original,
+            Name = f.Text("name"),
+            MediaType = f.Text("media_type"),
+            Source = f.Parse("source", ParseId<MediaSource>),
+            SourceRef = f.OptText("source_ref"),
+            Width = f.Int("width", 0),
+            Height = f.Int("height", 0),
+            Duration = f.OptParse("duration", ParseDuration),
+            FrameRate = f.OptParse("frame_rate", ParseDouble),
+            Audio = f.Bool("audio", false),
+            Projection = f.Suggestible("projection", (_, _, n) => ParseEnum<Projection>(Scalar(n)), Projection.Flat)!,
+            InitialView = view is null ? null : ReadAngles(view),
+            Motion = motion is null ? null : new MotionClip(ReadHash(motion.Map("hash")), motion.Text("media_type"), motion.Parse("duration", ParseDuration), motion.Parse("still", ParseDuration)),
+            Camera = f.OptText("camera"),
+            Taken = taken is null ? null : new CaptureTime(
+                taken.OptParse("wall", ParseLocalDateTime),
+                taken.OptParse("clock", ParseId<ClockOffset>),
+                taken.OptParse("instant", ParseInstant),
+                taken.Parse("confidence", ParseEnum<TimeConfidence>),
+                taken.Parse("basis", ParseEnum<TimeBasis>)),
+            Position = position is null ? null : new TimelinePosition(
+                position.Parse("latitude", ParseDouble),
+                position.Parse("longitude", ParseDouble),
+                position.OptParse("altitude", ParseDouble),
+                position.OptParse("provenance", ParseEnum<Provenance>) ?? Provenance.Manual,
+                position.Number("accuracy_m", 0),
+                position.OptParse("from", ParseGuid)),
+            Rating = f.Int("rating", 0),
+            Tags = f.Texts("tags"),
+            Caption = f.OptText("caption"),
+            Alt = f.OptText("alt"),
+            People = f.Parsed("people", ParseGuid),
+            Extensions = f.Rest(),
+        };
+    }
+
+    // ---- tracks/<id>.yaml ----
+
+    public static UnknownMapping WriteTrack(Track t) => new Writer()
+        .Typed("id", Id(t.Id)).Typed("type", "track").Text("name", t.Name).Text("device", t.Device).Text("source_name", t.SourceName)
+        .FlowMap("original", t.Original is { } o ? Hash(o) : null)
+        .List("segments", t.Segments, s => new Writer().List("points", s.Points, Point, keepEmpty: true).Build())
+        .Rest(t.Extensions)
+        .Build();
+
+    public static Track ReadTrack(UnknownMapping root, string path)
+    {
+        var f = new Fields(root, path);
+        f.Node("type");
+        var original = f.OptMap("original");
+        return new Track
+        {
+            Id = f.Parse("id", ParseId<Track>),
+            Name = f.Text("name"),
+            Device = f.OptText("device"),
+            SourceName = f.OptText("source_name"),
+            Original = original is null ? null : ReadHash(original),
+            Segments = f.List("segments", s => new TrackSegment(s.Values("points", ReadPoint))),
+            Extensions = f.Rest(),
+        };
+    }
+
+    private static UnknownNode Point(TrackPoint p)
+    {
+        var values = new List<UnknownNode> { YamlTree.Typed(Str(p.Time)), YamlTree.Typed(Str(p.Latitude)), YamlTree.Typed(Str(p.Longitude)) };
+        if (p.Elevation is { } e) values.Add(YamlTree.Typed(Str(e)));
+        return new UnknownSequence(values.ToValueList(), Flow: true);
+    }
+
+    private static TrackPoint ReadPoint(UnknownNode node, string at)
+    {
+        if (node is not UnknownSequence { Items.Count: 3 or 4 } s || s.Items.Any(i => i is not UnknownScalar { Value: not null }))
+        {
+            throw new ProjectFormatException("schema.shape", $"{at}: a point is [time, latitude, longitude] or [time, latitude, longitude, elevation].");
+        }
+        var v = s.Items.Select(i => ((UnknownScalar)i).Value!).ToArray();
+        try
+        {
+            return new TrackPoint(ParseInstant(v[0]), ParseDouble(v[1]), ParseDouble(v[2]), v.Length == 4 ? ParseDouble(v[3]) : null);
+        }
+        catch (Exception e) when (e is System.FormatException or NodaTime.Text.UnparsableValueException)
+        {
+            throw new ProjectFormatException("schema.value", $"{at}: [{string.Join(", ", v)}] is not a valid point.");
+        }
+    }
+
+    // ---- storyboard.yaml ----
+
+    public static UnknownMapping WriteStoryboard(Storyboard s) => new Writer()
+        .Typed("type", "storyboard")
+        .List("chapters", s.Chapters, c => WriteChapter(c).Build(), keepEmpty: true)
+        .Rest(s.Extensions)
+        .Build();
+
+    public static Storyboard ReadStoryboard(UnknownMapping root)
+    {
+        var f = new Fields(root, "storyboard.yaml");
+        f.Node("type");
+        var chapters = f.List("chapters", ReadChapter);
+        return new Storyboard(chapters) { Extensions = f.Rest() };
+    }
+
+    private static Writer WriteChapter(Chapter c) => new Writer()
+        .Typed("id", Id(c.Id)).Typed("type", "chapter")
+        .Suggestible("title", c.Title, YamlTree.Text, null)
+        .Suggestible("span", c.Span, s => Span(s).Build(), ChapterSpan.None)
+        .Suggestible("media", c.Media, m => Ids(m), [])
+        .List("candidates", c.Candidates, m => YamlTree.Typed(Id(m)), flow: true)
+        .Suggestible("region", c.Region, r => Region(r).Build(), MapRegion.Fit)
+        .Text("notes", c.Notes.Length == 0 ? null : c.Notes)
+        .Typed("trip", c.Trip is { } t ? Id(t) : null)
+        .Rest(c.Extensions);
+
+    private static Chapter ReadChapter(Fields f)
+    {
+        f.Node("type");
+        return new Chapter
+        {
+            Id = f.Parse("id", ParseId<Chapter>),
+            Title = f.Suggestible("title", (_, _, n) => Scalar(n), null) ?? throw new ProjectFormatException("schema.required", $"{f.Where}.title is required."),
+            Span = f.Suggestible("span", (o, k, n) => ReadSpan(o.Adopt(k, n)), ChapterSpan.None)!,
+            Media = f.Suggestible<ValueList<Id<MediaItem>>>("media", (o, k, n) => ReadIds(n, $"{o.Where}.{k}"), [])!,
+            Candidates = f.Parsed("candidates", ParseId<MediaItem>),
+            Region = f.Suggestible("region", (o, k, n) => ReadRegion(o.Adopt(k, n)), MapRegion.Fit)!,
+            Notes = f.OptText("notes") ?? "",
+            Trip = f.OptParse("trip", ParseId<TripLink>),
+            Extensions = f.Rest(),
+        };
+    }
+
+    private static Writer Span(ChapterSpan s) => new Writer()
+        .List("days", s.Days, d => YamlTree.Typed(Str(d)), flow: true)
+        .Typed("from", s.From is { } a ? Str(a) : null).Typed("to", s.To is { } b ? Str(b) : null);
+
+    private static ChapterSpan ReadSpan(Fields f) => new(f.Parsed("days", ParseDate), f.OptParse("from", ParseInstant), f.OptParse("to", ParseInstant));
+
+    private static Writer Region(MapRegion r) => new Writer()
+        .Bool("auto", r.Auto, skip: null).Number("padding", r.Padding)
+        .FlowMap("bounds", r.Bounds is { } b ? new Writer().Number("south", b.South).Number("west", b.West).Number("north", b.North).Number("east", b.East) : null);
+
+    private static MapRegion ReadRegion(Fields f)
+    {
+        var bounds = f.OptMap("bounds");
+        return new MapRegion(f.Bool("auto", true), f.Number("padding", 0.1),
+            bounds is null ? null : new GeoBounds(bounds.Parse("south", ParseDouble), bounds.Parse("west", ParseDouble), bounds.Parse("north", ParseDouble), bounds.Parse("east", ParseDouble)));
+    }
+
+    // ---- productions/<id>.yaml ----
+
+    public static UnknownMapping WriteProduction(Production p) => new Writer()
+        .Typed("id", Id(p.Id)).Typed("type", "production").Text("kind", p.Kind.Value).Text("title", p.Title).Text("preset", p.Preset)
+        .Typed("theme", p.Theme is { } t ? Id(t) : null)
+        .Typed("unit", p.Unit == PageUnit.Millimetres ? "mm" : "px")
+        .FlowMap("page_size", new Writer().Number("width", p.PageSize.Width).Number("height", p.PageSize.Height))
+        .Number("bleed_mm", p.BleedMm)
+        .Map("calendar", p.Calendar is { } c ? new Writer().Typed("start", Str(c.Start)).Int("months", c.Months).Typed("layout", Name(c.Layout))
+            .Typed("week_start", c.WeekStart.ToString().ToLowerInvariant()).Text("locale", c.Locale) : null)
+        .List("pages", p.Pages, page => WritePage(page).Build(), keepEmpty: true)
+        .Rest(p.Extensions)
+        .Build();
+
+    public static Production ReadProduction(UnknownMapping root, string path)
+    {
+        var f = new Fields(root, path);
+        f.Node("type");
+        var size = f.Map("page_size");
+        var calendar = f.OptMap("calendar");
+        return new Production
+        {
+            Id = f.Parse("id", ParseId<Production>),
+            Kind = new ProductionKind(f.Text("kind")),
+            Title = f.Text("title"),
+            Preset = f.OptText("preset"),
+            Theme = f.OptParse("theme", ParseId<Theme>),
+            Unit = f.Parse("unit", u => u switch { "mm" => PageUnit.Millimetres, "px" => PageUnit.Pixels, _ => throw new System.FormatException(u) }),
+            PageSize = new Size(size.Parse("width", ParseDouble), size.Parse("height", ParseDouble)),
+            BleedMm = f.OptParse("bleed_mm", ParseDouble),
+            Calendar = calendar is null ? null : new CalendarSettings(
+                calendar.Parse("start", ParseYearMonth), calendar.Parse("months", ParseInt), calendar.Parse("layout", ParseEnum<CalendarLayout>),
+                calendar.Parse("week_start", ParseEnum<NodaTime.IsoDayOfWeek>), calendar.Text("locale")),
+            Pages = f.List("pages", ReadPage),
+            Extensions = f.Rest(),
+        };
+    }
+
+    private static Writer WritePage(Page p) => new Writer()
+        .Typed("id", Id(p.Id)).Typed("type", "page").Typed("chapter", p.Chapter is { } c ? Id(c) : null).Text("template", p.Template)
+        .Add("template_params", p.TemplateParams.Count == 0 ? null : new UnknownMapping(p.TemplateParams, Flow: true))
+        .Typed("duration", p.Duration is { } d ? Str(d) : null)
+        .FlowMap("transition", p.Transition is { } t ? new Writer().Text("kind", t.Kind).Typed("duration", Str(t.Duration)) : null)
+        .Bool("edited", p.Edited)
+        .Typed("month", p.Month is { } m ? Str(m) : null)
+        .List("elements", p.Elements, e => WriteElement(e).Build())
+        .Rest(p.Extensions);
+
+    private static Page ReadPage(Fields f)
+    {
+        f.Node("type");
+        var transition = f.OptMap("transition");
+        return new Page
+        {
+            Id = f.Parse("id", ParseId<Page>),
+            Chapter = f.OptParse("chapter", ParseId<Chapter>),
+            Template = f.OptText("template"),
+            TemplateParams = f.Node("template_params") switch
+            {
+                null => [],
+                UnknownMapping m => m.Fields,
+                _ => throw new ProjectFormatException("schema.shape", $"{f.Where}.template_params: a mapping is needed."),
+            },
+            Duration = f.OptParse("duration", ParseDuration),
+            Transition = transition is null ? null : new Transition(transition.Text("kind"), transition.Parse("duration", ParseDuration)),
+            Edited = f.Bool("edited", false),
+            Month = f.OptParse("month", ParseYearMonth),
+            Elements = f.List("elements", ReadElement),
+            Extensions = f.Rest(),
+        };
+    }
+
+    private static Writer WriteElement(Element e)
+    {
+        var w = new Writer().Typed("id", Id(e.Id)).Typed("type", e switch
+        {
+            PhotoElement => "photo",
+            VideoElement => "video",
+            TextElement => "text",
+            MapElement => "map",
+            ShapeElement => "shape",
+            CalendarGridElement => "calendar_grid",
+            UnknownElement u => u.Kind,
+            _ => throw new ArgumentException($"No YAML form for {e.GetType().Name}.", nameof(e)),
+        }).Text("slot", e.Slot).FlowMap("frame", RectOf(e.Frame));
+        switch (e)
+        {
+            case MediaElement m:
+                w.Typed("media", m.Media is { } id ? Id(id) : null);
+                if (m is VideoElement v)
+                {
+                    w.FlowMap("clip", new Writer().Typed("from", Str(v.Clip.From)).Typed("to", Str(v.Clip.To)))
+                        .Number("volume", v.Volume, skip: 0).Number("speed", v.Speed, skip: 1);
+                }
+                w.FlowMap("transform", m.Transform == PhotoTransform.None ? null : new Writer()
+                        .Number("rotate", m.Transform.Rotate, skip: 0).Bool("mirror_x", m.Transform.MirrorX).Number("scale", m.Transform.Scale, skip: 1)
+                        .Add("perspective", m.Transform.Perspective is { } matrix ? Matrix(matrix) : null))
+                    .FlowMap("crop", m.Crop == new Rect(0, 0, 1, 1) ? null : RectOf(m.Crop))
+                    .Text("mask", m.Mask).Number("corner_radius", m.CornerRadius, skip: 0)
+                    .Typed("still", m.Still is { } s ? Str(s) : null)
+                    .Map("view", m.View is { } view ? View(view) : null)
+                    .Text("caption", m.Caption).Text("alt", m.Alt);
+                break;
+            case TextElement t:
+                w.Text("text", t.Text).Text("resolved_text", t.ResolvedText)
+                    .FlowMap("style", new Writer().Text("font", t.Style.Font).Int("weight", t.Style.Weight).Number("size_pt", t.Style.SizePt).Text("color", t.Style.Color))
+                    .FlowMap("align", t.Align == TextAlign.StartTop ? null : new Writer().Typed("horizontal", Name(t.Align.Horizontal)).Typed("vertical", Name(t.Align.Vertical)));
+                break;
+            case MapElement map:
+                w.Text("style", map.Style).FlowMap("region", map.Region == MapRegion.Fit ? null : Region(map.Region))
+                    .List("layers", map.Layers, YamlTree.Text, flow: true);
+                break;
+            case ShapeElement shape:
+                w.Text("shape", shape.Shape).Text("fill", shape.Fill).Text("stroke", shape.Stroke);
+                break;
+            case CalendarGridElement grid:
+                w.Text("month", grid.Month).List("marks", grid.Marks, m => new Writer().Typed("date", Str(m.Date)).Text("text", m.Text).Build() with { Flow = true });
+                break;
+        }
+        return w.Rest(e.Extensions);
+    }
+
+    private static Element ReadElement(Fields f)
+    {
+        var type = f.Text("type");
+        var id = f.Parse("id", ParseId<Element>);
+        var slot = f.OptText("slot");
+        var frame = ReadRect(f.Map("frame"));
+        Element element = type switch
+        {
+            "photo" => ReadMediaElement(f, new PhotoElement { Id = id, Frame = frame }),
+            "video" => ReadMediaElement(f, ReadVideo(f, id, frame)),
+            "text" => ReadText(f, id, frame),
+            "map" => new MapElement
+            {
+                Id = id,
+                Frame = frame,
+                Style = f.Text("style"),
+                Region = f.OptMap("region") is { } region ? ReadRegion(region) : MapRegion.Fit,
+                Layers = f.Texts("layers"),
+            },
+            "shape" => new ShapeElement { Id = id, Frame = frame, Shape = f.Text("shape"), Fill = f.OptText("fill"), Stroke = f.OptText("stroke") },
+            "calendar_grid" => new CalendarGridElement
+            {
+                Id = id,
+                Frame = frame,
+                Month = f.Text("month"),
+                Marks = f.List("marks", m => new CalendarMark(m.Parse("date", ParseDate), m.Text("text"))),
+            },
+            _ => new UnknownElement { Id = id, Frame = frame, Kind = type },
+        };
+        return element with { Slot = slot, Extensions = f.Rest() };
+    }
+
+    private static VideoElement ReadVideo(Fields f, Id<Element> id, Rect frame)
+    {
+        var clip = f.Map("clip");
+        return new VideoElement
+        {
+            Id = id,
+            Frame = frame,
+            Clip = new ClipRange(clip.Parse("from", ParseDuration), clip.Parse("to", ParseDuration)),
+            Volume = f.Number("volume", 0),
+            Speed = f.Number("speed", 1),
+        };
+    }
+
+    private static TextElement ReadText(Fields f, Id<Element> id, Rect frame)
+    {
+        var style = f.Map("style");
+        var align = f.OptMap("align");
+        return new TextElement
+        {
+            Id = id,
+            Frame = frame,
+            Text = f.Text("text"),
+            ResolvedText = f.OptText("resolved_text"),
+            Style = new TextStyle(style.Text("font"), style.Parse("weight", ParseInt), style.Parse("size_pt", ParseDouble), style.Text("color")),
+            Align = align is null ? TextAlign.StartTop : new TextAlign(align.Parse("horizontal", ParseEnum<Alignment>), align.Parse("vertical", ParseEnum<Alignment>)),
+        };
+    }
+
+    private static MediaElement ReadMediaElement(Fields f, MediaElement element)
+    {
+        var transform = f.OptMap("transform");
+        var crop = f.OptMap("crop");
+        var view = f.OptMap("view");
+        return element with
+        {
+            Media = f.OptParse("media", ParseId<MediaItem>),
+            Transform = transform is null ? PhotoTransform.None : new PhotoTransform(
+                transform.Number("rotate", 0), transform.Bool("mirror_x", false), transform.Number("scale", 1),
+                transform.Node("perspective") is { } m ? ReadMatrix(m, $"{transform.Where}.perspective") : null),
+            Crop = crop is null ? new Rect(0, 0, 1, 1) : ReadRect(crop),
+            Mask = f.OptText("mask"),
+            CornerRadius = f.Number("corner_radius", 0),
+            Still = f.OptParse("still", ParseDuration),
+            View = view is null ? null : ReadView(view),
+            Caption = f.OptText("caption"),
+            Alt = f.OptText("alt"),
+        };
+    }
+
+    private static Writer View(SphericalView v) => new Writer()
+        .Typed("mode", Name(v.Mode)).Number("yaw", v.Angles.Yaw).Number("pitch", v.Angles.Pitch).Number("roll", v.Angles.Roll).Number("fov", v.FieldOfView)
+        .List("keyframes", v.Keyframes, k => new Writer().Number("at", k.At).Number("yaw", k.Angles.Yaw).Number("pitch", k.Angles.Pitch)
+            .Number("roll", k.Angles.Roll).Number("fov", k.FieldOfView).Text("easing", k.Easing).Build() with
+        { Flow = true });
+
+    private static SphericalView ReadView(Fields f) => new(
+        f.Parse("mode", ParseEnum<ViewMode>),
+        new ViewAngles(f.Number("yaw", 0), f.Number("pitch", 0), f.Number("roll", 0)),
+        f.Parse("fov", ParseDouble),
+        f.List("keyframes", k => new ViewKeyframe(k.Parse("at", ParseDouble), new ViewAngles(k.Number("yaw", 0), k.Number("pitch", 0), k.Number("roll", 0)), k.Parse("fov", ParseDouble), k.OptText("easing"))));
+
+    // ---- shared shapes ----
+
+    private static Writer Hash(ContentHash h) => new Writer().Typed("algorithm", h.Algorithm).Add("value", YamlTree.Token(h.Value));
+
+    private static ContentHash ReadHash(Fields f) => new(f.Text("algorithm"), f.Text("value"));
+
+    private static Writer Angles(ViewAngles v) => new Writer().Number("yaw", v.Yaw).Number("pitch", v.Pitch).Number("roll", v.Roll);
+
+    private static ViewAngles ReadAngles(Fields f) => new(f.Number("yaw", 0), f.Number("pitch", 0), f.Number("roll", 0));
+
+    private static Writer RectOf(Rect r) => new Writer().Number("x", r.X).Number("y", r.Y).Number("width", r.Width).Number("height", r.Height);
+
+    private static Rect ReadRect(Fields f) => new(f.Number("x", 0), f.Number("y", 0), f.Parse("width", ParseDouble), f.Parse("height", ParseDouble));
+
+    private static UnknownSequence Matrix(Transform3 t) => new(
+        new[] { t.M11, t.M12, t.M13, t.M21, t.M22, t.M23, t.M31, t.M32, t.M33 }.Select(v => (UnknownNode)YamlTree.Typed(Str(v))).ToValueList(), Flow: true);
+
+    private static Transform3 ReadMatrix(UnknownNode node, string at)
+    {
+        if (node is not UnknownSequence { Items.Count: 9 } s) throw new ProjectFormatException("schema.shape", $"{at}: nine numbers are needed.");
+        var v = s.Items.Select(i => i is UnknownScalar { Value: { } t } ? ParseDouble(t) : throw new ProjectFormatException("schema.shape", $"{at}: nine numbers are needed.")).ToArray();
+        return new Transform3(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]);
+    }
+
+    private static UnknownSequence Ids(ValueList<Id<MediaItem>> ids) => new(ids.Select(i => (UnknownNode)YamlTree.Typed(Id(i))).ToValueList(), Flow: true);
+
+    private static ValueList<Id<MediaItem>> ReadIds(UnknownNode node, string at) => node is UnknownSequence s
+        ? s.Items.Select(i => i is UnknownScalar { Value: { } v } ? ParseId<MediaItem>(v) : throw new ProjectFormatException("schema.shape", $"{at}: ids are needed.")).ToValueList()
+        : throw new ProjectFormatException("schema.shape", $"{at}: a list is needed.");
+
+    private static string Scalar(UnknownNode node) => node is UnknownScalar { Value: { } v } ? v : throw new ProjectFormatException("schema.shape", "A text is needed.");
+
+    // ---- suggestions: value, <key>_suggestion and <key>_by ----
+
+    private static Writer Suggestible<T>(this Writer w, string key, Suggested<T> s, Func<T, UnknownNode> write, T? skip)
+    {
+        var isDefault = s.Suggestion is null && s.OverriddenBy is null && skip is not null && EqualityComparer<T>.Default.Equals(s.Value, skip);
+        if (isDefault) return w;
+        w.Add(key, write(s.Value));
+        if (s.Suggestion is { } g)
+        {
+            w.Map($"{key}_suggestion", new Writer().Add("value", write(g.Value)).Typed("basis", Name(g.Basis))
+                .Number("confidence", g.Confidence).Text("reason", g.ReasonKey));
+        }
+        return w.Typed($"{key}_by", s.OverriddenBy is { } by ? Name(by) : null);
+    }
+
+    private static Suggested<T>? Suggestible<T>(this Fields f, string key, Func<Fields, string, UnknownNode, T> read, T? fallback)
+    {
+        var node = f.Node(key);
+        var suggestion = f.OptMap($"{key}_suggestion");
+        var by = f.OptParse($"{key}_by", ParseEnum<CommandOrigin>);
+        if (node is null && suggestion is null && by is null) return fallback is null ? null : new Suggested<T>(fallback);
+        var proposed = suggestion is null ? null : new Suggestion<T>(
+            read(suggestion, "value", suggestion.Node("value") ?? throw new ProjectFormatException("schema.required", $"{f.Where}.{key}_suggestion.value is required.")),
+            suggestion.Parse("basis", ParseEnum<SuggestionBasis>), suggestion.Number("confidence", 0), suggestion.Text("reason"));
+        var value = node is not null ? read(f, key, node) : proposed is not null ? proposed.Value : fallback!;
+        return new Suggested<T>(value, proposed, by);
+    }
+}
