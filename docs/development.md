@@ -16,6 +16,29 @@ dotnet format Jourfin.sln --verify-no-changes --no-restore
 The solution currently contains project skeletons without product code. `dotnet build` succeeds and
 produces empty assemblies; the roadmap's 0.1 milestone fills them.
 
+## Command line
+
+`jourfin` (project `src/Jourfin.Cli`) is a client of the same use cases as the window
+(`Jourfin.Application.Projects`). Run it from a build with `dotnet run --project src/Jourfin.Cli -- <args>`.
+
+| Command | What it does |
+| --- | --- |
+| `jourfin new <file> --name <name> --storage portable\|linked` | Creates an empty project; the storage mode has no default. Never overwrites. |
+| `jourfin info <file> [--json]` | Manifest and counts, without loading media |
+| `jourfin validate <file> [--json]` | Container, schemas and references; silent when all is well (`--verbose` says so) |
+| `jourfin --version`, `jourfin --help` | Version with commit; help in the language of `--lang` |
+| `--mcp <file>`, `--from-trip <folder>` | Reserved; exit 2 saying the version they come in (0.4, 0.2) |
+| `--open <file>` | Hands the file to `Jourfin.Desktop` next to the command (`JOURFIN_DESKTOP` overrides the path) |
+
+Global options: `--lang en|de` (or `JOURFIN_LANG`), `--quiet`, `--verbose`, `--json`. Data goes to standard
+output, errors to standard error; colour only on a terminal and never with `NO_COLOR`.
+
+Exit codes: 0 done (warnings included), 1 problems with errors found, 2 wrong use or not implemented yet,
+3 file missing or not a Jourfin project, 4 open for writing in another Jourfin.
+
+The texts come from `src/Jourfin.UI/Strings/{en,de}.json`, which `Jourfin.Application` embeds too, so the
+command line needs no Avalonia. `tests/Jourfin.Tests/Cli` runs the built command as a separate process.
+
 ## Conventions
 
 - `Directory.Build.props` holds the only copy of the version, the TravelRepo version and the repository

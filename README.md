@@ -63,6 +63,13 @@ builds.
 ```sh
 dotnet build Jourfin.sln
 dotnet test Jourfin.sln
+dotnet run --project src/Jourfin.Cli -- validate samples/minimal.jourfin --verbose
 ```
+
+| Command | Purpose |
+| --- | --- |
+| `jourfin new <file> --name <name> --storage portable\|linked` | Create an empty project |
+| `jourfin info <file>` | Show what a project holds |
+| `jourfin validate <file>` | Check a project for problems |
 
 See [docs/development.md](docs/development.md).

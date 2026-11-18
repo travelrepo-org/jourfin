@@ -42,7 +42,8 @@ public sealed class ProjectLock : IDisposable
     public static (ProjectLock? Lock, LockOwner? HeldBy, bool Stale) TryAcquire(string project, Instant now, bool takeOverStale = false)
     {
         var path = PathOf(project);
-        var owner = new LockOwner(Environment.ProcessId, Environment.MachineName, now);
+        // The file keeps milliseconds; the owner record must compare equal to what is read back.
+        var owner = new LockOwner(Environment.ProcessId, Environment.MachineName, Instant.FromUnixTimeMilliseconds(now.ToUnixTimeMilliseconds()));
         for (var attempt = 0; attempt < 2; attempt++)
         {
             try
