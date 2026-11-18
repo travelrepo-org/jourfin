@@ -17,6 +17,9 @@ Jourfin is at the design stage. Nothing here runs yet; the documents below descr
 - **One timeline.** Photo times, track points and the trip's schedule are merged into one timeline with
   positions. Photos without GPS get a position from the track or the trip, marked as estimated. A camera clock
   in the wrong time zone can be corrected once for all its photos.
+- **Videos, motion photos and 360°.** A video gives a still for the book and a clip for the slideshow or
+  video; motion photos keep their clip; 360° photos and videos become a flat view, a panorama strip or a
+  little planet, and the view can move in slideshows and videos.
 - **Maps in several styles.** Country outlines with the route, a coloured map, a minimal line, the whole trip
   or one day, with photos as markers, a flight arc or a hike with its elevation.
 - **Templates, not code.** Pages, slides, scenes and elements come from template files you can copy and
@@ -40,6 +43,7 @@ style or connect your own Immich server.
 | [docs/GEO.md](docs/GEO.md) | Timeline fusion, gap filling, map styles |
 | [docs/tasks/](docs/tasks/README.md) | Implementation tasks per milestone, for the implementing agent |
 | [docs/mockups/](docs/mockups/README.md) | Static UI mockups of every main view |
+| [docs/VIDEO_AND_360.md](docs/VIDEO_AND_360.md) | Videos, motion photos and 360° on pages |
 | [docs/TEMPLATES.md](docs/TEMPLATES.md) | Template files for pages, slides, scenes, elements and themes |
 | [docs/OUTPUTS.md](docs/OUTPUTS.md) | Photo book, slideshow and video, and how to add a format |
 | [docs/MEDIA_SOURCES.md](docs/MEDIA_SOURCES.md) | Folders, Immich, GPX, and how to add a source |

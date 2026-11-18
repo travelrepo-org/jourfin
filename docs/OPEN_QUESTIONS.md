@@ -1,6 +1,6 @@
 # Decisions and open questions
 
-Answers recorded on 2026-11-15 after the first review. Each decision is reflected in the documents named;
+Answers recorded on 2026-11-15 after the first review, #33 to #37 on 2026-11-18. Each decision is reflected in the documents named;
 the few items still open are at the end.
 
 ## Decided
@@ -39,6 +39,11 @@ the few items still open are at the end.
 | 30 | Trips from GitHub | Jourfin links trips from GitHub through TravelRepo's `GitHubProvider` and Git libraries: sign in, list the App's installations and TravelRepo repositories, clone read-only into Jourfin's cache, record remote URL and commit in the project. Planned for 0.7. | jourfold-integration §5, ROADMAP 0.7 |
 | 31 | GitHub sign-in shared with Jourfold | Same GitHub App as Jourfold (client id at build time), so repositories granted once are visible in both; Jourfin signs in itself by device flow. "Use Jourfold's sign-in" copies Jourfold's token from the OS secret store only on an explicit click, with the macOS keychain prompt as is, and never the other way round. | jourfold-integration §5 |
 | 32 | Follow trip versions | Jourfin reads the latest version (commit) of a linked trip, never the working tree by default, and applies each new version made in Jourfold within seconds as one undoable "Updated from trip" command, overrides kept. Unsaved Jourfold changes are shown as a notice with "Use them now". Per trip: Versions (default) / Every change / Off; GitHub trips follow by opt-in fetch. | jourfold-integration §4a, ROADMAP 0.2 |
+| 33 | Videos on pages | A video can go in any photo slot: a chosen still in books, calendars and slideshow PDFs; a clip (start, end, volume, speed) in slideshows and videos. ffmpeg decoding moves to 0.2. | VIDEO_AND_360 §2, §4 |
+| 34 | Motion photos | Samsung/Google motion photos and iPhone Live Photos are one library item: the photo plus its clip; books show the photo or another frame, slideshows and videos the photo or, on request, the clip. | VIDEO_AND_360 §1 |
+| 35 | 360° on static pages | Three views per element: flat view (yaw, pitch, roll, field of view), panorama strip, little planet. | VIDEO_AND_360 §3 |
+| 36 | 360° in time | A moving flat view by keyframes in slideshows and videos. An interactive 360° viewer in the HTML slideshow and 360° video export are ideas, not planned. | VIDEO_AND_360 §3, ROADMAP |
+| 37 | 360° raw files | Only finished (stitched) equirectangular exports; raw dual-fisheye files (DJI Osmo 360 `.OSV`, Insta360, GoPro Max) get a hint to export them first. Checked first with a DJI Osmo 360. | VIDEO_AND_360 §1, §5 |
 
 ## Still open
 

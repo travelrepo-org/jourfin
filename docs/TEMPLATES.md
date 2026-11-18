@@ -247,6 +247,10 @@ duration: PT0.8S
 blend: crossfade
 ```
 
+Motion keyframes for a 360° element may also carry `yaw`, `pitch`, `roll` and `fov`, so a pattern such as
+`jourfin.motion.look-around` moves the view (VIDEO_AND_360.md §3). Photo slots accept videos and motion
+photos; a slot may declare `prefers: video` for slides and scenes.
+
 Transitions available in v1: cut, dissolve, fade-through-color, slide (direction), map-fly (the map of the
 previous page flies to the region of the next). Motion patterns: none, slow-zoom, zoom-out, pan (direction),
 follow-track (map).
