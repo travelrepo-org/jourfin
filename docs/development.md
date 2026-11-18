@@ -25,6 +25,8 @@ produces empty assemblies; the roadmap's 0.1 milestone fills them.
 - Generated files (`Theme/Icons.axaml`, `Theme/Brand.axaml`, embedded built-in templates, map data) are
   produced by scripts in `eng/` and checked in; the script header names the source.
 - Tests write only under a temporary directory; `JOURFIN_DATA_HOME` redirects local state.
+- Property tests use [CsCheck](https://github.com/AnthonyLloyd/CsCheck); shared generators live in
+  `tests/Jourfin.Tests/Generators`. A failing property prints its seed; rerun it with `CsCheck_Seed=<seed>`.
 - Render tests live in `tests/Jourfin.RenderTests` and compare against `tests/Jourfin.RenderTests/refs/<rid>/`.
   Update references with `dotnet test --filter Category=Render -- --update-refs` only after inspecting the
   diff images the failing run wrote.
