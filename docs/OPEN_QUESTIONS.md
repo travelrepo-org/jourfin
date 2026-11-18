@@ -24,7 +24,7 @@ the few items still open are at the end.
 | 15 | Chapters without a trip | Time and distance clustering with titles from the bundled offline gazetteer; online geocoder opt-in later. | GEO §7 |
 | 16 | Suggestions | Everything derived is a suggestion with provenance, overridable by user and assistant; overrides survive rebuilds. | AGENTS.md |
 | 17 | Mobile and collaboration | Both on the roadmap after 1.0; v1 keeps them possible by its architecture rules. | ARCHITECTURE §21, ROADMAP |
-| 18 | First commit | Not yet; the files are reviewed first. | – |
+| 18 | First commit | Pushed to `main` on 2026-11-18 after the review; work continues task by task as in `docs/tasks/`. | – |
 | 19 | Library | One library per project; productions reference it; removal from a page keeps the item; removal from the library only when unreferenced. Import browser over the source catalogue with filters; nothing enters by browsing. | PROJECT_FORMAT §1, JOURFIN_UX §3 |
 | 20 | Calendar | Fourth kind in v1: month and week layouts, localized names, week start, marks; rendered by the PDF path. Holidays, moon and sun are unscheduled ideas. | OUTPUTS §4a |
 | 21 | Several trips | A project links any number of trips (`trips[]`); derived data carries the trip id. | PROJECT_FORMAT §3.1 |

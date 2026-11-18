@@ -10,7 +10,7 @@
          and the release workflow only accepts the tag v$(Version). -->
     <Version>0.1.0</Version>
     <!-- TravelRepo package version used when ../travelrepo is not checked out beside this repository. -->
-    <TravelRepoVersion>0.12.0</TravelRepoVersion>
+    <TravelRepoVersion>0.13.1</TravelRepoVersion>
     <Authors>Jourfin contributors</Authors>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <!-- Public source repository, shown in the About window. -->

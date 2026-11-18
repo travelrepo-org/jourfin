@@ -35,7 +35,7 @@ jobs:
         shell: bash
         working-directory: .
         env:
-          REPO: ${{ vars.TRAVELREPO_REPOSITORY }}
+          REPO: ${{ vars.TRAVELREPO_REPOSITORY || 'travelrepo-org/travelrepo' }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
           if git ls-remote --exit-code --heads "https://github.com/$REPO.git" "$BRANCH" > /dev/null; then
@@ -45,7 +45,7 @@ jobs:
           fi
       - uses: actions/checkout@v4
         with:
-          repository: ${{ vars.TRAVELREPO_REPOSITORY }}
+          repository: ${{ vars.TRAVELREPO_REPOSITORY || 'travelrepo-org/travelrepo' }}
           ref: ${{ steps.travelrepo.outputs.ref }}
           path: travelrepo
       - name: Use the pinned SDK

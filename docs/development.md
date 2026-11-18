@@ -39,6 +39,6 @@ the logic is the same; do not fork behaviour without a reason.
 ## CI
 
 `.github/workflows/ci.yml` builds and tests on Ubuntu, Windows and macOS against the TravelRepo branch
-with the same name as the current branch when it exists, otherwise TravelRepo's default branch. It needs
-the repository variable `TRAVELREPO_REPOSITORY` (`travelrepo-org/travelrepo`). No job needs credentials,
+with the same name as the current branch when it exists, otherwise TravelRepo's default branch. The
+repository variable `TRAVELREPO_REPOSITORY` can point it at a fork; it defaults to `travelrepo-org/travelrepo`. No job needs credentials,
 Immich, a GitHub login or network beyond package restore.

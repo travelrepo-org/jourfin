@@ -85,7 +85,7 @@ trips:                                                     # any number; a book 
   - id: ...
     type: trip
     path: /home/alex/Documents/Jourfold/Spring in Japan    # as last seen; may be stale
-    remote: https://github.com/alex/spring-in-japan.git     # optional
+    remote: https://github.com/alex-travels/spring-in-japan.git     # optional
     commit: 3f9c1e...                                       # snapshot taken at this commit
     variant: main                                           # Git branch; shown as variant to users
     imported: 2026-11-15T09:02:11Z
