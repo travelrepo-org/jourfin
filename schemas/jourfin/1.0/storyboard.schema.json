@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/travelrepo-org/jourfin/schemas/jourfin/1.0/storyboard.schema.json",
+  "title": "document/storyboard.yaml",
+  "type": "object",
+  "required": ["type", "chapters"],
+  "properties": {
+    "type": { "const": "storyboard" },
+    "chapters": { "type": "array", "items": { "$ref": "#/$defs/chapter" } },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  },
+  "$defs": {
+    "span": {
+      "type": "object",
+      "properties": {
+        "days": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/date" } },
+        "from": { "$ref": "common.schema.json#/$defs/instant" }, "to": { "$ref": "common.schema.json#/$defs/instant" }
+      }
+    },
+    "chapter": {
+      "type": "object",
+      "required": ["id", "type", "title"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "type": { "const": "chapter" },
+        "title": { "type": "string", "minLength": 1 },
+        "title_suggestion": { "allOf": [{ "$ref": "common.schema.json#/$defs/suggestion" }, { "properties": { "value": { "type": "string" } } }] },
+        "title_by": { "$ref": "common.schema.json#/$defs/by" },
+        "span": { "$ref": "#/$defs/span" },
+        "span_suggestion": { "allOf": [{ "$ref": "common.schema.json#/$defs/suggestion" }, { "properties": { "value": { "$ref": "#/$defs/span" } } }] },
+        "span_by": { "$ref": "common.schema.json#/$defs/by" },
+        "media": { "$ref": "common.schema.json#/$defs/ids" },
+        "media_suggestion": { "allOf": [{ "$ref": "common.schema.json#/$defs/suggestion" }, { "properties": { "value": { "$ref": "common.schema.json#/$defs/ids" } } }] },
+        "media_by": { "$ref": "common.schema.json#/$defs/by" },
+        "candidates": { "$ref": "common.schema.json#/$defs/ids" },
+        "region": { "$ref": "common.schema.json#/$defs/region" },
+        "region_suggestion": { "allOf": [{ "$ref": "common.schema.json#/$defs/suggestion" }, { "properties": { "value": { "$ref": "common.schema.json#/$defs/region" } } }] },
+        "region_by": { "$ref": "common.schema.json#/$defs/by" },
+        "notes": { "type": "string" },
+        "trip": { "$ref": "common.schema.json#/$defs/id" },
+        "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+      }
+    }
+  }
+}

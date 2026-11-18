@@ -1,0 +1,13 @@
+# Written by hand: fields, documents and entries a later Jourfin or another tool might add. All of them
+# must survive opening and saving in this version.
+format: jourfin/1.0
+created_with: Acme Book Tool 2.3
+id: 0195f36c-4d2c-7000-8000-00000000b001
+title: Autumn in Hamburg
+created: 2027-10-02T08:30:00Z
+modified: 2027-10-03T19:12:45.5Z
+mode: linked
+features: []
+extensions:
+  acme: {project_color: '#2E6F95'}
+reviewed_by: Sam

@@ -13,14 +13,13 @@ project.jourfin
 ├── mimetype                     "application/vnd.jourfin.project" stored first, uncompressed
 ├── jourfin.yaml                 manifest: format version, app version, title, ids
 ├── document/
-│   ├── project.yaml             sources, trip reference, clocks, themes, extensions
+│   ├── project.yaml             trips, sources, clocks, themes, fonts, order of the outputs, privacy
 │   ├── media.yaml               media catalogue entries
 │   ├── tracks/<id>.yaml         one track per file (segments and points)
-│   ├── trip/<id>.yaml           one imported trip skeleton per linked trip (days, places, legs, stays, people)
+│   ├── trip/<id>.yaml           one imported trip skeleton per linked trip (days, places, legs, stays, people; 0.2)
 │   ├── storyboard.yaml
 │   └── productions/<id>.yaml    one production per file, with its pages and elements
-├── assets/sha256/ab/abcdef...   content-addressed binaries (photos, videos, audio, SVG), stored
-├── fonts/<family>-<style>.ttf   bundled fonts, with fonts.yaml (family, style, license, source)
+├── assets/sha256/ab/abcdef...   content-addressed binaries (photos, videos, clips, audio, SVG, GPX, fonts), stored
 ├── templates/<id>/              templates used by the project (copies, so the file opens anywhere)
 └── cache/                       optional derived data (timeline, thumbnails); may be absent
 ```
@@ -29,9 +28,20 @@ Rules:
 
 - `mimetype` first and uncompressed, so file managers and other tools can sniff the type.
 - Media bytes are stored with the ZIP `STORE` method. They are already compressed; storing them means a
-  save copies entries byte for byte and does not re-encode. YAML and fonts use `DEFLATE`.
+  save copies entries byte for byte and does not re-encode. YAML uses `DEFLATE`. Entry times are fixed
+  (1980-01-01), so the same project gives the same archive.
+- Order: `mimetype`, `jourfin.yaml`, the known documents, then documents and entries this version does not
+  know (in their original order), then the assets sorted by hash.
 - Saving writes a new file next to the old one and renames it over the old one when complete. Unchanged
-  asset entries are copied raw from the previous archive. A failed save leaves the previous file intact.
+  asset entries are copied from the previous archive. A failed save leaves the previous file intact.
+- A document whose part of the project did not change is written back with its exact bytes, also when
+  another tool wrote it; only changed documents and the manifest's `modified` differ after a save.
+- An asset is kept when the model needs it (an item stored in the file, its motion clip, a track's GPX, a
+  font) or when any document mentions its hash, so assets of data from a newer version stay. Others are
+  dropped. A needed asset that is neither in the file nor provided stops the save with `asset.missing`;
+  bytes that do not match their hash stop it with `asset.hash-mismatch`.
+- Documents and entries this version does not know (`document/trip/`, `templates/`, a tool's notes) are
+  carried over unchanged. `cache/` is not: it is derived and may be stale.
 - Paths are forward-slash, UTF-8, no `..`, no absolute paths. A reader rejects anything else.
 - Binary identity is the sha256 of the content; the same photo placed twice is stored once.
 
@@ -70,9 +80,18 @@ extensions: {}
 ## 3. Document files
 
 All document files are YAML with the same conventions as TravelRepo: UTF-8, two-space indent, keys in a
-stable order per schema, no flow mappings for entities, no anchors or aliases, times in ISO-8601. Every
-entity has `id` (UUID v7), `type`, and `extensions: {}`. Writers emit keys in schema order and omit
-fields with default values, so a tiny edit gives a tiny diff when people keep projects in a sync folder.
+stable order per schema, no flow mappings for entities, no anchors, aliases or explicit tags, no duplicate
+keys, times in ISO-8601, durations as ISO-8601 durations (`PT9H`, `PT0.8S`). Every entity has `id`
+(UUID v7) and `type`; `extensions` holds namespaced data and is left out when empty. Writers emit keys in
+schema order and omit fields with default values, so a tiny edit gives a tiny diff when people keep
+projects in a sync folder. Text that a YAML reader could take for something else (`yes`, `1234567`,
+`Kyoto: day 3`) is double-quoted.
+
+**Suggested values.** A field Jourfin derives and a person can override (a chapter's title, span, chosen
+media and map region; an item's projection) is written as three keys: the value in effect (`title`), the
+latest suggestion (`title_suggestion: {value, basis, confidence, reason}`) and, when someone overrode it,
+who (`title_by: user` or `assistant`). Without `_by` the value follows the suggestion; a new suggestion
+never replaces an overridden value.
 
 ### 3.1 `project.yaml`
 
@@ -122,12 +141,16 @@ themes: [...]
 privacy:
   hide_places: [<place id>]                # never rendered on maps or written into exports
   round_coordinates_to_m: 0                # 0 = exact
+fonts:                                     # font files that travel with the project (§4)
+  - {id: ..., type: font, family: Caveat, style: Regular, license: OFL-1.1, origin: user, file: {algorithm: sha256, value: ...}}
+outputs: [<production id>, ...]            # the order of the productions, which live one per file
 extensions: {}
 ```
 
 ### 3.2 `media.yaml`
 
 ```yaml
+type: library
 items:
   - id: ...
     type: media
@@ -144,8 +167,8 @@ items:
     frame_rate: null                # videos: frames per second
     audio: false                    # videos: whether there is sound
     projection: flat                # flat | equirectangular (360°); see VIDEO_AND_360.md
-    projection_basis: metadata      # metadata | aspect (suggested from 2 : 1) | manual (the user's override)
-    projection_suggested: null      # when manual: what detection proposed, kept as history
+    projection_suggestion: {value: flat, basis: metadata, confidence: 1, reason: ...}   # see "Suggested values"
+    projection_by: null             # user or assistant when overridden
     initial_view: null              # 360°: {yaw, pitch, roll} from the file's metadata
     motion: null                    # motion photo or Live Photo: the clip that belongs to the photo
     #  {hash: {algorithm: sha256, value: ...}, media_type: video/mp4, duration: PT2.9S, still: PT1.5S}
@@ -155,6 +178,7 @@ items:
       clock: <clock id>             # applied offset
       instant: 2027-04-03T02:14:22Z # derived: corrected
       confidence: exact             # exact | minute | hour | day | unknown
+      basis: local_calibrated       # utc | zoned | local_calibrated | local_uncalibrated | day | unknown
     position:
       latitude: 35.0116
       longitude: 135.7681
@@ -171,7 +195,7 @@ items:
 ```
 
 `projection` is derived (from metadata, or suggested from a 2 : 1 aspect ratio) and the user can change
-it; `projection_basis: manual` marks the override, which a re-import keeps. A motion photo is one item: its clip is a separate asset referenced by `motion.hash`, and `still`
+it; `projection_by` marks the override, which a re-import keeps. A motion photo is one item: its clip is a separate asset referenced by `motion.hash`, and `still`
 is where in the clip the photo was taken.
 
 `position.provenance` is required whenever `position` is present. A reader that finds a position without
@@ -231,15 +255,21 @@ refreshed or kept.
 type: storyboard
 chapters:
   - id: ...
-    title: Kyoto
-    days: [2027-04-03, 2027-04-04]
-    region: {auto: true}                   # or explicit bounds
+    type: chapter
+    title: Temples of Kyoto
+    title_suggestion: {value: Kyoto, basis: trip, confidence: 0.9, reason: Suggestion.ChapterFromTripDays}
+    title_by: user                         # the user renamed it; rebuilds keep it
+    span:                                  # trip days and/or a time range; absent for a named group
+      days: [2027-04-03, 2027-04-04]
+    span_suggestion: {value: {days: [2027-04-03, 2027-04-04]}, basis: trip, confidence: 1, reason: ...}
     media: [<media id>, ...]               # chosen; order matters
     candidates: [<media id>, ...]          # suggested, not chosen
-    notes: ""
+    region: {auto: true, padding: 0.1}     # or explicit bounds: {south, west, north, east}
+    notes: Rain in the afternoon
     trip: <trip id>                        # when derived from a trip
-    source: trip                           # trip | clustering | manual
 ```
+
+`basis` is one of `metadata`, `trip`, `clustering`, `score`, `content`, `template`.
 
 ### 3.6 Productions
 
@@ -276,7 +306,7 @@ pages:
         mask: rounded
         corner_radius: 3
         motion: {from: {...}, to: {...}}                 # video only, keyframed
-        caption_binding: "{{media.caption}}"
+        caption: "{{media.caption}}"
         alt: "{{media.alt}}"
         still: null                                      # video or motion photo: the frame shown, e.g. PT3.2S
         view: null                                       # 360°: see the video element below
@@ -349,8 +379,8 @@ text is also stored as `resolved_text` when the user freezes it ("Detach from tr
 
 ## 4. Fonts
 
-`fonts/fonts.yaml` lists every bundled font file with family, style, the license as the file declares it,
-and where it came from (`user` or `template`). Only fonts the user added as files, and fonts that ship with
+`project.yaml`'s `fonts` lists every bundled font file with family, style, the license as the file declares
+it, where it came from (`user` or `template`) and its bytes in the asset store. Only fonts the user added as files, and fonts that ship with
 templates, are bundled. System fonts are never copied into a project: many may not be redistributed. A
 text that uses a system font renders with it on this computer and gets a diagnostic ("uses the system
 font Segoe UI; other computers will substitute") with a one-click "Add a font file to the project" to
@@ -372,15 +402,22 @@ ZIP structure -> mimetype -> manifest version -> per-file schema -> semantic che
 ```
 
 Semantic checks: referenced ids exist, no element is referenced by index or page by number, media hashes present in `stored: original` entries exist in
-`assets/`, positions carry provenance, chapters reference known media, template ids resolvable, page units
-match the production unit, durations present for time-based kinds, no two elements share an id.
+`assets/`, positions carry provenance (a position without one is read as `manual` with the warning
+`position.no-provenance`), chapters reference known media, durations present for time-based kinds
+(warning), clips end after they start, no two entities share an id. Template ids are checked once the
+template catalogue exists (0.3).
+
+The codes are stable (`ref.missing`, `asset.missing`, `schema.invalid`, …; `Jourfin.Format.FormatCodes`)
+and their texts are in the strings, so `jourfin validate`, the problems list and the bell say the same.
 
 Validation and semantic checks are separate, as in TravelRepo.
 
 ## 7. Compatibility
 
-- **Unknown fields** anywhere are preserved through read, edit and write. The reader keeps a lossless
-  envelope per document; the writer emits unknown fields after the known ones in their original order.
+- **Unknown fields** anywhere are preserved through read, edit and write: on entities, inside nested
+  values (a `frame`, a `taken`, a keyframe in a list) and on documents. The reader keeps what it did not
+  read with the entity, in the shape it had; the writer merges it back in place, after the known keys and
+  in its original order. An element type this version does not know is kept whole and not drawn.
 - **Extension namespaces**: `extensions.<vendor>.<key>` for anything not in the schema. Jourfin's own
   experimental data uses `extensions.jourfin.*`.
 - **Format version**: `jourfin/1.x` readers open any `1.y` file. Features a reader must understand to show
@@ -389,23 +426,39 @@ Validation and semantic checks are separate, as in TravelRepo.
 - **Migrations**: `Jourfin.Format` migrates older minor versions in memory on open; the file is rewritten
   in the new version only when the user saves. Each migration has a fixture pair (before, after).
 - **Templates**: a template id with a version; a project pins the version it embeds.
-- **Older Jourfin and newer file**: open read-only with a message naming the needed version.
+- **Older Jourfin and newer file**: a newer minor version opens and, when saved, keeps its version, since
+  its unknown data is preserved; it opens read-only only when `features` names something this version
+  lacks. A newer major version is refused with `format.newer-major`, naming both versions.
+- **One writer**: while a project is open for editing, a sidecar `<file>.lock` holds the process id, the
+  computer and the time. A second opener gets the file read-only and is told who has it. A lock whose
+  process is gone on the same computer and that is older than a day is stale and can be taken over after
+  a confirmation (command line: `--force`).
 
 Every change to the format needs: schema update, round-trip test, migration or feature flag, fixture in
 `samples/`, and an entry in the format changelog section of this document.
 
 ## 8. Fixtures
 
-`samples/` holds, as source trees that a build step packs into `.jourfin` files:
+Fixtures are source trees under `tests/fixtures/<name>/` laid out like the archive (without `mimetype`), so
+they can be reviewed as text; a test helper packs them. Two packed samples are committed in `samples/`
+and checked against their sources by a test (`JOURFIN_UPDATE_SAMPLES=1` rewrites them):
 
-- `minimal/`: one page, one photo, no trip.
+- `minimal`: one page, one small generated photo, no trip.
+- `unknown-extensions`: unknown fields at every level (manifest, entities, nested values such as a frame
+  or a 360° keyframe, list items), vendor extensions, an element type this version does not know, an
+  unknown source kind, a document (`document/acme-notes.yaml`), a trip snapshot and an embedded template.
+  Everything must survive opening and saving, also when its document is rewritten.
+
+Planned (T06 and later):
+
 - `no-trip-photobook/`: a folder-only book with clustering-based chapters.
 - `tokyo/`, `hamburg/`, `new-zealand/`: Jourfold's sample trips with synthetic photos and tracks, including
   a camera clock set to the home zone and a date-line crossing (New Zealand).
-- `unknown-extensions/`: files with vendor extensions and unknown fields that must survive a round trip.
 - `linked-mode/`: a project whose originals are missing, for the re-link flow.
 - `every-template/`: one page per built-in template for render tests.
 
 ## 9. Format changelog
 
-- 1.0 (draft): initial.
+- 1.0 (draft): initial. Fixed in 0.1: fonts in `project.yaml` with bytes in the asset store; `outputs`
+  orders the productions; suggested values as value, `_suggestion` and `_by`; an unknown element type is
+  kept as it is; a file of a newer minor version keeps its version when saved by this one.

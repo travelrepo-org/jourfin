@@ -33,6 +33,9 @@ public sealed record Project : IEntity
     /// <summary>The library: every media item imported into the project, used on pages or not.</summary>
     public ValueList<MediaItem> Library { get; init; } = [];
 
+    /// <summary>Unknown fields of the library document itself (<c>media.yaml</c>), kept for the next save.</summary>
+    public Extensions LibraryExtensions { get; init; } = Extensions.Empty;
+
     /// <summary>GPS tracks.</summary>
     public ValueList<Track> Tracks { get; init; } = [];
 

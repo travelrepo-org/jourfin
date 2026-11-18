@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/travelrepo-org/jourfin/schemas/jourfin/1.0/media.schema.json",
+  "title": "document/media.yaml",
+  "type": "object",
+  "required": ["type", "items"],
+  "properties": {
+    "type": { "const": "library" },
+    "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "required": ["id", "type", "kind", "hash", "name", "media_type", "source"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "type": { "const": "media" },
+        "kind": { "enum": ["photo", "video", "audio", "graphic"] },
+        "hash": { "$ref": "common.schema.json#/$defs/hash" },
+        "stored": { "enum": ["original", "proxy", "none"] },
+        "name": { "type": "string" },
+        "media_type": { "type": "string", "pattern": "^[a-z]+/[a-z0-9.+-]+$" },
+        "source": { "$ref": "common.schema.json#/$defs/id" },
+        "source_ref": { "type": "string" },
+        "width": { "type": "integer", "minimum": 0 },
+        "height": { "type": "integer", "minimum": 0 },
+        "duration": { "$ref": "common.schema.json#/$defs/duration" },
+        "frame_rate": { "type": "number", "exclusiveMinimum": 0 },
+        "audio": { "type": "boolean" },
+        "projection": { "enum": ["flat", "equirectangular"] },
+        "projection_suggestion": { "allOf": [{ "$ref": "common.schema.json#/$defs/suggestion" }, { "properties": { "value": { "enum": ["flat", "equirectangular"] } } }] },
+        "projection_by": { "$ref": "common.schema.json#/$defs/by" },
+        "initial_view": { "$ref": "common.schema.json#/$defs/angles" },
+        "motion": {
+          "type": "object", "required": ["hash", "media_type", "duration", "still"],
+          "properties": {
+            "hash": { "$ref": "common.schema.json#/$defs/hash" }, "media_type": { "type": "string" },
+            "duration": { "$ref": "common.schema.json#/$defs/duration" }, "still": { "$ref": "common.schema.json#/$defs/duration" }
+          }
+        },
+        "camera": { "type": "string" },
+        "taken": {
+          "type": "object", "required": ["confidence", "basis"],
+          "properties": {
+            "wall": { "$ref": "common.schema.json#/$defs/local_date_time" }, "clock": { "$ref": "common.schema.json#/$defs/id" },
+            "instant": { "$ref": "common.schema.json#/$defs/instant" },
+            "confidence": { "enum": ["exact", "minute", "hour", "day", "unknown"] },
+            "basis": { "enum": ["utc", "zoned", "local_calibrated", "local_uncalibrated", "day", "unknown"] }
+          }
+        },
+        "position": {
+          "type": "object", "required": ["latitude", "longitude"],
+          "properties": {
+            "latitude": { "type": "number", "minimum": -90, "maximum": 90 }, "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+            "altitude": { "type": "number" }, "provenance": { "enum": ["measured", "interpolated", "inferred", "manual"] },
+            "from": { "$ref": "common.schema.json#/$defs/id" }, "accuracy_m": { "type": "number", "minimum": 0 }
+          }
+        },
+        "rating": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "tags": { "$ref": "common.schema.json#/$defs/texts" },
+        "caption": { "type": "string" },
+        "alt": { "type": "string" },
+        "people": { "$ref": "common.schema.json#/$defs/ids" },
+        "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+      }
+    }
+  }
+}

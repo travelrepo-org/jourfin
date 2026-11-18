@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/travelrepo-org/jourfin/schemas/jourfin/1.0/project.schema.json",
+  "title": "document/project.yaml",
+  "type": "object",
+  "required": ["id", "type", "title"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "type": { "const": "project" },
+    "title": { "type": "string", "minLength": 1 },
+    "language": { "type": "string", "minLength": 2 },
+    "trips": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "path"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" }, "type": { "const": "trip" }, "path": { "type": "string" },
+          "remote": { "type": "string" }, "commit": { "type": "string" }, "variant": { "type": "string" },
+          "imported": { "$ref": "common.schema.json#/$defs/instant" }, "unsaved": { "type": "boolean" },
+          "follow": { "enum": ["versions", "changes", "off"] }, "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "kind"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" }, "type": { "const": "source" }, "kind": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" }, "root": { "type": "string" }, "include": { "$ref": "common.schema.json#/$defs/texts" },
+          "server": { "type": "string" }, "album": { "type": "string" }, "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+        }
+      }
+    },
+    "clocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "camera", "offset", "basis"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" }, "type": { "const": "clock" }, "camera": { "type": "string" },
+          "offset": { "$ref": "common.schema.json#/$defs/duration" }, "zone": { "type": "string" },
+          "basis": { "enum": ["calibrated", "manual", "assumed"] },
+          "anchor": {
+            "type": "object", "required": ["media", "track_point_time"],
+            "properties": { "media": { "$ref": "common.schema.json#/$defs/id" }, "track_point_time": { "$ref": "common.schema.json#/$defs/instant" } }
+          },
+          "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+        }
+      }
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "type", "name"],
+        "properties": { "id": { "$ref": "common.schema.json#/$defs/id" }, "type": { "const": "theme" }, "name": { "type": "string" }, "template": { "type": "string" } }
+      }
+    },
+    "fonts": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "type", "family", "style", "origin", "file"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" }, "type": { "const": "font" }, "family": { "type": "string" }, "style": { "type": "string" },
+          "license": { "type": "string" }, "origin": { "enum": ["user", "template"] }, "file": { "$ref": "common.schema.json#/$defs/hash" }
+        }
+      }
+    },
+    "outputs": { "$ref": "common.schema.json#/$defs/ids" },
+    "privacy": {
+      "type": "object",
+      "properties": { "hide_places": { "$ref": "common.schema.json#/$defs/ids" }, "round_coordinates_to_m": { "type": "integer", "minimum": 0 } }
+    },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  }
+}

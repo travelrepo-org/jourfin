@@ -1,1 +1,16 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><Description>Reads and writes .jourfin project files: ZIP container, YAML documents, schema validation, unknown-field preservation, content-addressed assets, fonts, migrations, atomic save.</Description></PropertyGroup><ItemGroup><ProjectReference Include="../Jourfin.Core/Jourfin.Core.csproj"/><PackageReference Include="YamlDotNet" Version="16.3.0"/></ItemGroup></Project>
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Reads and writes .jourfin project files: ZIP container, YAML documents, schema validation, unknown-field preservation, content-addressed assets, fonts, migrations, atomic save.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591;CS1573;CS1572;CS1574</WarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Jourfin.Core/Jourfin.Core.csproj" />
+    <PackageReference Include="YamlDotNet" Version="16.3.0" />
+    <PackageReference Include="JsonSchema.Net" Version="7.3.4" />
+    <EmbeddedResource Include="../../schemas/jourfin/1.0/*.json" LogicalName="Jourfin.Format.Schemas.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Jourfin.Tests" />
+  </ItemGroup>
+</Project>
