@@ -109,16 +109,24 @@ Projects are split where a boundary is worth enforcing with a reference, not for
 ### Jourfin.Core
 
 Owns:
-- the document model: `Project`, `Production`, `Page`, `Element` (photo, text, map, shape, group),
-  `Theme`, `Chapter`, `Storyboard`;
+- the document model: `Project`, `Production`, `Page`, `Element` (photo, text, map, shape,
+  calendar grid; a closed set until the template language adds kinds), `Theme`, `Chapter`, `Storyboard`,
+  all immutable records that compare by content, each with an `Extensions` bag for unknown fields and
+  extension namespaces;
 - `MediaItem` and `Track` references with provenance;
 - the timeline model (`TimelinePosition`, `Provenance`, `ClockOffset`);
-- commands and queries (`IDocumentCommand`, `CommandResult`, `ValidationIssue`) that every client uses;
+- commands (`IDocumentCommand`, `DocumentCommand`) that every client uses, and the `CommandBus` that
+  validates and applies them, keeps undo and redo, groups steps and raises `DocumentChanged`;
+- suggestions (`Suggested<T>`, `Suggestion<T>`): a derived value with its basis, confidence and reason,
+  overridable, with the override kept through every later suggestion;
+- library queries (`UsedIn`, reference counts) and the JSON form of commands and the model
+  (`CoreJson`, System.Text.Json) for the MCP server and the recovery journal;
 - `IOutputFormat`, `IMediaSource`, `ITemplateCatalog`, `IMapStyle`, `ITripSource`, `IPeopleProvider`
   (people on photos from a source or a future recogniser; v1 ships no implementation beyond tags),
   `IGazetteer` (offline place names) abstractions;
 - typed IDs (UUID v7), units (mm, px, seconds), geometry primitives (`Rect`, `Transform3`);
-- typed errors.
+- diagnostics (`Diagnostic`: stable code, severity, subject, message key and arguments) instead of
+  exception messages; the strings live in `Jourfin.UI`.
 
 Must not depend on: Avalonia, SkiaSharp, YAML, ZIP, SQLite, HTTP, ffmpeg, TravelRepo. Core is pure model
 and rules. TravelRepo types enter through `Jourfin.Trip`, which maps them to Core concepts.
@@ -203,7 +211,7 @@ A first-class client: `jourfin new`, `import`, `timeline`, `build` (storyboard),
 ### Jourfin.Application
 
 Owns: workspace (open project, dirty state, autosave of recovery data), recent projects, import jobs and
-progress, storyboard generation ("Build a first draft"), undo/redo over Core commands, selection model,
+progress, storyboard generation ("Build a first draft"), hosting Core's command bus per open project, selection model,
 warnings, the assistant bridge (IPC endpoint, command execution, change notifications), export jobs.
 No Avalonia, no platform APIs.
 
@@ -238,7 +246,7 @@ Project
 ├── productions[]    Production: kind (photobook, slideshow, video, calendar), preset, theme, pages[]
 │                    Any number per project; each references library media by id.
 │   └── pages[]      Page: size, duration?, template ref, elements[]
-│       └── elements[]  Photo | Text | Map | Shape | Group, with geometry, transform, style, bindings
+│       └── elements[]  Photo | Text | Map | Shape | CalendarGrid, with geometry, transform, style, bindings
 ├── themes[]         colors, fonts, spacing (a theme is a template of kind theme)
 ├── fonts[]          bundled font files with license notes
 └── extensions       namespaced unknown data, preserved
@@ -267,12 +275,19 @@ Rules:
 ```text
 UI gesture / MCP tool / CLI
 -> IDocumentCommand (validated, serializable)
--> Jourfin.Application.CommandBus
-   -> validation against the document and the template catalogue
-   -> apply to the in-memory Project, record inverse for undo
-   -> publish DocumentChanged(change set)
+-> Jourfin.Core.Commands.CommandBus (hosted by the Jourfin.Application workspace)
+   -> Validate(document): diagnostics; an error refuses the command and changes nothing
+   -> Apply(document): the new immutable Project, the inverse command, the ids touched
+   -> undo stack (one step per command, or per group: BeginGroup ... Dispose)
+   -> publish DocumentChanged(document, command, do/undo/redo, ids touched)
 -> view models, MCP change notifications, autosave recovery journal
 ```
+
+Commands address everything by id: a position is "before this entity" or "at the end", never an index.
+Undo applies the recorded inverse; redo applies the inverse of the inverse. Removals that would leave a
+dangling reference are refused with a diagnostic that says where the entity is used (a photo on pages, a
+chapter with pages, a trip with chapters). A rebuild proposes through `ApplySuggestions` and cannot
+override; validation templates are checked once the template catalogue exists (0.3).
 
 Every mutation goes through this path. Direct mutation of the model from views, view models or the MCP
 server is a bug. Commands carry an origin (user, assistant, template rebuild) that shows in history.

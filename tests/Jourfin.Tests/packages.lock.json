@@ -12,6 +12,12 @@
           "xunit.v3.extensibility.core": "3.2.2"
         }
       },
+      "CsCheck": {
+        "type": "Direct",
+        "requested": "[5.0.1, )",
+        "resolved": "5.0.1",
+        "contentHash": "dsWFbaTkF7SdDlKTbnZWeQbNRLVKubJmIRJ/xDPR/ydMTLL1iSHMna9JfJqyC22siT7Tq9tKiQZyfxUOl9RRzA=="
+      },
       "Microsoft.NET.Test.Sdk": {
         "type": "Direct",
         "requested": "[17.14.1, )",
@@ -673,8 +679,8 @@
         "type": "Project",
         "dependencies": {
           "Jourfin.Core": "[0.1.0, )",
-          "TravelRepo.Documents": "[0.12.0, )",
-          "TravelRepo.Git": "[0.12.0, )"
+          "TravelRepo.Documents": "[0.13.1, )",
+          "TravelRepo.Git": "[0.13.1, )"
         }
       },
       "jourfin.ui": {
@@ -697,27 +703,27 @@
           "MimeKit": "[4.18.1, )",
           "PdfPig": "[0.1.16, )",
           "System.Security.Cryptography.Pkcs": "[10.0.13, )",
-          "TravelRepo.Core": "[0.12.0, )"
+          "TravelRepo.Core": "[0.13.1, )"
         }
       },
       "travelrepo.git": {
         "type": "Project",
         "dependencies": {
-          "TravelRepo.Repository": "[0.12.0, )"
+          "TravelRepo.Repository": "[0.13.1, )"
         }
       },
       "travelrepo.repository": {
         "type": "Project",
         "dependencies": {
-          "TravelRepo.Core": "[0.12.0, )",
-          "TravelRepo.Serialization": "[0.12.0, )"
+          "TravelRepo.Core": "[0.13.1, )",
+          "TravelRepo.Serialization": "[0.13.1, )"
         }
       },
       "travelrepo.serialization": {
         "type": "Project",
         "dependencies": {
           "JsonSchema.Net": "[7.3.4, )",
-          "TravelRepo.Core": "[0.12.0, )",
+          "TravelRepo.Core": "[0.13.1, )",
           "YamlDotNet": "[16.3.0, )"
         }
       }

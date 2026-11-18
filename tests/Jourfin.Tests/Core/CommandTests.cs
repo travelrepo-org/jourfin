@@ -1,0 +1,152 @@
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Jourfin.Core;
+using Jourfin.Core.Commands;
+using Jourfin.Core.Model;
+using Jourfin.Core.Serialization;
+using Jourfin.Tests.Generators;
+using NodaTime;
+using static Jourfin.Tests.Generators.SampleProjects;
+
+namespace Jourfin.Tests.Core;
+
+public sealed class CommandTests
+{
+    private static readonly Project Start = Japan();
+
+    /// <summary>One valid example of every command type, applied to <see cref="Start"/> (or the blank document).</summary>
+    public static TheoryData<string> Examples => [.. ExampleCommands().Keys];
+
+    private static Dictionary<string, (Project Before, DocumentCommand Command)> ExampleCommands()
+    {
+        var kyoto = IdOf<Chapter>(20);
+        var nara = IdOf<Chapter>(21);
+        var book = IdOf<Production>(30);
+        var calendar = new Production
+        {
+            Id = IdOf<Production>(31),
+            Kind = ProductionKind.Calendar,
+            Title = "Japan 2028",
+            Unit = PageUnit.Millimetres,
+            PageSize = new Size(297, 420),
+            Calendar = new CalendarSettings(new YearMonth(2028, 1), 12, CalendarLayout.Month, IsoDayOfWeek.Monday, "de"),
+        };
+        var osaka = new Chapter { Id = IdOf<Chapter>(22), Title = Suggested<string>.Manual("Osaka") };
+        var withCalendar = new AddProduction(calendar).Apply(Start).Document;
+        var withOsaka = new AddChapter(osaka).Apply(Start).Document;
+        var all = new (Project, DocumentCommand)[]
+        {
+            (CreateProject.Blank, new CreateProject(IdOf<Project>(1), "Spring in Japan", StorageMode.Linked, Created, "Jourfin 0.1.0", IdOf<MediaSource>(2))),
+            (new CreateProject(IdOf<Project>(1), "Spring in Japan", StorageMode.Linked, Created, "Jourfin 0.1.0", IdOf<MediaSource>(2)).Apply(CreateProject.Blank).Document, new DiscardProject(IdOf<Project>(1))),
+            (Start, new SetProjectTitle("Kyoto and Nara")),
+            (Start, new SetStorageMode(StorageMode.Linked)),
+            (Start, new AddTripLink(new TripLink { Id = IdOf<TripLink>(5), Path = "/trips/Autumn in Hamburg", Follow = TripFollow.Off }, IdOf<TripLink>(4))),
+            (new AddTripLink(new TripLink { Id = IdOf<TripLink>(5), Path = "/trips/Autumn in Hamburg" }).Apply(Start).Document, new RemoveTripLink(IdOf<TripLink>(5))),
+            (Start, new AddMedia(Photo(14, IdOf<MediaSource>(3), "DSC01005.JPG", "Dotonbori at night"), IdOf<MediaItem>(10))),
+            (Start, new RemoveMedia(IdOf<MediaItem>(13))),
+            (Start, new AddProduction(calendar, book)),
+            (withCalendar, new RemoveProduction(calendar.Id)),
+            (Start, new RenameProduction(book, "Kyoto and Nara")),
+            (withCalendar, new MoveProduction(calendar.Id, book)),
+            (Start, new AddChapter(osaka, nara)),
+            (withOsaka, new RemoveChapter(osaka.Id)),
+            (Start, new RenameChapter(kyoto, "Temples of Kyoto")),
+            (Start, new SetChapterTitle(kyoto, Suggested<string>.Manual("Kyoto", CommandOrigin.Assistant))),
+            (Start, new SetChapterCandidates(nara, [IdOf<MediaItem>(13), IdOf<MediaItem>(10)])),
+            (Start, new MoveChapter(nara, kyoto)),
+            (Start, new ApplySuggestions([new ChapterProposal(kyoto, Title: new("Kyoto, Day 3 and 4", SuggestionBasis.Trip, 0.7, "Suggestion.ChapterFromTripDays"), Region: new(MapRegion.Fit with { Padding = 0.2 }, SuggestionBasis.Content, 1, "Suggestion.RegionFitted"), Candidates: [])])),
+            (Start, new RestoreChapters([Start.Storyboard.Chapters[1] with { Notes = "Deer everywhere" }])),
+            (Start, new AddPage(book, new Page { Id = IdOf<Page>(42), Chapter = nara, Template = "jourfin.pages.text" }, IdOf<Page>(41))),
+            (Start, new RemovePage(IdOf<Page>(40))),
+            (Start, new MovePage(IdOf<Page>(41), IdOf<Page>(40))),
+            (Start, new AddElement(IdOf<Page>(41), new ShapeElement { Id = IdOf<Element>(55), Frame = new Rect(0, 170, 297, 40), Shape = "rect", Fill = "@accent-soft" }, IdOf<Element>(54))),
+            (Start, new RemoveElement(IdOf<Element>(50))),
+            (Start, new CommandGroup("Command.Rebuild", [new SetProjectTitle("Japan"), new RenameChapter(nara, "Deer of Nara")])),
+        };
+        return all.ToDictionary(e => e.Item2.GetType().Name, e => e);
+    }
+
+    [Fact]
+    public void EveryCommandTypeHasAnExample()
+    {
+        var registered = typeof(DocumentCommand).GetCustomAttributes<JsonDerivedTypeAttribute>().Select(a => a.DerivedType.Name).Order();
+        Assert.Equal(registered, ExampleCommands().Keys.Order());
+        var declared = typeof(DocumentCommand).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(DocumentCommand)) && !t.IsAbstract).Select(t => t.Name).Order();
+        Assert.Equal(declared, registered);
+    }
+
+    [Theory]
+    [MemberData(nameof(Examples))]
+    public void ApplyingTheInverseRestoresTheDocument(string name)
+    {
+        var (before, command) = ExampleCommands()[name];
+        Assert.Empty(command.Validate(before));
+        var applied = command.Apply(before);
+        Assert.NotEqual(before, applied.Document);
+        Assert.NotEmpty(applied.Touched);
+        Assert.Equal(command.Origin, applied.Inverse.Origin);
+        Assert.Empty(applied.Inverse.Validate(applied.Document));
+        var reverted = applied.Inverse.Apply(applied.Document);
+        Assert.Equal(before, reverted.Document);
+        // The inverse of the inverse does what the command did.
+        Assert.Equal(applied.Document, reverted.Inverse.Apply(before).Document);
+    }
+
+    [Theory]
+    [MemberData(nameof(Examples))]
+    public void CommandsSurviveJson(string name)
+    {
+        var (before, command) = ExampleCommands()[name];
+        var assistant = command with { Origin = CommandOrigin.Assistant };
+        var json = JsonSerializer.Serialize<DocumentCommand>(assistant, CoreJson.Options);
+        var back = JsonSerializer.Deserialize<DocumentCommand>(json, CoreJson.Options)!;
+        Assert.Equal(assistant, back);
+        Assert.Equal(assistant.Apply(before).Document, back.Apply(before).Document);
+        Assert.DoesNotContain("\"index\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void TheJsonFormNamesTheCommandAndUsesIds()
+    {
+        var json = JsonSerializer.Serialize<DocumentCommand>(new MovePage(IdOf<Page>(41), IdOf<Page>(40)), CoreJson.Options);
+        Assert.Equal("""{"command":"move_page","id":"0195f36c-4d2c-7000-8000-000000000029","before":"0195f36c-4d2c-7000-8000-000000000028","origin":"user"}""", json);
+    }
+
+    [Fact]
+    public void TheWholeProjectSurvivesJson()
+    {
+        var json = JsonSerializer.Serialize(Start, CoreJson.Options);
+        Assert.Equal(Start, JsonSerializer.Deserialize<Project>(json, CoreJson.Options));
+    }
+
+    [Fact]
+    public void AnythingUnknownSurvivesJson()
+    {
+        var extensions = new Extensions(
+            [new UnknownField("acme", new UnknownMapping([new UnknownField("stars", new UnknownScalar("5"))]))],
+            [new UnknownField("mood", new UnknownSequence([new UnknownScalar("calm", ScalarStyle.DoubleQuoted), new UnknownScalar(null)], Flow: true))]);
+        var project = Start with { Extensions = extensions, Library = Start.Library.SetItem(0, Start.Library[0] with { Extensions = extensions }) };
+        Assert.Equal(project, JsonSerializer.Deserialize<Project>(JsonSerializer.Serialize(project, CoreJson.Options), CoreJson.Options));
+    }
+
+    [Fact]
+    public void AnInvalidCommandIsRefusedWithADiagnostic()
+    {
+        Assert.Equal(DiagnosticCodes.NotFound, Assert.Single(new RemovePage(IdOf<Page>(99)).Validate(Start)).Code);
+        Assert.Equal(DiagnosticCodes.DuplicateId, Assert.Single(new AddChapter(new Chapter { Id = IdOf<Chapter>(40), Title = Suggested<string>.Manual("Osaka") }).Validate(Start)).Code);
+        Assert.Equal(DiagnosticCodes.EmptyName, Assert.Single(new SetProjectTitle("  ").Validate(Start)).Code);
+        Assert.Equal(DiagnosticCodes.ProjectExists, Assert.Single(new CreateProject(IdOf<Project>(9), "Osaka", StorageMode.Portable, Created, "Jourfin 0.1.0", IdOf<MediaSource>(8)).Validate(Start)).Code);
+        Assert.Equal(DiagnosticCodes.PositionNotFound, Assert.Single(new MoveChapter(IdOf<Chapter>(20), IdOf<Chapter>(99)).Validate(Start)).Code);
+        Assert.Equal(DiagnosticCodes.TripInUse, Assert.Single(new RemoveTripLink(IdOf<TripLink>(4)).Validate(Start)).Code);
+        Assert.Equal(DiagnosticCodes.ChapterInUse, Assert.Single(new RemoveChapter(IdOf<Chapter>(20)).Validate(Start)).Code);
+        Assert.Equal(DiagnosticCodes.RebuildCannotOverride, Assert.Single((new RenameChapter(IdOf<Chapter>(20), "Kyoto") with { Origin = CommandOrigin.Rebuild }).Validate(Start)).Code);
+    }
+
+    [Fact]
+    public void EveryDiagnosticCodeHasAMessageKey()
+    {
+        var codes = typeof(DiagnosticCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral).Select(f => (string)f.GetRawConstantValue()!);
+        Assert.All(codes, code => Assert.True(DiagnosticCodes.MessageKeys.ContainsKey(code), code));
+    }
+}

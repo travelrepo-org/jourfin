@@ -1,0 +1,133 @@
+using System.Text.Json.Serialization;
+using Jourfin.Core.Model;
+
+namespace Jourfin.Core.Commands;
+
+/// <summary>
+/// A change to a project. Every mutation, from the window, the command line or an assistant, is one of
+/// these: validated against the document, applied to produce a new document and the inverse command, and
+/// serializable with entity ids only, never indexes or file names.
+/// </summary>
+public interface IDocumentCommand
+{
+    /// <summary>The string key of the label shown for undo and redo and in the history.</summary>
+    string LabelKey { get; }
+
+    /// <summary>Who caused it.</summary>
+    CommandOrigin Origin { get; }
+
+    /// <summary>What stops the command on this document; empty when it can be applied.</summary>
+    /// <param name="document">The current document.</param>
+    ValueList<Diagnostic> Validate(Project document);
+
+    /// <summary>Applies the command to a document it validated against.</summary>
+    /// <param name="document">The current document.</param>
+    /// <returns>The new document, the command that restores the current one, and the ids it touched.</returns>
+    Applied Apply(Project document);
+}
+
+/// <summary>The result of applying a command.</summary>
+/// <param name="Document">The new document.</param>
+/// <param name="Inverse">The command that turns the new document back into the old one.</param>
+/// <param name="Touched">The ids of the entities that changed, were added or were removed.</param>
+public sealed record Applied(Project Document, DocumentCommand Inverse, ValueList<Guid> Touched);
+
+/// <summary>The base of every command. Its JSON form names the command in <c>command</c>.</summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "command")]
+[JsonDerivedType(typeof(CreateProject), "create_project")]
+[JsonDerivedType(typeof(DiscardProject), "discard_project")]
+[JsonDerivedType(typeof(SetProjectTitle), "set_project_title")]
+[JsonDerivedType(typeof(SetStorageMode), "set_storage_mode")]
+[JsonDerivedType(typeof(AddTripLink), "add_trip_link")]
+[JsonDerivedType(typeof(RemoveTripLink), "remove_trip_link")]
+[JsonDerivedType(typeof(AddMedia), "add_media")]
+[JsonDerivedType(typeof(RemoveMedia), "remove_media")]
+[JsonDerivedType(typeof(AddProduction), "add_production")]
+[JsonDerivedType(typeof(RemoveProduction), "remove_production")]
+[JsonDerivedType(typeof(RenameProduction), "rename_production")]
+[JsonDerivedType(typeof(MoveProduction), "move_production")]
+[JsonDerivedType(typeof(AddChapter), "add_chapter")]
+[JsonDerivedType(typeof(RemoveChapter), "remove_chapter")]
+[JsonDerivedType(typeof(RenameChapter), "rename_chapter")]
+[JsonDerivedType(typeof(SetChapterTitle), "set_chapter_title")]
+[JsonDerivedType(typeof(SetChapterCandidates), "set_chapter_candidates")]
+[JsonDerivedType(typeof(MoveChapter), "move_chapter")]
+[JsonDerivedType(typeof(ApplySuggestions), "apply_suggestions")]
+[JsonDerivedType(typeof(RestoreChapters), "restore_chapters")]
+[JsonDerivedType(typeof(AddPage), "add_page")]
+[JsonDerivedType(typeof(RemovePage), "remove_page")]
+[JsonDerivedType(typeof(MovePage), "move_page")]
+[JsonDerivedType(typeof(AddElement), "add_element")]
+[JsonDerivedType(typeof(RemoveElement), "remove_element")]
+[JsonDerivedType(typeof(CommandGroup), "group")]
+public abstract record DocumentCommand : IDocumentCommand
+{
+    /// <inheritdoc />
+    public CommandOrigin Origin { get; init; } = CommandOrigin.User;
+
+    /// <inheritdoc />
+    [JsonIgnore]
+    public abstract string LabelKey { get; }
+
+    /// <inheritdoc />
+    public abstract ValueList<Diagnostic> Validate(Project document);
+
+    /// <inheritdoc />
+    public abstract Applied Apply(Project document);
+
+    /// <summary>The result of an apply, with the inverse carrying this command's origin.</summary>
+    /// <param name="document">The new document.</param>
+    /// <param name="inverse">The inverse command.</param>
+    /// <param name="touched">The ids touched.</param>
+    protected Applied Done(Project document, DocumentCommand inverse, params Guid[] touched) =>
+        new(document, inverse with { Origin = Origin }, touched.ToValueList());
+
+    /// <summary>No problems.</summary>
+    protected static ValueList<Diagnostic> Valid => [];
+
+    /// <summary>One problem.</summary>
+    /// <param name="code">The diagnostic code.</param>
+    /// <param name="subject">What it is about.</param>
+    /// <param name="arguments">The message's arguments.</param>
+    protected static ValueList<Diagnostic> Invalid(string code, Guid? subject, params string[] arguments) =>
+        [DiagnosticCodes.Error(code, subject, arguments)];
+}
+
+/// <summary>
+/// Several commands as one undo step, such as everything a template rebuild changes. Each command validates
+/// against the document the previous ones produced.
+/// </summary>
+/// <param name="Label">The string key of the group's label.</param>
+/// <param name="Commands">The commands, in order.</param>
+public sealed record CommandGroup(string Label, ValueList<DocumentCommand> Commands) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => Label;
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document)
+    {
+        foreach (var command in Commands)
+        {
+            var problems = command.Validate(document);
+            if (problems.Any(p => p.Severity == Severity.Error)) return problems;
+            document = command.Apply(document).Document;
+        }
+        return Valid;
+    }
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var inverses = new List<DocumentCommand>();
+        var touched = new List<Guid>();
+        foreach (var command in Commands)
+        {
+            var applied = command.Apply(document);
+            document = applied.Document;
+            inverses.Insert(0, applied.Inverse);
+            touched.AddRange(applied.Touched);
+        }
+        return new Applied(document, new CommandGroup(Label, inverses.ToValueList()) { Origin = Origin }, touched.Distinct().ToValueList());
+    }
+}

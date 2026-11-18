@@ -1,0 +1,267 @@
+using Jourfin.Core.Model;
+using NodaTime;
+
+namespace Jourfin.Core.Abstractions;
+
+/// <summary>What an output format can carry.</summary>
+[Flags]
+public enum OutputCapabilities
+{
+    /// <summary>Nothing beyond pages.</summary>
+    None = 0,
+
+    /// <summary>Still pages, such as a PDF.</summary>
+    StaticPages = 1,
+
+    /// <summary>Durations and transitions.</summary>
+    Time = 2,
+
+    /// <summary>Sound.</summary>
+    Audio = 4,
+
+    /// <summary>Print features: bleed, crop marks, physical sizes.</summary>
+    Print = 8,
+
+    /// <summary>Interaction, such as clicking through a slideshow.</summary>
+    Interactivity = 16,
+}
+
+/// <summary>Where an export goes.</summary>
+/// <param name="Path">The file or folder to write.</param>
+public sealed record OutputTarget(string Path);
+
+/// <summary>
+/// A file format a production can be exported to, such as the PDF of a photo book or the MP4 of a video.
+/// Each format is its own project registered at the composition root; adding one changes nothing in Core.
+/// </summary>
+public interface IOutputFormat
+{
+    /// <summary>The format's stable id, such as <c>pdf</c> or <c>mp4</c>.</summary>
+    string Id { get; }
+
+    /// <summary>The production kinds it renders.</summary>
+    ValueList<ProductionKind> Kinds { get; }
+
+    /// <summary>The key of its icon, shown where the format is named.</summary>
+    string IconKey { get; }
+
+    /// <summary>What it can carry.</summary>
+    OutputCapabilities Capabilities { get; }
+
+    /// <summary>What would go wrong or look worse in an export, such as missing fonts or small photos.</summary>
+    /// <param name="project">The project.</param>
+    /// <param name="production">The production to export.</param>
+    ValueList<Diagnostic> Prepare(Project project, Id<Production> production);
+
+    /// <summary>Writes the export.</summary>
+    /// <param name="project">The project.</param>
+    /// <param name="production">The production to export.</param>
+    /// <param name="target">Where to write.</param>
+    /// <param name="progress">Progress from 0 to 1.</param>
+    /// <param name="cancellation">Stops the export; a partial file is removed.</param>
+    Task RenderAsync(Project project, Id<Production> production, OutputTarget target, IProgress<double>? progress, CancellationToken cancellation);
+}
+
+/// <summary>What a media source can do beyond listing files.</summary>
+[Flags]
+public enum SourceCapabilities
+{
+    /// <summary>Listing and reading only.</summary>
+    None = 0,
+
+    /// <summary>It has albums.</summary>
+    Albums = 1,
+
+    /// <summary>It can search by time range.</summary>
+    TimeSearch = 2,
+
+    /// <summary>It provides thumbnails itself.</summary>
+    Thumbnails = 4,
+
+    /// <summary>It reports what changed since the last listing.</summary>
+    ChangeDetection = 8,
+}
+
+/// <summary>One item a source lists, with the metadata it knows without opening the file.</summary>
+/// <param name="SourceRef">Where the source keeps it: a relative path or an asset id.</param>
+/// <param name="Name">The file name.</param>
+/// <param name="MediaType">The media type, such as <c>image/jpeg</c>.</param>
+/// <param name="Length">Size in bytes.</param>
+/// <param name="Modified">When the file last changed, when known.</param>
+public sealed record SourceEntry(string SourceRef, string Name, string MediaType, long Length, Instant? Modified);
+
+/// <summary>
+/// A place photos and videos come from, such as a folder or an Immich server. Browsing a source never adds
+/// anything to the project; importing does.
+/// </summary>
+public interface IMediaSource
+{
+    /// <summary>The kind it implements.</summary>
+    SourceKind Kind { get; }
+
+    /// <summary>What it can do.</summary>
+    SourceCapabilities Capabilities { get; }
+
+    /// <summary>Lists what the source has.</summary>
+    /// <param name="source">The source's settings in the project.</param>
+    /// <param name="cancellation">Stops the listing.</param>
+    IAsyncEnumerable<SourceEntry> ListAsync(MediaSource source, CancellationToken cancellation);
+
+    /// <summary>Opens an item's original bytes.</summary>
+    /// <param name="source">The source's settings in the project.</param>
+    /// <param name="sourceRef">The item, as listed.</param>
+    /// <param name="cancellation">Stops the read.</param>
+    Task<Stream> OpenAsync(MediaSource source, string sourceRef, CancellationToken cancellation);
+}
+
+/// <summary>What a template is for.</summary>
+public enum TemplateKind
+{
+    /// <summary>A page of a book or calendar.</summary>
+    Page,
+
+    /// <summary>A slide.</summary>
+    Slide,
+
+    /// <summary>A video scene.</summary>
+    Scene,
+
+    /// <summary>A reusable element, such as a captioned photo.</summary>
+    Element,
+
+    /// <summary>Colours, fonts and spacing.</summary>
+    Theme,
+
+    /// <summary>Page sizes and durations for a kind of production.</summary>
+    Preset,
+}
+
+/// <summary>A template's identity and purpose.</summary>
+/// <param name="Id">The id, such as <c>jourfin.pages.two-photos-map</c>.</param>
+/// <param name="Version">Its version; a project pins the one it embeds.</param>
+/// <param name="Kind">What it is for.</param>
+/// <param name="Kinds">The production kinds it serves.</param>
+public sealed record TemplateInfo(string Id, string Version, TemplateKind Kind, ValueList<ProductionKind> Kinds);
+
+/// <summary>Where templates are found: built in, in the user's folder, or embedded in the project.</summary>
+public interface ITemplateCatalog
+{
+    /// <summary>Every template the catalogue knows.</summary>
+    IReadOnlyList<TemplateInfo> Templates { get; }
+
+    /// <summary>A template by id, or null.</summary>
+    /// <param name="id">The template's id.</param>
+    TemplateInfo? Find(string id);
+}
+
+/// <summary>A map style, such as an offline outline map or an online street map the user allowed.</summary>
+public interface IMapStyle
+{
+    /// <summary>The style's id, such as <c>jourfin.maps.outline</c>.</summary>
+    string Id { get; }
+
+    /// <summary>The string key of its name.</summary>
+    string NameKey { get; }
+
+    /// <summary>Whether it draws from bundled data only. Online styles are opt-in and say what they send.</summary>
+    bool Offline { get; }
+
+    /// <summary>The attribution baked into every map drawn with it, or null when none is needed.</summary>
+    string? Attribution { get; }
+}
+
+/// <summary>What a trip folder holds, enough to list it before linking.</summary>
+/// <param name="Path">The trip folder.</param>
+/// <param name="Title">The trip's title.</param>
+/// <param name="Start">The first day, when planned.</param>
+/// <param name="End">The last day, when planned.</param>
+/// <param name="Commit">The latest version.</param>
+public sealed record TripSummary(string Path, string Title, LocalDate? Start, LocalDate? End, string? Commit);
+
+/// <summary>Reads trips. <c>Jourfin.Trip</c> implements it over TravelRepo; Core never sees TravelRepo types.</summary>
+public interface ITripSource
+{
+    /// <summary>Describes the trip in a folder, or null when the folder holds none.</summary>
+    /// <param name="path">The folder.</param>
+    /// <param name="cancellation">Stops the read.</param>
+    Task<TripSummary?> DescribeAsync(string path, CancellationToken cancellation);
+}
+
+/// <summary>A person on a photo, as a source or a recogniser reports them.</summary>
+/// <param name="Name">The name the provider has.</param>
+/// <param name="TripPerson">The matching trip person, when known.</param>
+/// <param name="Face">Where the face is, as fractions of the picture, when known.</param>
+public sealed record PersonOnMedia(string Name, Guid? TripPerson, Rect? Face);
+
+/// <summary>
+/// People on photos from a source (Immich, Apple Photos) or a future local recogniser. v1 ships no
+/// implementation; tags are all it has. Nothing else may assume there is none.
+/// </summary>
+public interface IPeopleProvider
+{
+    /// <summary>The people on an item.</summary>
+    /// <param name="item">The library item.</param>
+    /// <param name="cancellation">Stops the lookup.</param>
+    Task<ValueList<PersonOnMedia>> PeopleAsync(MediaItem item, CancellationToken cancellation);
+}
+
+/// <summary>A named place near a position.</summary>
+/// <param name="Name">The place's name.</param>
+/// <param name="Country">The country's ISO 3166-1 alpha-2 code.</param>
+/// <param name="DistanceMetres">How far the position is from it.</param>
+public sealed record PlaceName(string Name, string Country, double DistanceMetres);
+
+/// <summary>Place names for chapter titles without a trip, from bundled offline data.</summary>
+public interface IGazetteer
+{
+    /// <summary>The nearest named place, or null when none is near enough.</summary>
+    /// <param name="latitude">Degrees north.</param>
+    /// <param name="longitude">Degrees east.</param>
+    PlaceName? Nearest(double latitude, double longitude);
+}
+
+/// <summary>A video codec.</summary>
+public enum VideoCodec
+{
+    /// <summary>H.264 in MP4, the default.</summary>
+    H264,
+
+    /// <summary>H.265 in MP4.</summary>
+    H265,
+
+    /// <summary>VP9 in WebM.</summary>
+    Vp9,
+}
+
+/// <summary>How a video is encoded.</summary>
+/// <param name="Width">Width in pixels.</param>
+/// <param name="Height">Height in pixels.</param>
+/// <param name="FramesPerSecond">Frame rate.</param>
+/// <param name="Codec">The codec.</param>
+public sealed record VideoSettings(int Width, int Height, double FramesPerSecond, VideoCodec Codec);
+
+/// <summary>One video being written: frames in, a file out.</summary>
+public interface IVideoSession : IAsyncDisposable
+{
+    /// <summary>Adds a frame of RGBA pixels, row by row.</summary>
+    /// <param name="rgba">The pixels.</param>
+    /// <param name="cancellation">Stops the encoding.</param>
+    ValueTask WriteFrameAsync(ReadOnlyMemory<byte> rgba, CancellationToken cancellation);
+
+    /// <summary>Finishes the file.</summary>
+    /// <param name="cancellation">Stops the encoding.</param>
+    Task CompleteAsync(CancellationToken cancellation);
+}
+
+/// <summary>Encodes videos. The implementation runs ffmpeg; Core only knows this contract.</summary>
+public interface IVideoEncoder
+{
+    /// <summary>Whether an encoder is available, and which.</summary>
+    string? Describe();
+
+    /// <summary>Starts a video.</summary>
+    /// <param name="settings">How to encode.</param>
+    /// <param name="path">The file to write.</param>
+    /// <param name="cancellation">Stops the start.</param>
+    Task<IVideoSession> StartAsync(VideoSettings settings, string path, CancellationToken cancellation);
+}
