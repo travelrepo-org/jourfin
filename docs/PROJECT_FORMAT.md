@@ -144,6 +144,8 @@ items:
     frame_rate: null                # videos: frames per second
     audio: false                    # videos: whether there is sound
     projection: flat                # flat | equirectangular (360°); see VIDEO_AND_360.md
+    projection_basis: metadata      # metadata | aspect (suggested from 2 : 1) | manual (the user's override)
+    projection_suggested: null      # when manual: what detection proposed, kept as history
     initial_view: null              # 360°: {yaw, pitch, roll} from the file's metadata
     motion: null                    # motion photo or Live Photo: the clip that belongs to the photo
     #  {hash: {algorithm: sha256, value: ...}, media_type: video/mp4, duration: PT2.9S, still: PT1.5S}
@@ -169,8 +171,7 @@ items:
 ```
 
 `projection` is derived (from metadata, or suggested from a 2 : 1 aspect ratio) and the user can change
-it; an override is kept in `extensions.jourfin.projection_override` until the format gains provenance
-for it. A motion photo is one item: its clip is a separate asset referenced by `motion.hash`, and `still`
+it; `projection_basis: manual` marks the override, which a re-import keeps. A motion photo is one item: its clip is a separate asset referenced by `motion.hash`, and `still`
 is where in the clip the photo was taken.
 
 `position.provenance` is required whenever `position` is present. A reader that finds a position without
