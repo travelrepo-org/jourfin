@@ -7,6 +7,13 @@
 // jourfin.ico (16, 24, 32, 48, 64, 128 and 256 px, PNG-compressed, the small mark up to 24 px) and jourfin.icns
 // (the mark on a white rounded square with a soft shadow, sized like other macOS icons, as Jourfold's
 // eng/macos-icon.cs draws jourfold.icns). The outputs are checked in; CI runs this and fails on a diff.
+//
+//   dotnet run eng/appicons.cs -- assets/branding --check
+//
+// renders without writing and compares every image (also those inside .ico and .icns) with the checked-in files
+// pixel by pixel. Skia rasterises a few edge pixels differently on each system, so CI compares bytes on Linux,
+// where the files are made, and uses --check on Windows and macOS: at most 1 % of the pixels may differ, by at
+// most 24 per channel.
 // The SVGs must hold only <path> elements without transforms (eng/brand.py has the same rule).
 #:property RestorePackagesWithLockFile=false
 #:property PublishAot=false
@@ -17,13 +24,29 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using SkiaSharp;
 
-var folder = args.Length > 0 ? args[0] : "assets/branding";
+var folder = args.Length > 0 && !args[0].StartsWith("--", StringComparison.Ordinal) ? args[0] : "assets/branding";
+var check = args.Contains("--check");
+var problems = new List<string>();
+void Output(string name, byte[] data, Func<byte[], IEnumerable<byte[]>> images)
+{
+    var file = Path.Combine(folder, name);
+    if (!check)
+    {
+        File.WriteAllBytes(file, data);
+        return;
+    }
+    var expected = images(File.ReadAllBytes(file)).ToList();
+    var actual = images(data).ToList();
+    if (expected.Count != actual.Count) problems.Add($"{name}: {actual.Count} images, {expected.Count} checked in");
+    foreach (var (a, b) in actual.Zip(expected)) if (Differs(a, b) is { } why) problems.Add($"{name}: {why}");
+}
+IEnumerable<byte[]> Single(byte[] png) => [png];
 var mark = Load(Path.Combine(folder, "mark.svg"));
 var small = Load(Path.Combine(folder, "small.svg"));
 
 foreach (var size in new[] { 16, 32, 64, 128, 256, 512 })
 {
-    File.WriteAllBytes(Path.Combine(folder, $"icon-{size}.png"), Png(size, canvas => Draw(canvas, size <= 24 ? small : mark, 0, 0, size)));
+    Output($"icon-{size}.png", Png(size, canvas => Draw(canvas, size <= 24 ? small : mark, 0, 0, size)), Single);
 }
 
 // .ico: a header, one directory entry per size, then the PNG data.
@@ -42,7 +65,7 @@ using (var w = new BinaryWriter(ico))
     }
     foreach (var image in icoImages) w.Write(image);
     w.Flush();
-    File.WriteAllBytes(Path.Combine(folder, "jourfin.ico"), ico.ToArray());
+    Output("jourfin.ico", ico.ToArray(), IcoImages);
 }
 
 // .icns: PNG images at the sizes macOS asks for, the mark on a white rounded body with a shadow (824 px of 1024).
@@ -70,9 +93,50 @@ using (var icns = new MemoryStream())
         Head(type, 8 + data.Length);
         icns.Write(data);
     }
-    File.WriteAllBytes(Path.Combine(folder, "jourfin.icns"), icns.ToArray());
+    Output("jourfin.icns", icns.ToArray(), IcnsImages);
 }
-Console.WriteLine($"{folder}: icon-*.png, jourfin.ico, jourfin.icns");
+if (problems.Count > 0)
+{
+    foreach (var problem in problems) Console.Error.WriteLine(problem);
+    Console.Error.WriteLine("The app icons do not match their sources. Run: dotnet run eng/appicons.cs -- assets/branding");
+    return 1;
+}
+Console.WriteLine(check ? $"{folder}: the app icons match their sources" : $"{folder}: icon-*.png, jourfin.ico, jourfin.icns");
+return 0;
+
+static IEnumerable<byte[]> IcoImages(byte[] ico)
+{
+    var count = BitConverter.ToUInt16(ico, 4);
+    for (var i = 0; i < count; i++)
+    {
+        var size = BitConverter.ToInt32(ico, 6 + 16 * i + 8);
+        var offset = BitConverter.ToInt32(ico, 6 + 16 * i + 12);
+        yield return ico[offset..(offset + size)];
+    }
+}
+
+static IEnumerable<byte[]> IcnsImages(byte[] icns)
+{
+    static int Length(byte[] b, int at) => b[at] << 24 | b[at + 1] << 16 | b[at + 2] << 8 | b[at + 3];
+    for (var at = 8; at < icns.Length; at += Length(icns, at + 4)) yield return icns[(at + 8)..(at + Length(icns, at + 4))];
+}
+
+static string? Differs(byte[] actual, byte[] expected)
+{
+    using var a = SKBitmap.Decode(actual);
+    using var b = SKBitmap.Decode(expected);
+    if (a.Width != b.Width || a.Height != b.Height) return $"{a.Width} px drawn, {b.Width} px checked in";
+    var off = 0;
+    for (var y = 0; y < a.Height; y++)
+    for (var x = 0; x < a.Width; x++)
+    {
+        SKColor p = a.GetPixel(x, y), q = b.GetPixel(x, y);
+        var d = Math.Max(Math.Max(Math.Abs(p.Red - q.Red), Math.Abs(p.Green - q.Green)), Math.Max(Math.Abs(p.Blue - q.Blue), Math.Abs(p.Alpha - q.Alpha)));
+        if (d > 24) return $"{a.Width} px: pixel {x},{y} differs by {d}";
+        if (d > 0) off++;
+    }
+    return off > a.Width * a.Height / 100 ? $"{a.Width} px: {off} pixels differ" : null;
+}
 
 static (float Box, (SKPath Path, SKColor Color)[] Shapes) Load(string file)
 {
