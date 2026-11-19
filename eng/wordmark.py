@@ -44,7 +44,7 @@ def main():
     mark = (BRAND / 'mark.svg').read_text(encoding='utf-8')
     paths = ''.join(re.findall(r'<path[^>]*/>', mark))
     group, width = wordmark_group(NAVY)
-    (BRAND / 'wordmark.svg').write_text(svg(round(width, 1), 105, group), encoding='utf-8')
+    (BRAND / 'wordmark.svg').write_text(svg(round(width, 1), 105, group), encoding='utf-8', newline='\n')
     for name, fill in (('lockup.svg', NAVY), ('lockup-dark.svg', LIGHT)):
         coloured = paths.replace(f'fill="{NAVY}"', f'fill="{fill}"')
         if fill == LIGHT:
@@ -52,9 +52,9 @@ def main():
             coloured = coloured.replace('fill="#fff"', f'fill="{NAVY}"')
         group, width = wordmark_group(fill)
         body = coloured + '<g transform="translate(123 10)">' + group + '</g>'
-        (BRAND / name).write_text(svg(round(123 + width + 2, 1), 115, body), encoding='utf-8')
+        (BRAND / name).write_text(svg(round(123 + width + 2, 1), 115, body), encoding='utf-8', newline='\n')
     mono = re.sub(r'fill="#(?!fff")[0-9a-fA-F]{3,6}"', f'fill="{NAVY}"', paths)
-    (BRAND / 'monochrome.svg').write_text(svg(110, 110, mono), encoding='utf-8')
+    (BRAND / 'monochrome.svg').write_text(svg(110, 110, mono), encoding='utf-8', newline='\n')
     print('wordmark.svg, lockup.svg, lockup-dark.svg, monochrome.svg')
 
 

@@ -65,7 +65,7 @@ library unless noted.
 | `eng/changelog.py` | Writes `CHANGELOG.md` from `docs/releases/*.yaml`; `--check`, `--release-body` (needs PyYAML; used from T07 on) |
 | `eng/brand.py` | `assets/branding/*.svg` → `src/Jourfin.UI/Theme/Brand.axaml` (mark, small mark, lockups, kind marks) |
 | `eng/icons.py` | `assets/icons/lucide/*.svg` (Lucide 1.51.0, as Jourfold) → `src/Jourfin.UI/Theme/Icons.axaml` |
-| `eng/appicons.cs` | `dotnet run eng/appicons.cs -- assets/branding`: the PNG sizes, `jourfin.ico` and `jourfin.icns` from the marks (SkiaSharp); `--check` compares pixels instead of writing (CI on Windows and macOS, where Skia rasterises a few edge pixels differently) |
+| `eng/appicons.cs` | `dotnet run eng/appicons.cs -- assets/branding`: the PNG sizes, `jourfin.ico` and `jourfin.icns` from the marks (SkiaSharp); `--check` compares pixels instead of writing. CI checks the icons on Linux only, where they are made: Skia rasterises edge pixels differently on each system |
 | `eng/wordmark.py` | `uv run --with fonttools python3 eng/wordmark.py`: the wordmark, lockups and monochrome mark from `mark.svg` and Outfit; only when the mark or the name changes |
 | `eng/notices.py` | `licenses/` and `THIRD_PARTY_NOTICES.md` from the lock files and the bundled fonts and icons |
 | `eng/verify.py` | License files, font hashes, release notes (once `docs/releases` exists) and the dependency audit |

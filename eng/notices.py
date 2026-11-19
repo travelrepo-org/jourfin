@@ -20,7 +20,7 @@ for lock in root.rglob('packages.lock.json'):
    for f in directory.iterdir():
     if f.is_file() and ('license' in f.name.lower() or 'notice' in f.name.lower()) and f.suffix.lower() not in ['.nuspec','.nupkg','.sha512']:
      targetdir=root/'licenses'/name.lower();targetdir.mkdir(parents=True,exist_ok=True);shutil.copy2(f,targetdir/f.name)
-(root/'licenses').mkdir(exist_ok=True);(root/'licenses/dependencies.json').write_text(json.dumps(dict(sorted(packages.items())),indent=2)+'\n')
+(root/'licenses').mkdir(exist_ok=True);(root/'licenses/dependencies.json').write_text(json.dumps(dict(sorted(packages.items())),indent=2)+'\n',newline='\n')
 print(str(len(packages))+' dependency notices')
 # Jourfin addition: fonts and icons, which are not NuGet packages, and THIRD_PARTY_NOTICES.md from the same list.
 for source,target in [('assets/fonts/PlusJakartaSans-OFL.txt','fonts/PlusJakartaSans-OFL.txt'),('assets/fonts/Outfit-OFL.txt','fonts/Outfit-OFL.txt'),('assets/icons/lucide/LICENSE','lucide/LICENSE')]:
@@ -38,4 +38,4 @@ lines=['# Third-party notices','',
 for key,meta in sorted(packages.items(),key=lambda kv:kv[0].lower()):
  name,version=key.split('/');lines.append(f"| {name} | {version} | {meta['license'] or ''} | {meta['project'] or ''} |")
 lines+=['','## Planned','','Natural Earth map data (public domain, from 0.2) and a pinned ffmpeg build (LGPL or GPL, run as a separate program, from 0.2) will be listed here when they are bundled.','']
-(root/'THIRD_PARTY_NOTICES.md').write_text('\n'.join(lines))
+(root/'THIRD_PARTY_NOTICES.md').write_text('\n'.join(lines),newline='\n')

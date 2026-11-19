@@ -11,9 +11,9 @@
 //   dotnet run eng/appicons.cs -- assets/branding --check
 //
 // renders without writing and compares every image (also those inside .ico and .icns) with the checked-in files
-// pixel by pixel. Skia rasterises a few edge pixels differently on each system, so CI compares bytes on Linux,
-// where the files are made, and uses --check on Windows and macOS: at most 1 % of the pixels may differ, by at
-// most 24 per channel.
+// pixel by pixel: at most 1 % of the pixels may differ, by at most 24 per channel. Skia rasterises edge pixels
+// differently on each system (on macOS by up to a full step of alpha), so CI regenerates and compares bytes on
+// Linux only, where the files are made; --check is for a quick look on the same system.
 // The SVGs must hold only <path> elements without transforms (eng/brand.py has the same rule).
 #:property RestorePackagesWithLockFile=false
 #:property PublishAot=false

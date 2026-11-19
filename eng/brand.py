@@ -119,7 +119,7 @@ def main(source: str, target: str) -> None:
     for kind in ("photobook", "video", "slideshow", "calendar"):
         lines += drawing_image("Brand.Kind." + kind.capitalize(), src / "kinds" / (kind + ".svg"))
     lines.append("</ResourceDictionary>")
-    Path(target).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    Path(target).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(target)
 
 

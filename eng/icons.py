@@ -125,7 +125,7 @@ def main(source: str, target: str) -> None:
         lines.append(f'  <StreamGeometry x:Key="Icon.{name}">{data}</StreamGeometry>')
     lines.append("</ResourceDictionary>")
     Path(target).parent.mkdir(parents=True, exist_ok=True)
-    Path(target).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    Path(target).write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     print(f"{len(entries)} icons -> {target}")
 
 
