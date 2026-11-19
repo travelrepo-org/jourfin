@@ -16,6 +16,7 @@
     <ProjectReference Include="../Jourfin.Outputs.Video/Jourfin.Outputs.Video.csproj" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
     <!-- The strings live in Jourfin.UI/Strings; the command line reads them from here without Avalonia. -->
+    <EmbeddedResource Include="CodeNames.json" LogicalName="Jourfin.CodeNames" />
     <EmbeddedResource Include="../Jourfin.UI/Strings/*.json" LogicalName="Jourfin.Application.Strings.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

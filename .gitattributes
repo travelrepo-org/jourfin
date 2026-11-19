@@ -11,3 +11,5 @@
 *.zip binary
 *.jourfin binary
 tests/fixtures/**/assets/** binary
+*.icns binary
+*.svg text eol=lf

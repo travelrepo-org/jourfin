@@ -1,0 +1,322 @@
+{
+  "Avalonia.Angle.Windows.Natives/2.1.27548.20260419": {
+    "license": "LICENSE",
+    "project": "https://avaloniaui.net/"
+  },
+  "Avalonia.BuildServices/11.3.2": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/"
+  },
+  "Avalonia.Desktop/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.Fonts.Inter/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.FreeDesktop.AtSpi/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.FreeDesktop/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.HarfBuzz/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.Headless.XUnit/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.Headless/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.Native/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.Remote.Protocol/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.Skia/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.Themes.Fluent/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.Win32/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia.X11/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "Avalonia/12.1.4": {
+    "license": "MIT",
+    "project": "https://avaloniaui.net/?utm_source=nuget&utm_medium=referral&utm_content=project_homepage_link"
+  },
+  "BouncyCastle.Cryptography/2.7.0": {
+    "license": "MIT",
+    "project": "https://www.bouncycastle.org/stable/nuget/csharp/website"
+  },
+  "CommunityToolkit.Mvvm/8.4.0": {
+    "license": "MIT",
+    "project": "https://github.com/CommunityToolkit/dotnet"
+  },
+  "CsCheck/5.0.1": {
+    "license": "Apache-2.0",
+    "project": "https://github.com/AnthonyLloyd/CsCheck"
+  },
+  "HarfBuzzSharp.NativeAssets.Linux/8.3.1.3": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "HarfBuzzSharp.NativeAssets.WebAssembly/8.3.1.3": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "HarfBuzzSharp.NativeAssets.Win32/8.3.1.5": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "HarfBuzzSharp.NativeAssets.macOS/8.3.1.5": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "HarfBuzzSharp/8.3.1.5": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "Humanizer.Core/2.14.1": {
+    "license": "MIT",
+    "project": "https://github.com/Humanizr/Humanizer"
+  },
+  "Json.More.Net/2.1.1": {
+    "license": "MIT",
+    "project": "https://github.com/json-everything/json-everything"
+  },
+  "JsonPointer.Net/5.3.1": {
+    "license": "MIT",
+    "project": "https://github.com/json-everything/json-everything"
+  },
+  "JsonSchema.Net/7.3.4": {
+    "license": "MIT",
+    "project": "https://github.com/json-everything/json-everything"
+  },
+  "MetadataExtractor/2.8.1": {
+    "license": "Apache-2.0",
+    "project": "https://github.com/drewnoakes/metadata-extractor-dotnet"
+  },
+  "MicroCom.Runtime/0.11.6": {
+    "license": "MIT",
+    "project": null
+  },
+  "Microsoft.ApplicationInsights/2.23.0": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?LinkId=392727"
+  },
+  "Microsoft.Bcl.AsyncInterfaces/6.0.0": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Microsoft.CodeCoverage/17.14.1": {
+    "license": "MIT",
+    "project": "https://github.com/microsoft/vstest"
+  },
+  "Microsoft.Data.Sqlite.Core/10.0.9": {
+    "license": "MIT",
+    "project": "https://docs.microsoft.com/dotnet/standard/data/sqlite/"
+  },
+  "Microsoft.Data.Sqlite/10.0.9": {
+    "license": "MIT",
+    "project": "https://docs.microsoft.com/dotnet/standard/data/sqlite/"
+  },
+  "Microsoft.DotNet.ILCompiler/10.0.12": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Microsoft.Extensions.AI.Abstractions/10.8.3": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.0": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Microsoft.Extensions.DependencyInjection.Abstractions/10.0.10": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Microsoft.Extensions.DependencyInjection/10.0.0": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Microsoft.Extensions.Logging.Abstractions/10.0.10": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Microsoft.NET.ILLink.Tasks/10.0.12": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Microsoft.NET.Test.Sdk/17.14.1": {
+    "license": "MIT",
+    "project": "https://github.com/microsoft/vstest"
+  },
+  "Microsoft.TestPlatform.ObjectModel/17.14.1": {
+    "license": "MIT",
+    "project": "https://github.com/microsoft/vstest"
+  },
+  "Microsoft.TestPlatform.TestHost/17.14.1": {
+    "license": "MIT",
+    "project": "https://github.com/microsoft/vstest"
+  },
+  "Microsoft.Testing.Extensions.Telemetry/1.9.1": {
+    "license": "MIT",
+    "project": "https://github.com/microsoft/testfx"
+  },
+  "Microsoft.Testing.Extensions.TrxReport.Abstractions/1.9.1": {
+    "license": "MIT",
+    "project": "https://github.com/microsoft/testfx"
+  },
+  "Microsoft.Testing.Platform.MSBuild/1.9.1": {
+    "license": "MIT",
+    "project": "https://github.com/microsoft/testfx"
+  },
+  "Microsoft.Testing.Platform/1.9.1": {
+    "license": "MIT",
+    "project": "https://github.com/microsoft/testfx"
+  },
+  "Microsoft.Win32.Registry/5.0.0": {
+    "license": "MIT",
+    "project": "https://github.com/dotnet/runtime"
+  },
+  "MimeKit/4.18.1": {
+    "license": "MIT",
+    "project": "https://www.mimekit.net/"
+  },
+  "ModelContextProtocol.Core/2.2.0": {
+    "license": "Apache-2.0",
+    "project": "https://csharp.sdk.modelcontextprotocol.io/"
+  },
+  "Newtonsoft.Json/13.0.3": {
+    "license": "MIT",
+    "project": "https://www.newtonsoft.com/json"
+  },
+  "NodaTime/3.2.2": {
+    "license": "Apache-2.0",
+    "project": "https://nodatime.org/"
+  },
+  "PdfPig/0.1.16": {
+    "license": "Apache-2.0",
+    "project": "https://github.com/UglyToad/PdfPig"
+  },
+  "SQLitePCLRaw.bundle_e_sqlite3/2.1.11": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "SQLitePCLRaw.core/2.1.11": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "SQLitePCLRaw.lib.e_sqlite3/3.53.3": {
+    "license": "LICENSE.txt",
+    "project": "https://sqlite.org/"
+  },
+  "SQLitePCLRaw.provider.e_sqlite3/2.1.11": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "SkiaSharp.HarfBuzz/3.119.4": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "SkiaSharp.NativeAssets.Linux/3.119.4": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "SkiaSharp.NativeAssets.WebAssembly/3.119.4": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "SkiaSharp.NativeAssets.Win32/3.119.4": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "SkiaSharp.NativeAssets.macOS/3.119.4": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "SkiaSharp/3.119.4": {
+    "license": "MIT",
+    "project": "https://go.microsoft.com/fwlink/?linkid=868515"
+  },
+  "System.Security.Cryptography.Pkcs/10.0.13": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "Tmds.DBus.Protocol/0.94.1": {
+    "license": "MIT",
+    "project": null
+  },
+  "XmpCore/6.1.10.1": {
+    "license": "https://www.adobe.com/devnet/xmp/library/eula-xmp-library-java.html",
+    "project": "https://github.com/drewnoakes/xmp-core-dotnet/"
+  },
+  "YamlDotNet/16.3.0": {
+    "license": "MIT",
+    "project": "https://github.com/aaubry/YamlDotNet/wiki"
+  },
+  "runtime.linux-x64.Microsoft.DotNet.ILCompiler/10.0.12": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
+  "xunit.analyzers/1.27.0": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.runner.visualstudio/3.1.5": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.v3.assert/3.2.2": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.v3.common/3.2.2": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.v3.core.mtp-v1/3.2.2": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.v3.extensibility.core/3.2.2": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.v3.mtp-v1/3.2.2": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.v3.runner.common/3.2.2": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.v3.runner.inproc.console/3.2.2": {
+    "license": "Apache-2.0",
+    "project": null
+  },
+  "xunit.v3/3.2.2": {
+    "license": "Apache-2.0",
+    "project": null
+  }
+}

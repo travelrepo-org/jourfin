@@ -19,8 +19,11 @@ bottom left to the pin. Read as a page of a book, a slide or a frame, it says "t
 to Jourfold's J it is unmistakably the sister. `assets/branding/mark.svg` holds it with the route as a
 filled ribbon (converted from the stroke with SkiaSharp's `GetFillPath`), no transforms, arcs only in the
 pin, so `brand.py` can process it as it processes Jourfold's. `small.svg` is a copy until a 16 px pass
-simplifies it. Still to do in 0.1: `monochrome.svg`, `wordmark.svg` (Outfit SemiBold, Jourfold's
-tracking, converted to paths), the two lockups, and a check at 32 px beside the Jourfold mark.
+simplifies it. Done in 0.1 (T01): `small.svg`, the 16 px pass (one hill instead of two, a route 10 units wide
+instead of 6.5, a larger pin), which the 16 and 24 px icons use; `monochrome.svg`; `wordmark.svg` (Outfit
+SemiBold, Jourfold's tracking of −12 units, converted to paths); `lockup.svg` and `lockup-dark.svg` laid out like
+Jourfold's. All four are drawn by `eng/wordmark.py`. In the dark lockup the page turns light, as Jourfold's J
+does, and the route and pin turn navy, because white on the light page would vanish.
 
 The eight candidates considered live in `assets/branding/candidates/` and on the "Logo ideas" board of
 the UI mockups:
@@ -55,8 +58,9 @@ dialog header, the inspector's icon square for an output. The four built-in mark
 | Slideshow | candidate 06, the fanned pages |
 | Calendar | a navy page with a mint header band, two rings, teal day cells and the pin on one day |
 
-They are drawn so they still read at 16 px (the sidebar list uses 20 px, badges 14 px); each gets the
-same filled-ribbon treatment as the app mark before 0.1 ends. `eng/brand.py` turns them into
+They are drawn so they still read at 16 px (the sidebar list uses 20 px, badges 14 px). Like the app mark
+they hold only filled paths: routes as ribbons, rectangles and transforms baked in, so `brand.py` and
+`appicons.cs` read them without an SVG runtime. `eng/brand.py` turns them into
 `DrawingImage`s (`Brand.Kind.Photobook` and so on) next to the app mark. These are the only coloured
 pictograms in the chrome; navigation and actions keep Lucide's monochrome strokes, so colour means "a
 thing you made", as the trip avatar does in Jourfold. An output format added later ships its mark the
@@ -72,8 +76,9 @@ drawings (`Theme/Brand.axaml`), `eng/macos-icon.cs` renders `jourfold.icns` from
 and `eng/android-icons.py` writes the Android drawables. Jourfold's PNG sizes (`icon-32…256.png`),
 `jourfold.ico` and the lockup PNGs are checked in without a generator. (`eng/icons.py` is the Lucide icon
 converter, not an app-icon tool.) Jourfin derives everything from the one master: `eng/brand.py` (copied)
-for the drawings and one script `eng/appicons.cs` (SkiaSharp, like `macos-icon.cs`) that renders the PNG
-sizes, `jourfin.ico` and `jourfin.icns` from `mark.svg`; CI checks that the generated files are current.
+for the drawings and `eng/appicons.cs` (SkiaSharp, like `macos-icon.cs`) for `icon-16…512.png`,
+`jourfin.ico` and `jourfin.icns` (16 and 24 px from `small.svg`); CI checks that the generated files are
+current.
 
 ## Colours
 

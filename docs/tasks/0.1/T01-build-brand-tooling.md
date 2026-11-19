@@ -11,8 +11,8 @@ has to invent tooling. The brand is complete enough for the shell and the instal
 ## Scope
 
 1. **Scripts from Jourfold.** Copy and adapt `eng/version.py`, `eng/changelog.py`, `eng/notices.py`,
-   `eng/verify.py`, `eng/brand.py`, `eng/icons.py`, `eng/package.py`, `eng/windows.iss` and the install
-   scripts. Rename Jourfold to Jourfin, MinGit to the bundled ffmpeg placeholder (the ffmpeg download and
+   `eng/verify.py`, `eng/brand.py`, `eng/icons.py`, `eng/package.py` and `eng/windows.iss` (the install
+   scripts moved to T07, which needs the shell's desktop registration). Rename Jourfold to Jourfin, MinGit to the bundled ffmpeg placeholder (the ffmpeg download and
    pin come in 0.5; leave a clearly named hook, not a stub that pretends). Keep logic identical where it is
    identical and note in each header that it is kept in step with Jourfold's.
 2. **Brand.** From `assets/branding/mark.svg` (the chosen mark): `monochrome.svg`, `wordmark.svg` (Outfit

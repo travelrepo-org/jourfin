@@ -54,16 +54,31 @@ command line needs no Avalonia. `tests/Jourfin.Tests/Cli` runs the built command
   Update references with `dotnet test --filter Category=Render -- --update-refs` only after inspecting the
   diff images the failing run wrote.
 
-## Tooling to adopt from Jourfold
+## Scripts
 
-`eng/version.py`, `eng/changelog.py`, `eng/notices.py`, `eng/package.py`, `eng/brand.py`, `eng/icons.py`,
-`eng/verify.py`, the install scripts and the release workflow are to be copied from Jourfold (T01, T07) and adapted
-(names, bundled ffmpeg instead of MinGit, map data and templates in the package). Keep them in step where
-the logic is the same; do not fork behaviour without a reason.
+Copied from Jourfold where Jourfold has them and kept in step; each header says so. Python 3 with the standard
+library unless noted.
+
+| Script | What it does |
+| --- | --- |
+| `eng/version.py` | Prints the version from `Directory.Build.props`; `--codename [version]` the code name, `--travelrepo`, `--check-tag v1.2.3` for releases |
+| `eng/changelog.py` | Writes `CHANGELOG.md` from `docs/releases/*.yaml`; `--check`, `--release-body` (needs PyYAML; used from T07 on) |
+| `eng/brand.py` | `assets/branding/*.svg` → `src/Jourfin.UI/Theme/Brand.axaml` (mark, small mark, lockups, kind marks) |
+| `eng/icons.py` | `assets/icons/lucide/*.svg` (Lucide 1.51.0, as Jourfold) → `src/Jourfin.UI/Theme/Icons.axaml` |
+| `eng/appicons.cs` | `dotnet run eng/appicons.cs -- assets/branding`: the PNG sizes, `jourfin.ico` and `jourfin.icns` from the marks (SkiaSharp) |
+| `eng/wordmark.py` | `uv run --with fonttools python3 eng/wordmark.py`: the wordmark, lockups and monochrome mark from `mark.svg` and Outfit; only when the mark or the name changes |
+| `eng/notices.py` | `licenses/` and `THIRD_PARTY_NOTICES.md` from the lock files and the bundled fonts and icons |
+| `eng/verify.py` | License files, font hashes, release notes (once `docs/releases` exists) and the dependency audit |
+| `eng/package.py` | `--rid <rid>`: the self-contained window and command line in one folder, as `.tar.gz` (Linux, macOS `Jourfin.app`), `.zip` (Windows) and `.deb` |
+| `eng/windows.iss` | The Inno Setup installer from the Windows package: per user, Start menu, `.jourfin`, `jourfin://`, `jourfin` on `PATH` |
+
+The install scripts and the release workflow come with T07 (docs/RELEASES.md).
 
 ## CI
 
-`.github/workflows/ci.yml` builds and tests on Ubuntu, Windows and macOS against the TravelRepo branch
+`.github/workflows/ci.yml` builds, tests, regenerates every generated file and fails on a difference (brand
+drawings, icons, app icons, notices), runs `eng/verify.py` and packages for the runner's system (the package is
+uploaded for inspection, never released). It runs on Ubuntu, Windows and macOS against the TravelRepo branch
 with the same name as the current branch when it exists, otherwise TravelRepo's default branch. The
 repository variable `TRAVELREPO_REPOSITORY` can point it at a fork; it defaults to `travelrepo-org/travelrepo`. No job needs credentials,
 Immich, a GitHub login or network beyond package restore.
