@@ -1,6 +1,6 @@
 # Decisions and open questions
 
-Answers recorded on 2026-11-15 after the first review, #33 to #37 on 2026-11-18. Each decision is reflected in the documents named;
+Answers recorded on 2026-11-15 after the first review, #33 to #37 on 2026-11-18, #38 and #39 on 2026-11-19. Each decision is reflected in the documents named;
 the few items still open are at the end.
 
 ## Decided
@@ -44,6 +44,8 @@ the few items still open are at the end.
 | 35 | 360° on static pages | Three views per element: flat view (yaw, pitch, roll, field of view), panorama strip, little planet. | VIDEO_AND_360 §3 |
 | 36 | 360° in time | A moving flat view by keyframes in slideshows and videos. An interactive 360° viewer in the HTML slideshow and 360° video export are ideas, not planned. | VIDEO_AND_360 §3, ROADMAP |
 | 37 | 360° raw files | Only finished (stitched) equirectangular exports; raw dual-fisheye files (DJI Osmo 360 `.OSV`, Insta360, GoPro Max) get a hint to export them first. Checked first with a DJI Osmo 360. | VIDEO_AND_360 §1, §5 |
+| 38 | Releases | As Jourfold's, from 0.1.0 on: release pull requests; notes only in `docs/releases/<version>.yaml`, from which `CHANGELOG.md`, the GitHub release text and the app's What's new and change list come; publishing the tag makes a pre-release until files are attached, back to draft on failure; packages for six runtimes, install scripts for Linux, macOS and Windows; update check for GitHub copies. Task T07. | RELEASES.md, tasks/0.1/T07 |
+| 39 | Code names | Alliterative adjective and sea creature (fins, to suit the name), Jourfold's rule with Jourfin's own words; a patch release changes only the adjective, never the letter or the creature. | RELEASES.md §6 |
 
 ## Still open
 

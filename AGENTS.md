@@ -170,7 +170,21 @@ People are made up: the sample trip's Alex and Sam, or other first names that be
 - Keep `docs/` consistent with the code: format, templates, outputs, MCP tools, Jourfold contract.
 - README stays concise and factual. Frontend changes refresh the affected screenshots with the capture tool
   once it exists; no mockups in place of real captures.
-- Release notes follow Jourfold's `docs/releases/<version>.yaml` convention once releases start.
+- Release notes are written only in `docs/releases/<version>.yaml` (docs/RELEASES.md).
+
+## Releases
+
+Jourfin is released as Jourfold is (docs/RELEASES.md). A fix or feature pull request never changes the
+version and never adds release notes. The version, `docs/releases/<version>.yaml`, `CHANGELOG.md` and
+anything else labelled with the version go into a dedicated release pull request from `release/<version>`,
+which contains the fix or feature branches plus one release commit. Its description says which pull
+requests to merge first.
+
+- Anything that can count as a patch stays a patch (0.x.y+1); a new minor version only when the change
+  clearly is one, and only after asking.
+- Every release has at least one highlight in its notes, in English and German.
+- A patch release keeps its feature release's code name letter and sea creature; only the adjective
+  changes.
 
 ## Working style for the implementing agent
 

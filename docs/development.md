@@ -57,7 +57,7 @@ command line needs no Avalonia. `tests/Jourfin.Tests/Cli` runs the built command
 ## Tooling to adopt from Jourfold
 
 `eng/version.py`, `eng/changelog.py`, `eng/notices.py`, `eng/package.py`, `eng/brand.py`, `eng/icons.py`,
-`eng/verify.py`, the install scripts and the release workflow are to be copied from Jourfold and adapted
+`eng/verify.py`, the install scripts and the release workflow are to be copied from Jourfold (T01, T07) and adapted
 (names, bundled ffmpeg instead of MinGit, map data and templates in the package). Keep them in step where
 the logic is the same; do not fork behaviour without a reason.
 

@@ -52,6 +52,7 @@ style or connect your own Immich server.
 | [docs/jourfold-integration.md](docs/jourfold-integration.md) | How Jourfold finds and starts Jourfin |
 | [docs/BRAND.md](docs/BRAND.md) | Logo, colours, type |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones to a first release |
+| [docs/RELEASES.md](docs/RELEASES.md) | How releases are made, installed and named |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Decisions still to make |
 | [docs/development.md](docs/development.md) | Building and testing |
 

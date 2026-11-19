@@ -17,6 +17,9 @@ Dates are not promised.
 - Brand: `monochrome.svg`, `wordmark.svg`, lockups and a 16 px pass on `small.svg` for the chosen mark;
   `eng/brand.py` drawings, kind icons through `eng/icons.py`, and `eng/appicons.cs` (PNG sizes, `.ico`,
   `.icns`) generated from `mark.svg`.
+- Releases as Jourfold's from the start (docs/RELEASES.md): release workflow, notes in `docs/releases`,
+  `CHANGELOG.md`, What's new and the list of changes in the app, install scripts for Linux, macOS and
+  Windows, the update check, code names with sea creatures. 0.1.0 is the first release made this way.
 - Tasks for this milestone: `docs/tasks/0.1/`.
 
 ## 0.2 Collect
@@ -87,8 +90,8 @@ Dates are not promised.
 - Online raster map styles opt-in (`street`, `satellite`; providers from a config file like Jourfold's,
   attribution baked in), routing opt-in.
 - Privacy options in exports (strip metadata, hide places, round coordinates).
-- Screenshot capture tool and README screenshots; user guide; release notes pipeline; install scripts;
-  packaging for all six RIDs; macOS signing.
+- Screenshot capture tool and README screenshots; user guide; macOS notarisation and Windows code
+  signing.
 
 ## 0.7 Trips from GitHub
 
