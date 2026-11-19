@@ -116,14 +116,10 @@ Anchovy". The rule is Jourfold's:
 - **A patch release keeps the letter and the creature and changes only the adjective**: 0.3.0 might be
   "Brave Barracuda", 0.3.1 "Bold Barracuda", 0.3.2 "Breezy Barracuda". The patch adjectives come from the
   letter's `adjectives` and the longer `patchAdjectives`, in an order of their own per feature release.
-- The words are in `CodeNames.json` (made in T01), `python3 eng/version.py --codename [version]` prints the
+- The words are in `src/Jourfin.Application/CodeNames.json` (the adjectives are Jourfold's), `python3 eng/version.py --codename [version]` prints the
   name, and a test keeps the script and the app in agreement. Released names are frozen: changing
   `adjectives` or the creatures renames released versions.
-- Creatures per letter (the list T01 starts from; several per letter): Anchovy, Angelfish · Barracuda,
-  Blenny · Clownfish, Cod · Dolphin, Dory · Eel · Flounder, Flying Fish · Grouper, Goby · Halibut,
-  Herring · Icefish · John Dory · Koi · Lionfish, Lanternfish · Marlin, Mackerel · Narwhal · Orca, Octopus
-  · Pufferfish, Perch · Ray · Seahorse, Sardine, Swordfish · Tuna, Trout · Unicornfish · Viperfish · Wrasse,
-  Whale · Yellowtail · Zebrafish.
+- The creatures, four per letter (the letters of Jourfold's list): Anchovy, Angelfish, Albacore, Archerfish · Barracuda, Blenny, Bonito, Beluga · Clownfish, Cod, Cuttlefish, Coelacanth · Dolphin, Dory, Damselfish, Dugong · Eel, Eelpout, Escolar, Emperorfish · Flounder, Frogfish, Filefish, Flagfish · Grouper, Goby, Garibaldi, Gurnard · Halibut, Herring, Hogfish, Hake · Icefish, Inkfish, Ide, Ilisha · Jellyfish, Jack, Jawfish, Jobfish · Koi, Kingfish, Krill, Kelpfish · Lionfish, Lanternfish, Lobster, Lamprey · Marlin, Mackerel, Manatee, Minnow · Narwhal, Nautilus, Needlefish, Nase · Orca, Octopus, Oarfish, Otter · Pufferfish, Perch, Porpoise, Pike · Ray, Remora, Roughy, Redfish · Seahorse, Sardine, Swordfish, Starfish · Tuna, Trout, Tarpon, Triggerfish · Unicornfish, Urchin, Uaru, Umbra · Viperfish, Vaquita, Velvetfish, Vendace · Wrasse, Whale, Walrus, Wahoo · Zebrafish, Zander, Zingel, Zope.
 - The About window, the release title and `jourfin --version` show the code name.
 
 ## 7. Looking for updates

@@ -56,7 +56,36 @@ jobs:
           global-json-file: jourfin/eng/sdk.json
           cache: true
           cache-dependency-path: '**/packages.lock.json'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - run: dotnet restore --locked-mode
       - run: dotnet build Jourfin.sln -c Release --no-restore
       - run: dotnet format Jourfin.sln --verify-no-changes --no-restore
+      # Unit, format, CLI and headless tests. Jourfin.RenderTests runs with them; T06 and 0.3 add its reference renders.
       - run: dotnet test Jourfin.sln -c Release --no-build --logger trx --blame-hang-timeout 20m
+      # Generated files come only from their sources: regenerate them and fail on any difference.
+      - name: Generated files are current
+        shell: bash
+        run: |
+          python eng/brand.py assets/branding src/Jourfin.UI/Theme/Brand.axaml
+          python eng/icons.py assets/icons/lucide src/Jourfin.UI/Theme/Icons.axaml
+          python eng/notices.py
+          # App icons only on Linux, where they are made: Skia rasterises edge pixels differently on each system,
+          # so they are not byte-identical elsewhere (eng/appicons.cs). The Linux job runs on every change.
+          if [ "$RUNNER_OS" = Linux ]; then dotnet run eng/appicons.cs -- assets/branding; fi
+          git status --porcelain -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses
+          git diff --exit-code --stat -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses
+          test -z "$(git status --porcelain -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses)"
+      - name: Licenses, fonts and dependency audit
+        run: python eng/verify.py
+      # A package for this runner's system, uploaded for inspection, never released (releases: docs/RELEASES.md).
+      - name: Package
+        run: python eng/package.py --rid ${{ matrix.rid }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jourfin-${{ matrix.rid }}
+          path: |
+            jourfin/artifacts/jourfin-${{ matrix.rid }}.*
+            jourfin/artifacts/*.deb
+          retention-days: 7

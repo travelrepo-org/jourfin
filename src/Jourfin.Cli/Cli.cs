@@ -72,7 +72,8 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
 
         if (version)
         {
-            output.WriteLine(AppInfo.Commit is { } commit ? $"{AppInfo.NameAndVersion} ({commit})" : AppInfo.NameAndVersion);
+            var name = $"{AppInfo.NameAndVersion} \u201c{AppInfo.CodeName}\u201d";
+            output.WriteLine(AppInfo.Commit is { } commit ? $"{name} ({commit})" : name);
             return Exit.Done;
         }
         if (help || rest.Count == 0 || rest[0] == "help")
