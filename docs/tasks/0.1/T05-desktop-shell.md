@@ -40,8 +40,7 @@ screenshot tool that proves it.
 6. **Settings dialog.** Jourfold's layout; pages General (language, theme, density, reduced motion, folder
    for new projects, desktop notifications), Privacy (default export options as read-only preview of what
    0.6 adds), Advanced (data folder, logs, show ids). Other pages come with their features.
-7. **About dialog.** As JOURFIN_UX §2.7, with the code names from Jourfold's list (`CodeNames.json`
-   copied), build commit from `eng/version.py`, TravelRepo and Jourfold versions (Jourfold's from its
+7. **About dialog.** As JOURFIN_UX §2.7, with Jourfin's code name (`CodeNames.json` from T01), build commit from `eng/version.py`, TravelRepo and Jourfold versions (Jourfold's from its
    launcher file when present), notices from `THIRD_PARTY_NOTICES.md`, Copy details.
 8. **Undo and redo.** Wired to the command bus with labels in the Edit menu and Ctrl+Z / Ctrl+Shift+Z.
 9. **Launcher file and desktop integration.** On start write `launcher.json` as
