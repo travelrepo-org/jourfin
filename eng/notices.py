@@ -4,6 +4,8 @@
 from pathlib import Path
 import json,xml.etree.ElementTree as ET,shutil,os
 root=Path(__file__).resolve().parents[1];cache=Path(os.environ.get('NUGET_PACKAGES',str(Path.home()/'.nuget/packages')))
+# Jourfin: start from an empty licenses/ so packages that left the lock files leave no stale folders.
+if (root/'licenses').exists():shutil.rmtree(root/'licenses')
 packages={}
 for lock in root.rglob('packages.lock.json'):
  for target,deps in json.loads(lock.read_text())['dependencies'].items():

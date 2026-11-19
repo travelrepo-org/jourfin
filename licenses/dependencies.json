@@ -139,10 +139,6 @@
     "license": "MIT",
     "project": "https://docs.microsoft.com/dotnet/standard/data/sqlite/"
   },
-  "Microsoft.DotNet.ILCompiler/10.0.12": {
-    "license": "MIT",
-    "project": "https://dot.net/"
-  },
   "Microsoft.Extensions.AI.Abstractions/10.8.3": {
     "license": "MIT",
     "project": "https://dot.net/"
@@ -160,10 +156,6 @@
     "project": "https://dot.net/"
   },
   "Microsoft.Extensions.Logging.Abstractions/10.0.10": {
-    "license": "MIT",
-    "project": "https://dot.net/"
-  },
-  "Microsoft.NET.ILLink.Tasks/10.0.12": {
     "license": "MIT",
     "project": "https://dot.net/"
   },
@@ -274,10 +266,6 @@
   "YamlDotNet/16.3.0": {
     "license": "MIT",
     "project": "https://github.com/aaubry/YamlDotNet/wiki"
-  },
-  "runtime.linux-x64.Microsoft.DotNet.ILCompiler/10.0.12": {
-    "license": "MIT",
-    "project": "https://dot.net/"
   },
   "xunit.analyzers/1.27.0": {
     "license": "Apache-2.0",
