@@ -1,0 +1,59 @@
+type: library
+items:
+  - id: 0195f36c-4d2c-7000-8000-00000000c010
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: abaa50518226ecd6f5b269edc768b03199bb2e49387bcd5249095dbb304b9ebe}
+    name: Speicherstadt.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-00000000c002
+    width: 40
+    height: 30
+    taken:
+      wall: 2027-10-02T09:12:00
+      instant: 2027-10-02T09:12:00Z
+      confidence: exact
+      basis: utc
+    position:
+      latitude: 53.5436
+      longitude: 9.9886
+      provenance: measured
+      accuracy_m: 6
+  - id: 0195f36c-4d2c-7000-8000-00000000c011
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: a9f13fa906978ba436615e1be9b49ca48c83bfb3b5a4896a1bc38b14ea6172ef}
+    name: Elbphilharmonie.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-00000000c002
+    width: 40
+    height: 30
+    taken:
+      wall: 2027-10-02T11:40:00
+      instant: 2027-10-02T11:40:00Z
+      confidence: exact
+      basis: utc
+    position:
+      latitude: 53.5413
+      longitude: 9.9841
+      provenance: measured
+      accuracy_m: 6
+  - id: 0195f36c-4d2c-7000-8000-00000000c012
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: 8b7a9eb106fda5ecaaab61ffc1b88555f31711c4e168483b899caab56f665beb}
+    name: Planten un Blomen.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-00000000c002
+    width: 40
+    height: 30
+    taken:
+      wall: 2027-10-03T15:05:00
+      instant: 2027-10-03T15:05:00Z
+      confidence: exact
+      basis: utc
+    position:
+      latitude: 53.5598
+      longitude: 9.9817
+      provenance: measured
+      accuracy_m: 6

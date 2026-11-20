@@ -83,6 +83,7 @@ public static class FormatSupport
         Add(Layout.MimeType, Encoding.ASCII.GetBytes(Layout.MediaType), CompressionLevel.NoCompression);
         var files = Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)
             .Select(f => Path.GetRelativePath(folder, f).Replace('\\', '/'))
+            .Where(f => f is not ("expected.yaml" or "README.md"))
             .OrderBy(f => f == Layout.Manifest ? 0 : f.StartsWith("document/", StringComparison.Ordinal) ? 1 : f.StartsWith("assets/", StringComparison.Ordinal) ? 3 : 2)
             .ThenBy(f => f, StringComparer.Ordinal);
         foreach (var name in files)

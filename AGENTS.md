@@ -164,6 +164,8 @@ People are made up: the sample trip's Alex and Sam, or other first names that be
   tracks (Tokyo, Hamburg, New Zealand), a camera-clock-offset case, a date-line case, unknown extensions, each
   built-in template, and one reference render per output.
 - Property-based tests for container round trips, timeline interpolation and template parameter validation.
+- The format's conformance suite (`tests/Jourfin.Tests/Conformance`, docs/PROJECT_FORMAT.md §8) runs every fixture in
+  `tests/fixtures/`; a format change adds or updates a fixture and keeps the suite green.
 
 ## Documentation and README
 

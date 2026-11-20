@@ -1,0 +1,9 @@
+# Written by hand as an early 1.0 file: no language and no outputs list. The test migration to 1.1 in the
+# conformance suite adds the language, proving that the migration pipeline runs.
+id: 0195f36c-4d2c-7000-8000-000000009001
+type: project
+title: Weekend in Nikko
+sources:
+  - id: 0195f36c-4d2c-7000-8000-000000009002
+    type: source
+    kind: added

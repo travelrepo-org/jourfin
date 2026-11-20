@@ -1,0 +1,20 @@
+type: library
+items:
+  - id: 0195f36c-4d2c-7000-8000-00000000f010
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: b8d8d9e23fad931d73e59b3f342059a0965063e09c04386fb010fd2a3d1a7f39}
+    name: Fushimi Inari Taisha.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-00000000f002
+    width: 40
+    height: 30
+  - id: 0195f36c-4d2c-7000-8000-00000000f011
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: 3bea9aa1b6dc5471c2c18ca5a2feb198ee5cd9431029e44c27e1a6b8b71bed2e}
+    name: Arashiyama Bamboo Grove.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-00000000f002
+    width: 40
+    height: 30

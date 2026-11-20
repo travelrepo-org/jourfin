@@ -437,25 +437,35 @@ Validation and semantic checks are separate, as in TravelRepo.
 Every change to the format needs: schema update, round-trip test, migration or feature flag, fixture in
 `samples/`, and an entry in the format changelog section of this document.
 
-## 8. Fixtures
+## 8. Fixtures and conformance
 
 Fixtures are source trees under `tests/fixtures/<name>/` laid out like the archive (without `mimetype`), so
-they can be reviewed as text; a test helper packs them. Two packed samples are committed in `samples/`
-and checked against their sources by a test (`JOURFIN_UPDATE_SAMPLES=1` rewrites them):
+they can be reviewed as text; a test helper packs them. An optional `expected.yaml` lists the diagnostic
+codes a fixture documents on purpose. Two packed samples are committed in `samples/` and checked against
+their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 
-- `minimal`: one page, one small generated photo, no trip.
-- `unknown-extensions`: unknown fields at every level (manifest, entities, nested values such as a frame
-  or a 360° keyframe, list items), vendor extensions, an element type this version does not know, an
-  unknown source kind, a document (`document/acme-notes.yaml`), a trip snapshot and an embedded template.
-  Everything must survive opening and saving, also when its document is rewritten.
+| Fixture | What it proves |
+| --- | --- |
+| `minimal` | One page, one small generated photo, no trip: the smallest complete project. |
+| `no-trip` | Photos with times and measured positions, chapters suggested by clustering (one renamed by hand), a map element; no trip anywhere. |
+| `no-times` | Photos without any time or position, chapters named and filled by hand; nothing asks for a time and nothing is suggested. |
+| `linked` | A linked project whose originals stay in `tests/fixtures/linked-originals/`, one of them missing; a position without provenance, read as manual with the warning it declares. Reporting missing originals comes with re-linking in 0.2. |
+| `two-outputs` | One library shared by a photo book and a two-month calendar; one photo is used by both (reference count 2), calendar marks and month pages. |
+| `older-version` | An early 1.0 file without the language and the order of the outputs; the suite's test migration to 1.1 adds the language, so the migration pipeline is proven to run. |
+| `unknown-extensions` | Unknown fields at every level (manifest, entities, nested values such as a frame or a 360° keyframe, list items), vendor extensions, an element type this version does not know, an unknown source kind, a document (`document/acme-notes.yaml`), a trip snapshot and an embedded template. Everything survives opening and saving, also when its document is rewritten. |
 
-Planned (T06 and later):
+`tests/fixtures/tokyo/`, `hamburg/` and `new-zealand/` are placeholders for the trip-based fixtures of 0.2
+(Jourfold's sample trips with synthetic photos and tracks, a camera clock in the home zone, a date-line
+crossing). `every-template` for render tests comes with templates in 0.3.
 
-- `no-trip-photobook/`: a folder-only book with clustering-based chapters.
-- `tokyo/`, `hamburg/`, `new-zealand/`: Jourfold's sample trips with synthetic photos and tracks, including
-  a camera clock set to the home zone and a date-line crossing (New Zealand).
-- `linked-mode/`: a project whose originals are missing, for the re-link flow.
-- `every-template/`: one page per built-in template for render tests.
+**The conformance suite** (`tests/Jourfin.Tests/Conformance`, `dotnet test --filter Category=Conformance`)
+puts every fixture through the same checks: it validates with exactly the expected diagnostics, opens, saves
+and reads back to a structurally equal project, compares the bytes of every untouched document and unknown
+entry, validates the written file again, and migrates through a test step to 1.1. Every change to the format
+must keep it green. Generated projects (`tests/Jourfin.Tests/Generators/ModelGen.cs`: all element kinds,
+suggestions, 360° views, clips, motion photos, unknown data at every level) round-trip 1000 times per run.
+From 0.2 on each release adds its samples to `samples/compat/`, and a test opens them all with the current
+code.
 
 ## 9. Format changelog
 
