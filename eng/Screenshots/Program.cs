@@ -79,7 +79,7 @@ try
                 await m.SaveAsync();
                 await m.CloseAsync();
             }
-                await Make("Weekend in Hamburg", StorageMode.Linked, x => x.Run(new AddProduction(Outputs.Create("slideshow", "Hamburg slideshow"))));
+            await Make("Weekend in Hamburg", StorageMode.Linked, x => x.Run(new AddProduction(Outputs.Create("slideshow", "Hamburg slideshow"))));
             await Make("Odds and ends 2026", StorageMode.Portable, x => x.Run(new AddProduction(Outputs.Create("photobook", "Odds and ends"))));
             await Make("Spring in Japan", StorageMode.Portable, x =>
             {
