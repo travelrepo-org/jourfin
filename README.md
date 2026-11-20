@@ -6,10 +6,15 @@ merges them into one timeline, and helps you lay out pages with maps, pictures a
 [Jourfold](https://github.com/travelrepo-org/jourfold), the trip planner, and shares its look. Windows, macOS
 and Linux. GPL-3.0-or-later.
 
-Jourfin is at an early stage (milestone 0.1): the window, the project file and the command line work; photos,
-pages and exports come in the next milestones (docs/ROADMAP.md).
+Jourfin is at an early stage (milestone 0.2 under way): the window, the project file and the command line
+work, photos come in from folders and by dropping them, and an offline map shows where they were taken; trips,
+tracks, pages and exports come next (docs/ROADMAP.md).
 
 ![The start screen with three projects](docs/screenshots/start.png)
+
+![The Photos page: 24 painted sample photos in a grid, one selected, its time, place and camera in the inspector](docs/screenshots/photos.png)
+
+![The Map page: the sample photos with a place as markers between Tokyo, Nikko, Kyoto and Nara on the offline map](docs/screenshots/map.png)
 
 ![A project with four outputs: photo book, video, slideshow and calendar](docs/screenshots/shell-light.png)
 

@@ -39,7 +39,8 @@ public sealed record Selection(string Kind, Guid Id);
 /// <param name="Key">Identifies the work.</param>
 /// <param name="Title">What runs.</param>
 /// <param name="Done">Whether it is finished.</param>
-public sealed record WorkItem(string Key, string Title, bool Done);
+/// <param name="Progress">How far, from 0 to 1, when known.</param>
+public sealed record WorkItem(string Key, string Title, bool Done, double? Progress = null);
 
 /// <summary>
 /// The window's state: the start screen or an open project, the current page, the inspector's selection, the bell,
@@ -217,6 +218,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         }
         Attach(opened.Value!);
         Navigate(Workspace!.Document.Library.Count == 0 && Workspace.Document.Trips.Count > 0 ? "Trips" : "Photos");
+        _ = AfterOpenAsync();
         if (Workspace.ReadOnly) Interaction.Toast(Workspace.HeldBy is { } owner ? Strings.Format("ReadOnlyLocked", owner.Host) : Strings["ReadOnlyNewer"]);
     }
 
@@ -512,8 +514,11 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public void Dispose()
     {
         autosave.Stop();
+        imports?.Cancel();
         Workspace?.Dispose();
         Workspace = null;
+        cache?.Dispose();
+        cache = null;
     }
 }
 

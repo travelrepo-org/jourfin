@@ -28,6 +28,7 @@ public static class InspectorView
         string[] tabs;
         Func<string, Control> body;
         Func<Task>? rename;
+
         Func<Task>? remove = null;
         switch (selection.Kind)
         {
@@ -50,6 +51,16 @@ public static class InspectorView
                 rename = () => m.RenameChapterAsync(c.Id.Value);
                 body = t => t == "Details" ? ChapterDetails(m, c) : Ui.Text(s["ChapterPhotosLater"], "muted").Also(x => x.TextWrapping = TextWrapping.Wrap);
                 break;
+            case "media" when d.Library.FirstOrDefault(x => x.Id.Value == selection.Id) is { } item:
+                type = s[item.Kind == MediaKind.Video ? "Video" : "Photo"];
+                subtitle = string.Join(" · ", new[] { item.Camera, item.Width > 0 ? $"{item.Width} × {item.Height}" : null, item.Name }.Where(x => x is not null));
+                title = item.Caption ?? item.Name;
+                icon = Ui.Icon(item.Kind == MediaKind.Video ? "video" : "image", 18, "Accent");
+                tabs = ["Details", "UsedIn"];
+                rename = null;
+                remove = () => m.RemoveMediaAsync(item.Id.Value);
+                body = t => t == "Details" ? MediaDetails(m, item) : UsedIn(m, item);
+                break;
             default:
                 type = s["Project"];
                 subtitle = s[d.Mode == StorageMode.Portable ? "Portable" : "Linked"];
@@ -65,9 +76,12 @@ public static class InspectorView
         var square = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(10), Child = icon.Also(i => i.HorizontalAlignment = HorizontalAlignment.Center) }.Res(Border.BackgroundProperty, "Accent.Soft");
         var more = Ui.IconButton("ellipsis", s["More"], "small");
         var menu = new MenuFlyout();
-        var renameItem = new MenuItem { Header = s["Rename"] + "…", Icon = Ui.Icon("pencil", 16) };
-        renameItem.Click += async (_, _) => await rename();
-        menu.Items.Add(renameItem);
+        if (rename is not null)
+        {
+            var renameItem = new MenuItem { Header = s["Rename"] + "…", Icon = Ui.Icon("pencil", 16) };
+            renameItem.Click += async (_, _) => await rename();
+            menu.Items.Add(renameItem);
+        }
         if (remove is not null)
         {
             var removeItem = new MenuItem { Header = s["Remove"] + "…", Icon = Ui.Icon("trash-2", 16) };
@@ -102,6 +116,45 @@ public static class InspectorView
             Row(s["Field.Trips"], d.Trips.Count.ToString(s.Culture)),
             m.ShowIds ? Row("Id", d.Id.ToString()) : null);
         return Ui.Section(s["Section.Project"], section);
+    }
+
+    private static Control MediaDetails(ShellModel m, MediaItem item)
+    {
+        var s = m.Strings;
+        var preview = new Image { Source = m.Thumbnail(item, 1024) ?? m.Thumbnail(item), Stretch = Stretch.Uniform, MaxHeight = 260 };
+        AutomationProperties.SetName(preview, PhotosView.Describe(m, item));
+        // The time where the photo was taken, as the camera saw it, never converted to this computer's zone.
+        var when = item.Taken switch
+        {
+            null => s["NoTime"],
+            { Wall: { } wall, Instant: { } at } => wall.ToString("f", s.Culture) + " (UTC" + NodaTime.Offset.FromTicks((wall.InUtc().ToInstant() - at).BclCompatibleTicks).ToString("+HH:mm", System.Globalization.CultureInfo.InvariantCulture) + ")",
+            { Instant: { } at } => at.InUtc().ToString("f", s.Culture) + " UTC",
+            { Wall: { } wall } => s.Format("WallTimeUncalibrated", wall.ToString("f", s.Culture)),
+            _ => s["NoTime"],
+        };
+        var place = item.Position is { } p
+            ? $"{p.Latitude.ToString("0.#####", s.Culture)}, {p.Longitude.ToString("0.#####", s.Culture)} · {s["Provenance." + p.Provenance]}"
+            : s["NoPlace"];
+        var source = m.Workspace!.Document.Sources.FirstOrDefault(x => x.Id == item.Source);
+        return Ui.V(14, preview, Ui.Section(s["Section.Photo"], Ui.V(2,
+            Row(s["Field.Taken"], when),
+            Row(s["Field.Place"], place),
+            Row(s["Field.Camera"], item.Camera ?? s["UnknownCamera"]),
+            Row(s["Field.Size"], item.Width > 0 ? $"{item.Width} × {item.Height}" : "—"),
+            Row(s["Field.Source"], source?.Kind == SourceKind.Added ? s["AddedFiles"] : source?.Name ?? "—"),
+            Row(s["Field.Stored"], s[item.Stored == StoredForm.Original ? "StoredInFile" : "StoredLinked"]),
+            item.Tags.Count > 0 ? Row(s["Field.Tags"], string.Join(", ", item.Tags)) : null,
+            m.ShowIds ? Row("Id", item.Id.ToString()) : null)));
+    }
+
+    private static Control UsedIn(ShellModel m, MediaItem item)
+    {
+        var s = m.Strings;
+        var d = m.Workspace!.Document;
+        var uses = d.UsedIn(item.Id).Select(u => d.Productions.First(p => p.Id == u.Production).Title).Distinct().ToList();
+        var chapters = d.Storyboard.Chapters.Where(c => c.Media.Value.Contains(item.Id)).Select(c => c.Title.Value).ToList();
+        if (uses.Count == 0 && chapters.Count == 0) return Ui.Text(s["NotUsedYetLong"], "muted").Also(t => t.TextWrapping = TextWrapping.Wrap);
+        return Ui.V(2, [.. uses.Select(u => Row(s["Output"], u)), .. chapters.Select(c => Row(s["Chapter"], c))]);
     }
 
     private static Control StorageDetails(ShellModel m, Project d)

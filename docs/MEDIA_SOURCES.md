@@ -31,8 +31,8 @@ Sources never write. They never contact anything the user has not configured. A 
 ## 2. Folder source
 
 - Root path, include and exclude globs, recursive. Follows no symlinks outside the root.
-- Reads EXIF/XMP with `MetadataExtractor`; HEIC/HEIF through the platform or a managed decoder (decision
-  in the media slice; macOS and Windows have system codecs, Linux needs libheif or a managed fallback).
+- Reads EXIF, XMP and IPTC with `MetadataExtractor`, HEIC included; HEIC pixels come from the bundled ffmpeg on
+  every system (ADR-005).
   RAW: sidecar JPEG preferred, otherwise embedded preview; full RAW decoding is a roadmap item.
 - Videos: duration, dimensions, frame rate, sound, creation time, GPS and spherical (360°) metadata via
   ffprobe; poster frames for the grid through `IVideoDecoder`.

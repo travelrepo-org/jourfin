@@ -297,7 +297,8 @@ public static class ShellViews
             if (action is not null) item.Click += async (_, _) => await action();
             return item;
         }
-        menu.Items.Add(Item(s["AddPhotos"], "images", s["ComesIn02"], null));
+        menu.Items.Add(Item(s["AddPhotos"], "images", null, m.Workspace is { ReadOnly: false } ? m.AddPhotosAsync : null));
+        menu.Items.Add(Item(s["AddSource"], "folder-open", null, m.Workspace is { ReadOnly: false } ? m.AddSourceAsync : null));
         menu.Items.Add(Item(s["AddPage"], "file", s["ComesIn03"], null));
         menu.Items.Add(Item(s["NewChapter"], "layout-grid", null, m.NewChapterAsync));
         menu.Items.Add(Item(s["NewOutput"], "layers", null, m.NewOutputAsync));
@@ -344,8 +345,9 @@ public static class ShellViews
         switch (m.Page)
         {
             case "Photos":
-                left = Segmented([("Grid", s["ViewGrid"], "layout-grid"), ("List", s["ViewList"], "list"), ("Map", s["Map"], "map")], "Grid", _ => { });
-                status = d.Library.Count == 0 ? s["PhotosStatusEmpty"] : s.Format("PhotosCount", d.Library.Count);
+                left = Segmented([("Grid", s["ViewGrid"], "layout-grid"), ("List", s["ViewList"], "list"), ("Map", s["Map"], "map")], PhotosView.Mode, v => { PhotosView.Mode = v; m.Refresh(); });
+                status = d.Library.Count == 0 ? s["PhotosStatusEmpty"] : s.Format("PhotosSummary", d.Library.Count, d.Library.Count(x => x.Position is not null));
+                actions = d.Library.Count == 0 ? null : PhotosView.Actions(w);
                 break;
             case "Timeline":
                 left = Segmented([("Days", s["ViewDays"], null), ("Cameras", s["ViewCameras"], null), ("Whole", s["ViewWholeTrip"], null)], "Days", _ => { });

@@ -126,6 +126,11 @@
         "resolved": "10.0.0",
         "contentHash": "L3AdmZ1WOK4XXT5YFPEwyt0ep6l8lGIPs7F5OOBZc77Zqeo01Of7XXICy47628sdVl0v/owxYJTe86DTgFwKCA=="
       },
+      "Microsoft.Extensions.FileSystemGlobbing": {
+        "type": "Transitive",
+        "resolved": "10.0.0",
+        "contentHash": "5hfVl/e+bx1px2UkN+1xXhd3hu7Ui6ENItBzckFaRDQXfr+SHT/7qrCDrlQekCF/PBtEu2vtk87U2+gDEF8EhQ=="
+      },
       "MimeKit": {
         "type": "Transitive",
         "resolved": "4.18.1",
@@ -240,6 +245,7 @@
         "dependencies": {
           "Jourfin.Core": "[0.1.0, )",
           "MetadataExtractor": "[2.8.1, )",
+          "Microsoft.Extensions.FileSystemGlobbing": "[10.0.0, )",
           "SkiaSharp": "[3.119.4, )"
         }
       },

@@ -138,6 +138,22 @@ public sealed partial class Dialogs(MainWindow owner, Func<Strings> strings) : I
     }
 
     /// <inheritdoc />
+    public async Task<IReadOnlyList<string>> PickMediaAsync()
+    {
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = S["AddPhotos"],
+            AllowMultiple = true,
+            FileTypeFilter =
+            [
+                new FilePickerFileType(S["PhotosAndVideos"]) { Patterns = ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.heic", "*.heif", "*.avif", "*.gif", "*.tif", "*.tiff", "*.mp4", "*.mov", "*.m4v", "*.mkv", "*.webm"] },
+                FilePickerFileTypes.All,
+            ],
+        });
+        return [.. files.Select(f => f.TryGetLocalPath()).OfType<string>()];
+    }
+
+    /// <inheritdoc />
     public async Task<string?> FolderAsync(string title) =>
         (await owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = title, AllowMultiple = false })).FirstOrDefault()?.TryGetLocalPath();
 

@@ -44,7 +44,7 @@ public static class BellView
         if (m.Work.Count == 0) panel.Children.Add(Ui.Text(s["NothingRunning"], "muted"));
         foreach (var item in m.Work)
         {
-            var bar = new ProgressBar { IsIndeterminate = !item.Done, Height = 4, MinHeight = 4 };
+            var bar = new ProgressBar { IsIndeterminate = item.Progress is null && !item.Done, Value = (item.Progress ?? 0) * 100, Maximum = 100, Height = 4, MinHeight = 4 };
             AutomationProperties.SetName(bar, item.Title);
             panel.Children.Add(Ui.Card(Ui.V(6, Ui.Text(item.Title, "strong"), bar), 12));
         }

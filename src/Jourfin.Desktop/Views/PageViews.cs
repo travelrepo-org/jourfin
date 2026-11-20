@@ -43,14 +43,18 @@ public static class PageViews
                 return Ui.Scroll(Chapters(w), 24);
             case "Trips" when d.Trips.Count > 0:
                 return Ui.Scroll(Trips(w), 24);
+            case "Photos" when d.Library.Count > 0:
+                return PhotosView.Build(w);
+            case "Sources" when d.Sources.Any(x => x.Kind != Jourfin.Core.Model.SourceKind.Added):
+                return Ui.Scroll(Sources(w), 24);
             case "Pages" when m.CurrentOutput is { } id && d.Productions.FirstOrDefault(p => p.Id.Value == id) is { } output:
                 return Ui.EmptyState("file", output.Title, s.Format("PagesEmptyFor", s["Kind." + output.Kind.Value]));
         }
         return m.Page switch
         {
             "Trips" => Ui.EmptyState("map-pin", s["TripsEmptyTitle"], s["TripsEmptyBody"], Action("LinkTrip", "plus", null)),
-            "Photos" => Ui.EmptyState("images", s["PhotosEmptyTitle"], s["PhotosEmptyBody"], Action("AddPhotos", "plus", null)),
-            "Sources" => Ui.EmptyState("folder", s["SourcesEmptyTitle"], s["SourcesEmptyBody"], Action("AddSource", "plus", null)),
+            "Photos" => Ui.EmptyState("images", s["PhotosEmptyTitle"], s["PhotosEmptyBody"], Action("AddPhotos", "plus", m.AddPhotosAsync), Action("AddSource", "folder-open", m.AddSourceAsync, false)),
+            "Sources" => Ui.EmptyState("folder", s["SourcesEmptyTitle"], s["SourcesEmptyBody"], Action("AddSource", "plus", m.AddSourceAsync)),
             "Tracks" => Ui.EmptyState("route", s["TracksEmptyTitle"], s["TracksEmptyBody"], Action("AddTrack", "plus", null)),
             "Timeline" => Ui.EmptyState("chart-gantt", s["TimelineEmptyTitle"], s["TimelineEmptyBody"]),
             "Map" => MapPage(w),
@@ -60,11 +64,44 @@ public static class PageViews
         };
     }
 
+    /// <summary>The sources with their folder, how many items come from each, and whether the folder is there.</summary>
+    private static Control Sources(MainWindow w)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var d = m.Workspace!.Document;
+        var list = Ui.V(10);
+        foreach (var source in d.Sources.Where(x => x.Kind != Jourfin.Core.Model.SourceKind.Added))
+        {
+            var count = d.Library.Count(x => x.Source == source.Id);
+            var there = source.Root is { } root && Directory.Exists(root);
+            var rescan = Ui.Button(s["Rescan"], "refresh-cw", "ghost", "compact");
+            rescan.Click += async (_, _) => { if (source.Root is { } r) await m.ImportAsync([r], source.Id); };
+            rescan.IsEnabled = there && !m.Workspace!.ReadOnly;
+            var card = Ui.Card(Ui.Columns("Auto,*,Auto",
+                Ui.Icon("folder", 22, "Accent").Margin(0, 0, 12, 0),
+                Ui.V(2, Ui.Text(source.Name ?? source.Root ?? "", "strong"), Ui.Text(source.Root ?? "", "caption"),
+                    Ui.Text(there ? s.Format("SourceItems", count) : s["SourceMissing"], there ? "muted" : "warning")),
+                rescan), 14);
+            AutomationProperties.SetName(card, (source.Name ?? "") + ", " + (there ? s.Format("SourceItems", count) : s["SourceMissing"]));
+            list.Children.Add(card);
+        }
+        list.Children.Add(Ui.Button(s["AddSource"], "plus", "primary").Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Click += async (_, _) => await m.AddSourceAsync(); }));
+        return list;
+    }
+
     /// <summary>The whole project on one map (T01: the map itself; photos, tracks and places arrive with T09).</summary>
     private static Control MapPage(MainWindow w)
     {
         var s = w.Model.Strings;
-        var map = new MapView { Language = s.Language };
+        // Photos that know their place, as markers; tracks and trip places follow with the timeline (T09).
+        var placed = w.Model.Workspace!.Document.Library.Where(x => x.Position is not null).Select(x => new Jourfin.Geo.GeoPoint(x.Position!.Latitude, x.Position.Longitude)).ToList();
+        var map = new MapView
+        {
+            Language = s.Language,
+            Markers = [.. placed.Select(p => new Jourfin.Rendering.Maps.MapMarker(p))],
+            Content = Jourfin.Geo.GeoBounds.Of(placed),
+        };
         Avalonia.Automation.AutomationProperties.SetName(map, s["Map"]);
         Avalonia.Automation.AutomationProperties.SetHelpText(map, s["MapKeys"]);
         var note = new Border
@@ -77,7 +114,7 @@ public static class PageViews
             Margin = new Thickness(24),
             MaxWidth = 520,
         }.Res(Border.BackgroundProperty, "Bg.Surface").Res(Border.BorderBrushProperty, "Line");
-        return new Grid { Children = { map, note } };
+        return placed.Count > 0 ? map : new Grid { Children = { map, note } };
     }
 
     private static Control Outputs(MainWindow w)

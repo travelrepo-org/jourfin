@@ -1,0 +1,170 @@
+using Jourfin.Application.Media;
+using Jourfin.Core.Model;
+using Microsoft.Data.Sqlite;
+
+namespace Jourfin.Infrastructure;
+
+/// <summary>
+/// Jourfin's media cache in the local data folder (docs/tasks/0.2/T02): thumbnails as JPEG files, the hashes of
+/// files already read (by path, size and time, so a rescan does not read them again) and imports still to finish.
+/// Nothing here is canonical: deleting the folder loses no project content.
+/// </summary>
+public sealed class MediaCache : IMediaCache, IDisposable
+{
+    private readonly SqliteConnection db;
+    private readonly Lock gate = new();
+
+    /// <summary>A cache in <paramref name="root"/>.</summary>
+    /// <param name="root">The cache folder, such as <c>&lt;data&gt;/cache</c>.</param>
+    public MediaCache(string root)
+    {
+        Root = root;
+        Directory.CreateDirectory(root);
+        db = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = Path.Combine(root, "media.db"), Pooling = false }.ToString());
+        db.Open();
+        Run("""
+            PRAGMA journal_mode = WAL;
+            CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, size INTEGER NOT NULL, modified INTEGER NOT NULL, hash TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS pending (project TEXT NOT NULL, path TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (project, path));
+            """);
+    }
+
+    /// <summary>The cache folder.</summary>
+    public string Root { get; }
+
+    /// <summary>Where the thumbnail of a hash at a size lives.</summary>
+    /// <param name="hash">The original's hash.</param>
+    /// <param name="size">The longest side.</param>
+    public string ThumbnailPath(ContentHash hash, int size) => Path.Combine(Root, "thumbs", hash.Value[..2], $"{hash.Value}-{size}.jpg");
+
+    /// <summary>Whether the thumbnail exists.</summary>
+    /// <param name="hash">The original's hash.</param>
+    /// <param name="size">The longest side.</param>
+    public bool HasThumbnail(ContentHash hash, int size) => File.Exists(ThumbnailPath(hash, size));
+
+    /// <summary>Stores a thumbnail, atomically.</summary>
+    /// <param name="hash">The original's hash.</param>
+    /// <param name="size">The longest side.</param>
+    /// <param name="jpeg">The JPEG bytes.</param>
+    public void PutThumbnail(ContentHash hash, int size, byte[] jpeg)
+    {
+        var path = ThumbnailPath(hash, size);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temp = path + "." + Guid.NewGuid().ToString("N")[..8] + ".tmp";
+        File.WriteAllBytes(temp, jpeg);
+        File.Move(temp, path, overwrite: true);
+    }
+
+    /// <summary>The hash of a file read before, when it has not changed since.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="size">Its size now.</param>
+    /// <param name="modified">Its modification time now, in ticks.</param>
+    public ContentHash? KnownHash(string path, long size, long modified)
+    {
+        lock (gate)
+        {
+            using var c = db.CreateCommand();
+            c.CommandText = "SELECT hash FROM files WHERE path = $p AND size = $s AND modified = $m";
+            c.Parameters.AddWithValue("$p", path);
+            c.Parameters.AddWithValue("$s", size);
+            c.Parameters.AddWithValue("$m", modified);
+            return c.ExecuteScalar() is string h ? ContentHash.Sha256(h) : null;
+        }
+    }
+
+    /// <summary>Remembers a file's hash.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="size">Its size.</param>
+    /// <param name="modified">Its modification time in ticks.</param>
+    /// <param name="hash">Its hash.</param>
+    public void RememberHash(string path, long size, long modified, ContentHash hash)
+    {
+        lock (gate)
+        {
+            using var c = db.CreateCommand();
+            c.CommandText = "INSERT OR REPLACE INTO files (path, size, modified, hash) VALUES ($p, $s, $m, $h)";
+            c.Parameters.AddWithValue("$p", path);
+            c.Parameters.AddWithValue("$s", size);
+            c.Parameters.AddWithValue("$m", modified);
+            c.Parameters.AddWithValue("$h", hash.Value);
+            c.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>Records files to import, so the import continues after a restart.</summary>
+    /// <param name="items">The files.</param>
+    public void AddPending(IEnumerable<PendingImport> items)
+    {
+        lock (gate)
+        {
+            using var tx = db.BeginTransaction();
+            foreach (var item in items)
+            {
+                using var c = db.CreateCommand();
+                c.Transaction = tx;
+                c.CommandText = "INSERT OR REPLACE INTO pending (project, path, source) VALUES ($p, $f, $s)";
+                c.Parameters.AddWithValue("$p", item.Project);
+                c.Parameters.AddWithValue("$f", item.Path);
+                c.Parameters.AddWithValue("$s", item.Source.ToString());
+                c.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
+    }
+
+    /// <summary>Marks files as imported (or no longer wanted).</summary>
+    /// <param name="project">The project file.</param>
+    /// <param name="paths">The files.</param>
+    public void RemovePending(string project, IEnumerable<string> paths)
+    {
+        lock (gate)
+        {
+            using var tx = db.BeginTransaction();
+            foreach (var path in paths)
+            {
+                using var c = db.CreateCommand();
+                c.Transaction = tx;
+                c.CommandText = "DELETE FROM pending WHERE project = $p AND path = $f";
+                c.Parameters.AddWithValue("$p", project);
+                c.Parameters.AddWithValue("$f", path);
+                c.ExecuteNonQuery();
+            }
+            tx.Commit();
+        }
+    }
+
+    /// <summary>Files of a project whose import did not finish.</summary>
+    /// <param name="project">The project file.</param>
+    public IReadOnlyList<PendingImport> Pending(string project)
+    {
+        lock (gate)
+        {
+            using var c = db.CreateCommand();
+            c.CommandText = "SELECT path, source FROM pending WHERE project = $p ORDER BY path";
+            c.Parameters.AddWithValue("$p", project);
+            using var r = c.ExecuteReader();
+            var list = new List<PendingImport>();
+            while (r.Read()) list.Add(new PendingImport(project, r.GetString(0), Guid.Parse(r.GetString(1))));
+            return list;
+        }
+    }
+
+    /// <summary>The size of the thumbnails in bytes.</summary>
+    public long ThumbnailBytes() => Directory.Exists(Path.Combine(Root, "thumbs"))
+        ? new DirectoryInfo(Path.Combine(Root, "thumbs")).EnumerateFiles("*.jpg", SearchOption.AllDirectories).Sum(f => f.Length)
+        : 0;
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        db.Dispose();
+        SqliteConnection.ClearAllPools();
+    }
+
+    private void Run(string sql)
+    {
+        using var c = db.CreateCommand();
+        c.CommandText = sql;
+        c.ExecuteNonQuery();
+    }
+}
