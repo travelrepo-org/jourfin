@@ -1,9 +1,18 @@
 # Building Jourfin
 
 Install a .NET 10 SDK, Git and Python 3. `global.json` accepts any .NET 10 SDK from 10.0.100 on; CI and
-releases use exactly 10.0.401 from `eng/sdk.json`. Check out TravelRepo into `../travelrepo` for local
-development; Jourfin references its public projects, and without the sibling it resolves the TravelRepo
-packages named by `TravelRepoVersion` in `Directory.Build.props`.
+releases use exactly 10.0.401 from `eng/sdk.json`.
+
+Jourfin builds on its own: a clone of this repository is enough. TravelRepo then comes from nuget.org in the
+version `TravelRepoVersion` in `Directory.Build.props`, and the projects that use it restore against their
+second lock file, `packages.nuget.lock.json`. To change TravelRepo and Jourfin together, check out TravelRepo
+into `../travelrepo`: Jourfin then references its projects and uses the usual `packages.lock.json`. Jourfold is
+never needed; tests that compare with Jourfold (the shared brand tokens) skip when it is not beside Jourfin.
+
+After changing a package or `TravelRepoVersion`, regenerate both kinds of lock file: `dotnet restore
+--force-evaluate` with TravelRepo beside Jourfin, and in a clone without it `dotnet restore --force-evaluate
+-p:JourfinNuGetLocks=true`, keeping only the `packages.nuget.lock.json` files that differ from their
+`packages.lock.json`.
 
 ```sh
 dotnet restore --locked-mode
@@ -110,5 +119,7 @@ released). A second job installs those packages with `install.sh` and `install.p
 three systems, runs `jourfin --version`, installs again, creates a project and uninstalls, checking that the
 project stays. It runs on Ubuntu, Windows and macOS against the TravelRepo branch
 with the same name as the current branch when it exists, otherwise TravelRepo's default branch. The
-repository variable `TRAVELREPO_REPOSITORY` can point it at a fork; it defaults to `travelrepo-org/travelrepo`. No job needs credentials,
+repository variable `TRAVELREPO_REPOSITORY` can point it at a fork; it defaults to `travelrepo-org/travelrepo`.
+The `standalone` job builds and tests a checkout of Jourfin alone, with TravelRepo from nuget.org and the
+`packages.nuget.lock.json` files in locked mode, so that path keeps working. No job needs credentials,
 Immich, a GitHub login or network beyond package restore.

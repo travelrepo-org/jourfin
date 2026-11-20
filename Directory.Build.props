@@ -11,6 +11,11 @@
     <Version>0.1.0</Version>
     <!-- TravelRepo package version used when ../travelrepo is not checked out beside this repository. -->
     <TravelRepoVersion>0.13.1</TravelRepoVersion>
+    <!-- With TravelRepo checked out beside Jourfin, its projects are referenced; without it, the packages of
+         TravelRepoVersion come from nuget.org. The two dependency graphs differ only for projects that use TravelRepo,
+         so those keep a second lock file, packages.nuget.lock.json, used when the sibling is absent
+         (docs/development.md). JourfinNuGetLocks=true makes every project use one, to regenerate them. -->
+    <TravelRepoBeside Condition="Exists('$(MSBuildThisFileDirectory)../travelrepo/src/TravelRepo.Core/TravelRepo.Core.csproj')">true</TravelRepoBeside>
     <Authors>Jourfin contributors</Authors>
     <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
     <!-- Public source repository, shown in the About window. -->
@@ -19,6 +24,9 @@
     <!-- Shared package versions, so every project uses the same ones. -->
     <AvaloniaVersion>12.1.4</AvaloniaVersion>
     <SkiaSharpVersion>3.119.4</SkiaSharpVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TravelRepoBeside)' != 'true' and ('$(JourfinNuGetLocks)' == 'true' or Exists('$(MSBuildProjectDirectory)/packages.nuget.lock.json'))">
+    <NuGetLockFilePath Condition="'$(NuGetLockFilePath)' == ''">packages.nuget.lock.json</NuGetLockFilePath>
   </PropertyGroup>
   <ItemGroup>
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />

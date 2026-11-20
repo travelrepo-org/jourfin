@@ -1,0 +1,122 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "TravelRepo.Documents": {
+        "type": "Direct",
+        "requested": "[0.13.1, )",
+        "resolved": "0.13.1",
+        "contentHash": "NLF4ykPBO7qKSZsC5va4bjjcu6oImKSmvtEf9xugK6QGfIJdsgTElbbx03ALoPBKqugC6S2uffOZYbuT/sEDWQ==",
+        "dependencies": {
+          "MimeKit": "4.18.1",
+          "PdfPig": "0.1.16",
+          "System.Security.Cryptography.Pkcs": "10.0.13",
+          "TravelRepo.Core": "0.13.1"
+        }
+      },
+      "TravelRepo.Git": {
+        "type": "Direct",
+        "requested": "[0.13.1, )",
+        "resolved": "0.13.1",
+        "contentHash": "cNoBOCF7cGSa6CC0lpmmLdyavYhMHv4XLVljEizX8r5L7MJiijEjavMkhoVZQd1tAcbtormkJF3z9Nz9HwcBBg==",
+        "dependencies": {
+          "TravelRepo.Repository": "0.13.1"
+        }
+      },
+      "BouncyCastle.Cryptography": {
+        "type": "Transitive",
+        "resolved": "2.7.0",
+        "contentHash": "U+12df8UEWHgBi04YVf/Lgi2dy3SItlIYvHjjEVa/BngCQIzDCDRBk50DDByCfDvSbe5pRNFr3b7UrVK2kMcLw=="
+      },
+      "Humanizer.Core": {
+        "type": "Transitive",
+        "resolved": "2.14.1",
+        "contentHash": "lQKvtaTDOXnoVJ20ibTuSIOf2i0uO0MPbDhd1jm238I+U/2ZnRENj0cktKZhtchBMtCUSRQ5v4xBCUbKNmyVMw=="
+      },
+      "Json.More.Net": {
+        "type": "Transitive",
+        "resolved": "2.1.1",
+        "contentHash": "ZXAKl2VsdnIZeUo1PFII3Oi1m1L4YQjEyDjygHfHln5vgsjgIo749X6xWkv7qFYp8RROES+vOEfDcvvoVgs8kA=="
+      },
+      "JsonPointer.Net": {
+        "type": "Transitive",
+        "resolved": "5.3.1",
+        "contentHash": "3e2OJjU0OaE26XC/klgxbJuXvteFWTDJIJv0ITYWcJEoskq7jzUwPSC1s0iz4wPPQnfN7vwwFmg2gJfwRAPwgw==",
+        "dependencies": {
+          "Humanizer.Core": "2.14.1",
+          "Json.More.Net": "2.1.1"
+        }
+      },
+      "JsonSchema.Net": {
+        "type": "Transitive",
+        "resolved": "7.3.4",
+        "contentHash": "7GggWrdzKrtGWETRn3dcMnmuLSyWaDkBK94TK80LEHQEVz4bmsQc7FYO7qL40RDdZU2YPz5d98aT9lW5OYExuA==",
+        "dependencies": {
+          "JsonPointer.Net": "5.3.1"
+        }
+      },
+      "MimeKit": {
+        "type": "Transitive",
+        "resolved": "4.18.1",
+        "contentHash": "D8AfFVMFVJldWmhQWCziC9nWUN/zayFFBAKpyjVyCeh0tqBiI9jtUVuMrKgWw1EGnCp09msDZldbRvp2jfUehQ==",
+        "dependencies": {
+          "BouncyCastle.Cryptography": "2.7.0",
+          "System.Security.Cryptography.Pkcs": "10.0.0"
+        }
+      },
+      "NodaTime": {
+        "type": "Transitive",
+        "resolved": "3.2.2",
+        "contentHash": "dmju5W0UYC3QP/UJM0juKAZkH0HSDMp0gH91A0+mT9M0kgyM2Jm67hUZPl/WRQLq8Lijjqmdk8kyAViWFWM7dA=="
+      },
+      "PdfPig": {
+        "type": "Transitive",
+        "resolved": "0.1.16",
+        "contentHash": "qQcbsNMYVY+K5ELptax2S8thNMk0+rSQq3H/KdYj3LLcko8yTCz8y5KIvsKxIyAuTN0ZYNnfsZkM+0EvxTwHVA=="
+      },
+      "System.Security.Cryptography.Pkcs": {
+        "type": "Transitive",
+        "resolved": "10.0.13",
+        "contentHash": "a+EovgC1fBnwdlQ6cn3j4JFBfKqiFaFvoAhjisOoSvazLAcIznaBzPQP0oYnvccmeXfqUH1KebVZOxSeH6rMaw=="
+      },
+      "TravelRepo.Core": {
+        "type": "Transitive",
+        "resolved": "0.13.1",
+        "contentHash": "csoLQN5r2lQ9Y8G8Kms3feZJk1epzTYegYIOFavm32xCUAb1C4/1pzhO6wdk7+cCq36hYPgWlCqxwjVe3aah3g==",
+        "dependencies": {
+          "NodaTime": "3.2.2"
+        }
+      },
+      "TravelRepo.Repository": {
+        "type": "Transitive",
+        "resolved": "0.13.1",
+        "contentHash": "nGp8+dj1NNZzLAkVZxNdUuqCxzEcxV1vvvv7tBcaH1P7oJzBZdMBGKwqrXYqiyqxsum4vTjH5QHhK1FeD/8HSw==",
+        "dependencies": {
+          "TravelRepo.Core": "0.13.1",
+          "TravelRepo.Serialization": "0.13.1"
+        }
+      },
+      "TravelRepo.Serialization": {
+        "type": "Transitive",
+        "resolved": "0.13.1",
+        "contentHash": "rQuqbT+z29oAkVE8vnDcMteT9r/8QkyqzIR/Bt2tGz7X7PHG2Nl7DgVLNuPprZmQ0oSb137mEfFfXWjRTdIJEw==",
+        "dependencies": {
+          "JsonSchema.Net": "7.3.4",
+          "TravelRepo.Core": "0.13.1",
+          "YamlDotNet": "16.3.0"
+        }
+      },
+      "YamlDotNet": {
+        "type": "Transitive",
+        "resolved": "16.3.0",
+        "contentHash": "SgMOdxbz8X65z8hraIs6hOEdnkH6hESTAIUa7viEngHOYaH+6q5XJmwr1+yb9vJpNQ19hCQY69xbFsLtXpobQA=="
+      },
+      "jourfin.core": {
+        "type": "Project",
+        "dependencies": {
+          "NodaTime": "[3.2.2, )"
+        }
+      }
+    }
+  }
+}

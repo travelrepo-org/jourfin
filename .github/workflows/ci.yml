@@ -100,6 +100,21 @@ jobs:
             jourfin/artifacts/jourfin-setup-*.exe
             jourfin/artifacts/*.deb
           retention-days: 7
+  # Jourfin alone, as a contributor clones it: TravelRepo from nuget.org (TravelRepoVersion), locked to
+  # packages.nuget.lock.json. Jourfold is not needed either.
+  standalone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the pinned SDK
+        run: cp eng/sdk.json global.json
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: eng/sdk.json
+      - run: test ! -e ../travelrepo
+      - run: dotnet restore Jourfin.sln --locked-mode
+      - run: dotnet build Jourfin.sln -c Release --no-restore
+      - run: dotnet test Jourfin.sln -c Release --no-build --blame-hang-timeout 20m
   # The install scripts against the packages just built, served from a local mirror (JOURFIN_DOWNLOAD_BASE):
   # install, install again, run the command, uninstall and check that projects stay (docs/RELEASES.md §5).
   install:
