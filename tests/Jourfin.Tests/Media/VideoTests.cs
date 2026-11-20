@@ -180,6 +180,24 @@ public sealed class VideoTests
     }
 
     [Fact]
+    public async Task AHeicPhotoGetsItsThumbnailThroughFfmpeg()
+    {
+        var tools = Ffmpeg();
+        var (temp, workspace, cache, import) = await Project(tools);
+        using var _ = temp;
+        using var __ = workspace;
+        using var ___ = cache;
+        var heic = Path.Combine(FormatSupport.Root, "tests", "fixtures", "media", "stripe.heic");
+        await import.ImportAsync([heic], cancellation: TestContext.Current.CancellationToken);
+        var item = Assert.Single(workspace.Document.Library);
+        Assert.Equal("image/heic", item.MediaType);
+        Assert.True(cache.HasThumbnail(item.Hash, 256));
+        using var thumb = SKBitmap.Decode(cache.ThumbnailPath(item.Hash, 256));
+        Assert.Equal((96, 64), (thumb.Width, thumb.Height));
+        Assert.True(thumb.GetPixel(4, 32).Red > 200, "the white stripe is on the left");
+    }
+
+    [Fact]
     public void TheBundledFfmpegIsFoundBeforeTheSystemOne()
     {
         var tools = Ffmpeg();
