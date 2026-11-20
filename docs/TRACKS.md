@@ -32,6 +32,8 @@ in the editor.
 | TCX | `Trackpoint` (time, position, altitude) per lap | |
 | KML / KMZ | `gx:Track` (with times), `LineString` (without), placemarks as markers | KMZ is a ZIP holding a KML. |
 | GeoJSON | `LineString` and `MultiLineString` features; times from a `coordTimes` property when present | Usually drawn routes without time. |
+| Dawarich export | The ZIP [Dawarich](https://dawarich.app) writes: its JSON is a GeoJSON `FeatureCollection` of `Point` features (`[lon, lat]`) with a `timestamp` and, when present, `altitude`, `velocity` and accuracy in the properties, ordered by time; or a GPX | Dawarich's documentation calls the JSON "OwnTracks format", but its export code writes GeoJSON, so both shapes are recognised by their content. Like Google history it can span years: the import asks for the time range first and stores only that range (§2.3). |
+| OwnTracks JSON | Location records (`_type: location`) with `lat`, `lon`, `tst` (Unix time), and `alt`, `acc`, `vel` when present; as a JSON array, an object with a list of locations, one JSON object per line, or OwnTracks Recorder `.rec` lines (`time` tab `*` tab JSON) | From the OwnTracks Recorder and tools that use its format. Long files use the range dialog of §2.3. Records of other types (`waypoint`, `transition`) are skipped. |
 | Google location history | The older Takeout export (`Records.json`, and `Semantic Location History/<year>/<month>.json`) and the newer export from the phone (`Timeline.json` or `location-history.json`, with `semanticSegments`, `timelinePath` and `rawSignals`) | See §2.3. |
 
 Positions without time become a recording without time (§3.4). Elevation is optional everywhere. A file with
@@ -50,9 +52,9 @@ each one's end joined to the next one's start ("Join 60 recordings into one trac
 can accept, change the order, or keep separate tracks. The suggestion follows the rule for everything Jourfin
 derives: it can be overridden and the override survives.
 
-### 2.3 Google location history
+### 2.3 Long histories: Google, Dawarich, OwnTracks
 
-The history often spans years, and other people's travels may be mixed in. The import therefore:
+The history often spans years, and so do a Dawarich export and an OwnTracks Recorder file; all three are imported this way. and other people's travels may be mixed in. The import therefore:
 
 - asks for the **time range** first. It suggests the linked trip's dates, the chapter's days or the span of the
   selected photos, and shows a map preview of only that range;

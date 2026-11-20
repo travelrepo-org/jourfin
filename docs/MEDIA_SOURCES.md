@@ -57,11 +57,11 @@ Sources never write. They never contact anything the user has not configured. A 
 
 ## 4. Tracks
 
-Recordings come in as GPX, FIT, TCX, KML/KMZ, GeoJSON and Google location history (TRACKS.md §2), from files,
+Recordings come in as GPX, FIT, TCX, KML/KMZ, GeoJSON, Dawarich, OwnTracks and Google location history (TRACKS.md §2), from files,
 folders or by dropping many files at once; `IRecordingReader` in `Jourfin.Geo` has one reader per format and
 more can be registered. The original is an asset in the project and the parsed points are stored in the
 document for fast access. A recording remembers its device so camera-to-device matching can be suggested.
-Google location history is cut to the chosen time range before anything is stored. What outputs show is a
+Long histories (Google location history, a Dawarich export, an OwnTracks Recorder file) are cut to the chosen time range before anything is stored. What outputs show is a
 track made from recordings in the track editor.
 
 ## 5. Catalogue
