@@ -78,6 +78,7 @@ public static partial class FfmpegLocator
     private static FfmpegTools? Check(string ffmpeg, FfmpegOrigin origin)
     {
         if (!File.Exists(ffmpeg)) return null;
+        ffmpeg = Path.GetFullPath(ffmpeg);
         var ffprobe = Path.Combine(Path.GetDirectoryName(ffmpeg)!, "ffprobe" + Exe);
         if (!File.Exists(ffprobe)) return null;
         try
