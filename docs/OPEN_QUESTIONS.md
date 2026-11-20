@@ -47,6 +47,13 @@ the few items still open are at the end.
 | 38 | Releases | As Jourfold's, from 0.1.0 on: release pull requests; notes only in `docs/releases/<version>.yaml`, from which `CHANGELOG.md`, the GitHub release text and the app's What's new and change list come; publishing the tag makes a pre-release until files are attached, back to draft on failure; packages for six runtimes, install scripts for Linux, macOS and Windows; update check for GitHub copies. Task T07. | RELEASES.md, tasks/0.1/T07 |
 | 39 | Code names | Alliterative adjective and sea creature (fins, to suit the name), Jourfold's rule with Jourfin's own words; a patch release changes only the adjective, never the letter or the creature. | RELEASES.md §6 |
 
+| 40 | Recordings and tracks | Imported recordings never change; a track is a recipe of recording ranges, cuts, moved points, drawn parts, photo paths and legs, with joins and filters. Fully made-up tracks (a flight) are ordinary tracks. | TRACKS.md §1–3 |
+| 41 | Track editor in 0.2 | The editor comes with the import in 0.2; the views follow their outputs: route on maps, tilted view and elevation profile in 0.3, animation in 0.4 (slideshow) and 0.5 (video). | TRACKS.md §11, ROADMAP |
+| 42 | Map background | The online styles (`street`, `satellite`) come forward from 0.6 to 0.2 as the editor's opt-in background; offline styles remain the default. | TRACKS.md §7, GEO.md §8 |
+| 43 | Track formats | GPX, FIT, TCX, KML/KMZ, GeoJSON and Google location history (older Takeout and the newer export from the phone) from 0.2; Google history is cut to the chosen range before anything is stored. | TRACKS.md §2 |
+| 44 | Tilted view | 2.5D first as a tilted map plane with the track lifted by its elevation and a curtain, offline, with a fixed camera in static outputs and orbit, fly-along and reveal in time; real terrain from an elevation model later (1.x). | TRACKS.md §5.3 |
+| 45 | One container | Elevation belongs to the track; the route on a map, the elevation profile (own element, x by time or distance, pauses kept or trimmed) and the tilted view are views of the same track. | TRACKS.md §5 |
+
 ## Still open
 
 Nothing at the moment. New questions go here with the assumption the documents currently make, so work can continue while they

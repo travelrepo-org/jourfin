@@ -25,7 +25,16 @@ Dates are not promised.
 ## 0.2 Collect
 
 - Folder source, media catalogue, metadata, thumbnails, SQLite cache, import progress.
-- GPX import and track cleaning.
+- Recordings and tracks (TRACKS.md): import of GPX, FIT, TCX, KML/KMZ, GeoJSON and Google location history
+  (only the chosen range is stored); many files at once with the join suggestion; track recipes with recording
+  ranges, cuts, moved points, drawn parts snapped to photos and recordings, photo paths and legs (flight arcs,
+  ferries); joins; filters for spikes, smoothing, simplification, pauses and elevation; format 1.1 with its
+  migration and the `tracks` feature.
+- Track editor: parts list, map with photos chosen by selectors, elevation and speed profile by time or
+  distance with a shared range selection, cut, keep, split, join, draw, legs, statistics; keyboard and screen
+  reader equivalents; every step a command.
+- Online map styles opt-in (`street`, `satellite`; providers from a config file like Jourfold's, attribution
+  baked in), first as the editor's background (moved here from 0.6).
 - `Jourfin.Trip`: link one or several Jourfold trips, snapshots, chapters per day. `--from-trip`.
 - Follow versions: a watcher on linked trips' refs applies each new Jourfold version within seconds as
   one undoable "Updated from trip" step, overrides kept; notice and "Use them now" for unsaved Jourfold
@@ -35,10 +44,11 @@ Dates are not promised.
 - Videos, motion photos and 360° in the library: ffmpeg discovery and the pinned fallback (moved here from
   0.5), `IVideoDecoder`, poster frames, motion photo splitting and Live Photo pairing, 360° detection with
   the "Treat as 360°?" suggestion, raw-file hint; fixtures with generated media (VIDEO_AND_360.md).
-- Timeline fusion and media placement with provenance; camera clock calibration (auto and manual).
+- Timeline fusion from tracks and media placement with provenance; camera clock calibration (auto and manual).
 - Timeline page and the whole-trip map with offline `outline` and `minimal` styles (Natural Earth
   bundled).
-- Fixtures: `tokyo`, `hamburg`, `new-zealand` with synthetic media and tracks.
+- Fixtures: `tokyo`, `hamburg`, `new-zealand` with synthetic media and recordings; `tracks`; one recording
+  fixture per format; `older-version-track` for the 1.0 → 1.1 migration.
 
 ## 0.3 Arrange and the first book
 
@@ -47,7 +57,11 @@ Dates are not promised.
 - Project creation dialog with the storage mode (portable or linked) explained.
 - Storyboard generation and suggestion scoring; "Build a first draft".
 - Rendering: scene graph, photos with crop/rotate/mirror/zoom, text with bundled fonts, maps with tracks
-  and markers, shapes.
+  (per-track styles, provenance, start, end, photo and pause markers) and markers, shapes.
+- Tilted map view (2.5D) with a fixed camera: the map as a plane, the track lifted by its elevation with a
+  curtain (TRACKS.md §5.3).
+- `elevation_profile` element by distance or time with trimmed pauses; track statistics bindings (moved
+  here from 0.5).
 - Canvas editor with selection, move, resize, rotate, crop mode, inspector, undo; keyboard equivalents;
   headless tests.
 - Photo book PDF output with bleed and diagnostics. Reference render tests.
@@ -71,6 +85,9 @@ Dates are not promised.
 - MCP server (attached and headless), `render_preview`, agent guide, "Connect an AI assistant".
 - Video clips in slides (trim, volume, speed) in HTML and presentation mode, motion photo clips, moving
   360° views by keyframes; audio playback decision (ADR).
+- Route animation in slideshows and the presentation mode: the track draws itself, paced by time or
+  distance, with a head symbol (plane, walker, ferry …) or an image, photos popping up along the way, the
+  profile cursor in step; tilted maps with keyframes.
 - Perspective transform for photos; element templates (captioned photo, day badge, statistics).
 - `terrain-soft` and `night` map styles; globe projection for whole-trip maps.
 - Font handling: user font files bundled, system fonts never; diagnostics and "Add a font file".
@@ -79,16 +96,16 @@ Dates are not promised.
 ## 0.5 Video
 
 - Motion templates (including 360° look-around), video clips with sound mixed under the music, moving
-  360° views of photos and videos, map track drawing and follow, frame renderer, ffmpeg encoder, presets 1080p (default) and 4K, H.264 default with H.265 and VP9/WebM options, audio
+  360° views of photos and videos, route animation with follow, orbit, fly-along and reveal on tilted maps,
+  frame renderer, ffmpeg encoder, presets 1080p (default) and 4K, H.264 default with H.265 and VP9/WebM options, audio
   files with fades and loudness normalization.
-- Elevation profile element; chapter and trip statistics.
+- Chapter and trip statistics.
 - Linked mode and re-link flow; missing originals diagnostics.
 
 ## 0.6 Immich and polish
 
 - Immich source with secret store, albums and time ranges, server thumbnails.
-- Online raster map styles opt-in (`street`, `satellite`; providers from a config file like Jourfold's,
-  attribution baked in), routing opt-in.
+- Routing opt-in (drawn parts and legs follow roads or paths).
 - Privacy options in exports (strip metadata, hide places, round coordinates).
 - Screenshot capture tool and README screenshots; user guide; macOS notarisation and Windows code
   signing.
@@ -115,7 +132,9 @@ Dates are not promised.
   `relief` with hill shading from an opt-in elevation service or a bundled coarse raster.
 - People on photos through `IPeopleProvider`: Immich people, Apple Photos people.
 - Trip summary poster output; PPTX slideshow; EPUB; GIF/WebP teaser.
-- FIT and TCX tracks; RAW decoding; HEIC on Linux without system codecs.
+- Elevation from an elevation model for drawn parts and legs; real terrain under the tilted view; GPX export
+  of a track.
+- RAW decoding; HEIC on Linux without system codecs.
 - Online geocoder opt-in to refine chapter titles below the offline gazetteer's level.
 - Writing the PDF back to the trip as a TravelRepo document; TravelRepo extension for tracks, so Jourfold
   can show the recorded route.

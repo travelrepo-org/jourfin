@@ -57,10 +57,12 @@ Sources never write. They never contact anything the user has not configured. A 
 
 ## 4. Tracks
 
-GPX is the track format of v1 (`Jourfin.Geo` parses it). Import from files or folders; FIT and TCX are
-roadmap items (FIT needs the SDK or a managed parser; many watches export GPX anyway). Tracks are assets in
-the project; the parsed points are stored in the document for fast access. A track remembers its device
-name from the GPX metadata so camera-to-device matching can be suggested.
+Recordings come in as GPX, FIT, TCX, KML/KMZ, GeoJSON and Google location history (TRACKS.md §2), from files,
+folders or by dropping many files at once; `IRecordingReader` in `Jourfin.Geo` has one reader per format and
+more can be registered. The original is an asset in the project and the parsed points are stored in the
+document for fast access. A recording remembers its device so camera-to-device matching can be suggested.
+Google location history is cut to the chosen time range before anything is stored. What outputs show is a
+track made from recordings in the track editor.
 
 ## 5. Catalogue
 

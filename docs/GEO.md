@@ -57,24 +57,24 @@ exist. The inspector shows for each camera: offset, basis, number of photos, res
 Tests: a camera set to Europe/Berlin photographing in Asia/Tokyo; a camera that stayed on summer time
 across the end of DST; a phone with correct offsets alongside a camera without.
 
-## 4. Track cleaning
+## 4. Recordings and tracks
 
-Before fusion, each track is cleaned, non-destructively (the original GPX asset stays):
-
-- drop points with impossible speed (> 1200 km/h on ground; configurable per track kind),
-- collapse jitter during pauses (cluster of points within accuracy radius for > 2 minutes → one dwell),
-- split segments at gaps longer than a threshold (default 30 minutes),
-- keep elevation when present; smooth it lightly for profiles.
+Recordings (GPX, FIT, TCX, KML, GeoJSON, Google location history) are imported unchanged. What fusion and
+maps use is a **track**: a recipe of recording ranges, drawn lines, photo paths and legs, with filters for
+spikes, smoothing, simplification, pauses and elevation. The track editor, the model and the filters are in
+[TRACKS.md](TRACKS.md). Cleaning is non-destructive: it is a filter of the track, and the recording and its
+original asset stay as they were. A recording that no track uses does not take part in fusion.
 
 ## 5. Fusion: the trip path
 
 The trip path is a function `position(t)` with provenance, built in layers:
 
-1. **Measured**: inside a cleaned track segment, interpolate linearly between neighboring points
+1. **Measured**: inside a recorded section of a built track (TRACKS.md §3.6), interpolate linearly between neighboring points
    (geodesic interpolation for long gaps). Provenance `measured`; accuracy from the device or 10 m.
 2. **Interpolated**: between the end of one segment and the start of the next within the same
    track or across tracks when the gap is short (default < 2 hours and < 50 km): straight geodesic.
-   Provenance `interpolated`; accuracy grows with gap length.
+   Provenance `interpolated`; accuracy grows with gap length. Drawn parts of a track keep `manual`, legs
+   `inferred`, connecting lines `interpolated`; a trimmed pause or cut range is a gap, not a place.
 3. **Inferred from the trip**: where no track covers `t`:
    - inside a transport leg: along the leg's path (great-circle arc for flights, straight or routed line
      for ground transport) proportionally to time; provenance `inferred`,
@@ -163,7 +163,12 @@ positions use an open shape. Styles may change the exact look but must keep a vi
 unless the user explicitly chooses "hide provenance" for a final render.
 
 Region: `auto` fits all content of the chapter or production with padding; `fixed` bounds; or
-`follow` for videos (the camera follows the path). Labels are placed with a simple collision avoidance.
+`follow` for videos (the camera follows the path). Besides the top view a map can be **tilted** (2.5D): the
+map as a plane in perspective with the track lifted by its elevation and a curtain to the ground, with a
+fixed camera in static outputs and keyframes (orbit, fly-along) in slideshows and videos (TRACKS.md §5.3).
+
+The online styles `street` and `satellite` arrive with the track editor in 0.2, where they serve as the
+editor's background, and can be used in outputs from then on; opt-in as described above. Labels are placed with a simple collision avoidance.
 
 Attribution: tile styles bake the provider's attribution into the map element and the output lists all
 providers used. Natural Earth is public domain and needs none, but the about box names it.
@@ -184,8 +189,8 @@ and the request contains only the two endpoints.
 
 ## 11. Elevation and statistics
 
-From tracks: distance, ascent, descent, max altitude, moving time; the elevation profile element draws
-them. Per chapter and per trip: kilometres by kind (flight, train, car, on foot, inferred vs measured),
+From built tracks: distance, ascent, descent, max altitude, moving time with pauses as decided; the
+elevation profile element draws them by distance or by time (TRACKS.md §5.2). Per chapter and per trip: kilometres by kind (flight, train, car, on foot, inferred vs measured),
 countries visited (from Natural Earth polygons), nights per place, number of photos. These feed the
 `statistics` element and the trip summary template.
 
@@ -201,9 +206,21 @@ places.
 ```csharp
 namespace Jourfin.Geo;
 
+public interface ITrackBuilder
+{
+    BuiltTrack Build(Track recipe, IReadOnlyDictionary<Id<Recording>, Recording> recordings,
+                     IReadOnlyList<MediaItem> media, TripSnapshot? trip, TrackBuildOptions options);
+}
+
+public interface IRecordingReader      // one per format: gpx, fit, tcx, kml, geojson, google-history
+{
+    bool CanRead(string fileName, ReadOnlySpan<byte> head);
+    Task<IReadOnlyList<Recording>> ReadAsync(Stream file, RecordingImportOptions options, CancellationToken ct);
+}
+
 public interface ITripPathBuilder
 {
-    TripPath Build(IReadOnlyList<Track> tracks, TripSnapshot? trip, IReadOnlyList<ClockOffset> clocks,
+    TripPath Build(IReadOnlyList<BuiltTrack> tracks, TripSnapshot? trip, IReadOnlyList<ClockOffset> clocks,
                    IReadOnlyList<ManualAnchor> anchors, FusionOptions options);
 }
 
@@ -227,4 +244,4 @@ public enum Provenance { Measured, Interpolated, Inferred, Manual }
 All operations are pure and deterministic given their inputs, so they are property-testable:
 `Place` never changes provenance from inferred to measured; `Build` with no tracks and no trip returns an
 empty path; interpolation between two points stays on the geodesic within tolerance; calibration with a
-known injected offset recovers it within one second.
+known injected offset recovers it within one second. Track building has its own properties (TRACKS.md §10).

@@ -253,7 +253,9 @@ photos; a slot may declare `prefers: video` for slides and scenes.
 
 Transitions available in v1: cut, dissolve, fade-through-color, slide (direction), map-fly (the map of the
 previous page flies to the region of the next). Motion patterns: none, slow-zoom, zoom-out, pan (direction),
-follow-track (map).
+follow-track (map), and for tilted maps orbit, fly-along and reveal (TRACKS.md §5.3). Themes may define a
+route-animation preset (trail, head symbol); a dashed red trail with a plane is the built-in `adventure`
+preset.
 
 ## 9. Discovery and precedence
 

@@ -19,6 +19,10 @@ pages and exports come in the next milestones (docs/ROADMAP.md).
   the skeleton of your book, slideshow or video. A trip is optional: a plain photo book from a folder works too.
 - **Bring the pictures.** Import photos and videos from folders or an [Immich](https://immich.app) server,
   plus GPX tracks from a watch, phone or bike computer. Other sources can be added.
+- **Tracks the way they should have been recorded.** Join a recording split into many files, cut out the
+  lunch break or the bus ride home, retrace a start you missed along your photos, or draw a flight or a ferry
+  that was never recorded. GPX, FIT, TCX, KML, GeoJSON and Google location history; the recordings themselves
+  never change.
 - **One timeline.** Photo times, track points and the trip's schedule are merged into one timeline with
   positions. Photos without GPS get a position from the track or the trip, marked as estimated. A camera clock
   in the wrong time zone can be corrected once for all its photos.
@@ -26,7 +30,9 @@ pages and exports come in the next milestones (docs/ROADMAP.md).
   video; motion photos keep their clip; 360° photos and videos become a flat view, a panorama strip or a
   little planet, and the view can move in slideshows and videos.
 - **Maps in several styles.** Country outlines with the route, a coloured map, a minimal line, the whole trip
-  or one day, with photos as markers, a flight arc or a hike with its elevation.
+  or one day, with photos as markers, a flight arc or a hike with its elevation profile by distance or time.
+  Tilt the map for a 2.5D view with the route raised by its height; in slideshows and videos the route draws
+  itself with a plane, a walker or your own image moving along it while the camera circles.
 - **Templates, not code.** Pages, slides, scenes and elements come from template files you can copy and
   change. Photos can be placed freely, rotated, mirrored, cropped, zoomed or tilted in perspective. Text uses
   any font on your computer or one you add; fonts travel inside the project file.
@@ -64,6 +70,7 @@ the packages; [docs/development.md](docs/development.md) how to build from sourc
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Solution structure, boundaries, rendering, geo, MCP, packaging |
 | [docs/PROJECT_FORMAT.md](docs/PROJECT_FORMAT.md) | The `.jourfin` file: container, document model, compatibility |
 | [docs/GEO.md](docs/GEO.md) | Timeline fusion, gap filling, map styles |
+| [docs/TRACKS.md](docs/TRACKS.md) | Recordings, the track editor, elevation profiles, tilted and animated routes |
 | [docs/tasks/](docs/tasks/README.md) | Implementation tasks per milestone, for the implementing agent |
 | [docs/mockups/](docs/mockups/README.md) | Static UI mockups of every main view |
 | [docs/VIDEO_AND_360.md](docs/VIDEO_AND_360.md) | Videos, motion photos and 360° on pages |

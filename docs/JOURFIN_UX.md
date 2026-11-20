@@ -174,8 +174,12 @@ List of sources with health (reachable, items, last scan), add source (Folder, I
 re-link when missing, rescan.
 
 ### Tracks
-Imported tracks with device, time span, distance, point count; a small map preview; import; assign a track
-to a camera as calibration helper.
+The project's tracks with kind, time span, distance, ascent and a small map; below them the recordings that no
+track uses yet. Import by dropping any number of files (several consecutive files of one device are offered as
+one joined track). Opening a track opens the **track editor** (TRACKS.md §4): parts and filters on the left,
+the map with photos chosen by selectors in the middle, the elevation or speed profile below with a shared
+range selection, tools to cut, keep, split, join, draw, add legs and move points, and the statistics in the
+inspector. A recording can be assigned to a camera as a calibration helper.
 
 ### Timeline
 The heart of Collect when there is a trip or timed photos, and an empty page otherwise. A horizontal time axis across the trip's days with three lanes: schedule items (from
