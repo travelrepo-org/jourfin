@@ -65,6 +65,41 @@ The history often spans years, and other people's travels may be mixed in. The i
   board;
 - reads the file locally and sends nothing anywhere.
 
+### 2.4 Recordings attached to the trip
+
+A file in one of the formats above that is attached to a schedule item of a linked trip, such as a GPX on the
+hike to Kegon Falls or a FIT on the train to Nikko, is read when the trip is linked and on every "Updated from
+trip" (jourfold-integration.md §4a), without a separate import. Jourfin reads the trip and never writes into it.
+
+- Each such file becomes a recording that remembers where it came from (`from_trip: {trip, item, file}`).
+- Each schedule item with recordings gets **one track**, named after the item. Its kind comes from the item:
+  the transport type for journeys, such as a ferry or a train; the category otherwise, so nature or sightseeing
+  becomes a walk. Its chapter is the item's day. Several files on one item join as in §2.2, in time order.
+- The track is a **suggestion from the trip** (`by: trip`), like everything Jourfin derives. The person's edits
+  to it survive every later update. A deleted track stays deleted: the trip item goes on a list of declined
+  suggestions, and updates do not bring it back. "Make a track again" in the item's menu undoes that.
+- A file that changes in the trip becomes a new recording; the track asks once whether to switch to it, so edits
+  made on the old one are not silently lost. A file removed from the trip leaves its recording in the project
+  (the project is canonical) and marks it "no longer in the trip".
+- A file attached to the trip itself, or to a day, rather than to an item becomes a recording without a track,
+  under "Recordings not in a track".
+
+### 2.5 Duplicates
+
+- **The same file twice**, by hand and as a trip attachment, or imported again: recordings are identified by the
+  content hash of their original, so the second one is recognised and nothing is added. The existing recording
+  gains the second origin (both the item and the import are remembered).
+- **The same way recorded twice**: the same walk as GPX and as FIT, a watch and a phone at the same time, or
+  Google location history over a watch's recording. When two recordings overlap in time by at least 80 % and
+  their positions at the same moments lie within 30 m (median), Jourfin says "looks like the same as …" and
+  suggests keeping one: the more precise one, by recorded accuracy, then elevation present, then point density.
+  The other is not deleted. It stays in the project and shows faintly in the editor as a reference, and the
+  person can swap them in one step. A track built from both keeps only the chosen one in that time range.
+- **Google location history** always gives way to a real recording of the same time: where both exist, its
+  points are only a reference and never part of a suggested track.
+- Partly overlapping recordings, such as a phone that ran on after the watch stopped, are not duplicates. The
+  track can use both, one after the other (§3.3).
+
 ## 3. The track model
 
 A track is a recipe: an ordered list of parts, how they are joined, and filters. Building it is a pure function
@@ -341,6 +376,12 @@ validation, so an assistant can, for example, "cut the lunch break out of the Ke
 - Formats: one fixture per format with the same synthetic walk, all building the same track within tolerance; a
   Google history fixture of two synthetic months from which only one day is stored, and the file is not in
   the project.
+- From the trip: a trip fixture with a GPX on the Kegon Falls item and three one-minute files on the Nara walk
+  gives two tracks with the items' names, kinds and days; an edit survives an update; a deleted track stays
+  deleted; a changed attachment asks before switching.
+- Duplicates: the same GPX by hand and attached to the trip is one recording with two origins; the walk as GPX and
+  as FIT is suggested as a duplicate with the FIT kept (it has accuracy); a phone that ran on after the watch is
+  no duplicate; Google history under a watch recording stays a reference.
 - Untimed and elevation-less tracks: profile by distance, a diagnostic for `x: time`, no invented heights.
 - Views: reference renders of a route, a profile by distance and by time with trimmed pauses, a tilted view, and
   animation frames at 0, 0.5 and 1 of the page time.
@@ -354,7 +395,7 @@ validation, so an assistant can, for example, "cut the lunch break out of the Ke
 
 | Version | Tracks |
 | --- | --- |
-| 0.2 Collect | All import formats, recordings, tracks with all part kinds, joins and filters, the editor with profile, photo selectors and statistics, online map styles opt-in, fusion from tracks. |
+| 0.2 Collect | All import formats, recordings from the trip's attachments with a track per item, duplicate detection, tracks with all part kinds, joins and filters, the editor with profile, photo selectors and statistics, online map styles opt-in, fusion from tracks. |
 | 0.3 First book | `map` element with tracks and per-track styles, the tilted view with a fixed camera, the `elevation_profile` element, track statistics bindings. |
 | 0.4 Slideshow | Route animation with head symbols and the profile cursor in slideshows and the presentation mode; tilted keyframes. |
 | 0.5 Video | The same in video frames: orbit, fly-along and reveal; photos popping up along the route. |

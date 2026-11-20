@@ -215,6 +215,10 @@ device: Garmin Fenix 7
 source_name: 2027-04-05-hike.fit
 source_format: fit            # gpx | fit | tcx | kml | geojson | google-history
 range: null                   # google-history: the imported range {from, to}; the source file is not stored
+origins:                      # where it came from; a second import of the same file adds an origin
+  - {kind: trip, trip: <trip id>, item: <schedule item id>, file: tracks/kegon.gpx}
+  - {kind: import, name: 2027-04-05-hike.fit}
+reference_only: false         # true when it is kept as a reference to a more precise duplicate (TRACKS.md §2.5)
 original: {algorithm: sha256, value: ...}   # the file as imported; for google-history the range written as GPX
 segments:
   - points:
@@ -234,6 +238,8 @@ type: track
 name: To Kegon Falls
 kind: hike
 chapter: <chapter id>         # optional; otherwise by time
+from_trip: {trip: <trip id>, item: <schedule item id>}   # a track suggested from a trip item's attachments
+by: trip                      # trip | user | assistant: who made it; edits are recorded per field as everywhere
 parts:
   - {id: ..., type: recording, recording: <id>, keep: {from: ..., to: ...}, cut: [{from: ..., to: ...}], join: direct}
   - {id: ..., type: drawn, waypoints: [{at: [36.7380, 139.5021], time: null, snap: {media: <id>}}], join: line}

@@ -26,7 +26,8 @@ Dates are not promised.
 
 - Folder source, media catalogue, metadata, thumbnails, SQLite cache, import progress.
 - Recordings and tracks (TRACKS.md): import of GPX, FIT, TCX, KML/KMZ, GeoJSON and Google location history
-  (only the chosen range is stored); many files at once with the join suggestion; track recipes with recording
+  (only the chosen range is stored); many files at once with the join suggestion; files attached to a linked
+  trip's items read on every update, with a track per item; duplicate detection; track recipes with recording
   ranges, cuts, moved points, drawn parts snapped to photos and recordings, photo paths and legs (flight arcs,
   ferries); joins; filters for spikes, smoothing, simplification, pauses and elevation; format 1.1 with its
   migration and the `tracks` feature.
