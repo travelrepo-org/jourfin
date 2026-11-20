@@ -74,24 +74,41 @@ library unless noted.
 | Script | What it does |
 | --- | --- |
 | `eng/version.py` | Prints the version from `Directory.Build.props`; `--codename [version]` the code name, `--travelrepo`, `--check-tag v1.2.3` for releases |
-| `eng/changelog.py` | Writes `CHANGELOG.md` from `docs/releases/*.yaml`; `--check`, `--release-body` (needs PyYAML; used from T07 on) |
+| `eng/changelog.py` | Writes `CHANGELOG.md` from `docs/releases/*.yaml`; `--check` (with `--unreleased` while the current version has no notes yet, as in CI), `--release-body` for the release workflow (needs PyYAML) |
 | `eng/brand.py` | `assets/branding/*.svg` → `src/Jourfin.UI/Theme/Brand.axaml` (mark, small mark, lockups, kind marks) |
 | `eng/icons.py` | `assets/icons/lucide/*.svg` (Lucide 1.51.0, as Jourfold) → `src/Jourfin.UI/Theme/Icons.axaml` |
 | `eng/appicons.cs` | `dotnet run eng/appicons.cs -- assets/branding`: the PNG sizes, `jourfin.ico` and `jourfin.icns` from the marks (SkiaSharp); `--check` compares pixels instead of writing. CI checks the icons on Linux only, where they are made: Skia rasterises edge pixels differently on each system |
 | `eng/wordmark.py` | `uv run --with fonttools python3 eng/wordmark.py`: the wordmark, lockups and monochrome mark from `mark.svg` and Outfit; only when the mark or the name changes |
 | `eng/notices.py` | `licenses/` and `THIRD_PARTY_NOTICES.md` from the lock files and the bundled fonts and icons |
-| `eng/verify.py` | License files, font hashes, release notes (once `docs/releases` exists) and the dependency audit |
+| `eng/verify.py` | License files, font hashes, release notes and `CHANGELOG.md`, and the dependency audit |
 | `eng/package.py` | `--rid <rid>`: the self-contained window and command line in one folder, as `.tar.gz` (Linux, macOS `Jourfin.app`), `.zip` (Windows) and `.deb` |
 | `eng/Screenshots` | `dotnet run --project eng/Screenshots -c Release -- docs/screenshots`: the README images from the real app (docs/screenshots.md) |
 | `eng/windows.iss` | The Inno Setup installer from the Windows package: per user, Start menu, `.jourfin`, `jourfin://`, `jourfin` on `PATH` |
 
-The install scripts and the release workflow come with T07 (docs/RELEASES.md).
+| `install/install.sh`, `install/install.ps1` | The one-line installers attached to every release (docs/install.md) |
+| `.github/workflows/release.yml` | Runs when a release is published on GitHub (docs/RELEASES.md §3) |
+
+## To release
+
+Releases follow [RELEASES.md](RELEASES.md); [install.md](install.md) has the maintainer steps in short.
+
+1. Feature and fix pull requests never touch the version or the release notes.
+2. A release pull request from `release/<version>` holds those branches plus one release commit: `Version` in
+   `Directory.Build.props`, `docs/releases/<version>.yaml` with at least one highlight in English and German,
+   `CHANGELOG.md` from `python eng/changelog.py`, and anything else labelled with the version. Its description says
+   which pull requests to merge first. A patch stays a patch; a new minor version only after asking.
+3. For a feature release, go through [release-smoke.md](release-smoke.md) with a pre-release (`v<version>-rc.1`).
+4. Merge, then publish a GitHub release with the tag `v<Version>` on `main`. The workflow does the rest and turns
+   the release back into a draft with the reason if anything fails.
 
 ## CI
 
 `.github/workflows/ci.yml` builds, tests, regenerates every generated file and fails on a difference (brand
-drawings, icons, app icons, notices), runs `eng/verify.py` and packages for the runner's system (the package is
-uploaded for inspection, never released). It runs on Ubuntu, Windows and macOS against the TravelRepo branch
+drawings, icons, app icons, notices), runs `eng/verify.py` (with the release notes and `CHANGELOG.md`) and
+packages for the runner's system, with the Windows installer on Windows (uploaded for inspection, never
+released). A second job installs those packages with `install.sh` and `install.ps1` from a local mirror on all
+three systems, runs `jourfin --version`, installs again, creates a project and uninstalls, checking that the
+project stays. It runs on Ubuntu, Windows and macOS against the TravelRepo branch
 with the same name as the current branch when it exists, otherwise TravelRepo's default branch. The
 repository variable `TRAVELREPO_REPOSITORY` can point it at a fork; it defaults to `travelrepo-org/travelrepo`. No job needs credentials,
 Immich, a GitHub login or network beyond package restore.

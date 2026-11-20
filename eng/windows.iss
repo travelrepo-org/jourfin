@@ -46,6 +46,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
 Name: "{group}\Jourfin"; Filename: "{app}\Jourfin.Desktop.exe"
 Name: "{autodesktop}\Jourfin"; Filename: "{app}\Jourfin.Desktop.exe"; Tasks: desktopicon
 [Run]
+; The launcher file Jourfold looks for (docs/jourfold-integration.md §1); the app writes it again at every start.
+Filename: "{app}\Jourfin.Desktop.exe"; Parameters: "--write-launcher"; Flags: runhidden waituntilterminated
 Filename: "{app}\Jourfin.Desktop.exe"; Description: "Launch Jourfin"; Flags: nowait postinstall skipifsilent
 
 [Registry]
@@ -62,6 +64,10 @@ Root: HKCU; Subkey: "Software\Classes\Jourfin.Project\shell\open\command"; Value
 ; the jourfin command on the user's PATH
 Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; ValueData: "{olddata};{app}"; Check: NeedsAddPath(ExpandConstant('{app}'))
 
+[UninstallDelete]
+; The launcher file points into the removed copy; projects and settings stay.
+Type: files; Name: "{localappdata}\Jourfin\launcher.json"
+
 [Code]
 function NeedsAddPath(Dir: string): Boolean;
 var
@@ -73,4 +79,21 @@ begin
     exit;
   end;
   Result := Pos(';' + Uppercase(Dir) + ';', ';' + Uppercase(Path) + ';') = 0;
+end;
+
+// Takes the app folder off the user's PATH again when Jourfin is removed.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Path, Dir: string;
+  P: Integer;
+begin
+  if CurUninstallStep <> usPostUninstall then exit;
+  if not RegQueryStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Path) then exit;
+  Dir := ExpandConstant('{app}');
+  P := Pos(';' + Uppercase(Dir) + ';', ';' + Uppercase(Path) + ';');
+  if P = 0 then exit;
+  // P is where ";DIR" starts in Path, or 1 when DIR comes first (then without the separator before it).
+  if P = 1 then Delete(Path, 1, Length(Dir)) else Delete(Path, P - 1, Length(Dir) + 1);
+  if (Length(Path) > 0) and (Path[1] = ';') then Delete(Path, 1, 1);
+  RegWriteExpandStringValue(HKEY_CURRENT_USER, 'Environment', 'Path', Path);
 end;

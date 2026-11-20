@@ -54,9 +54,34 @@ public static class StartView
         body.Children.Add(grid);
 
         var dock = new DockPanel { Children = { top.Also(t => DockPanel.SetDock(t, Dock.Top)) } };
+        if (m.UpdateOffer is { } release) dock.Children.Add(UpdateNotice(w, release).Also(n => DockPanel.SetDock(n, Dock.Top)));
         if (m.FromTrip is { } trip) dock.Children.Add(FromTripBar(w, trip).Also(b => DockPanel.SetDock(b, Dock.Top)));
         dock.Children.Add(new ScrollViewer { Content = new Border { Child = body, HorizontalAlignment = HorizontalAlignment.Center } });
         return dock;
+    }
+
+    /// <summary>A newer Jourfin on GitHub: view it, skip it, or stop looking (docs/RELEASES.md §7).</summary>
+    public static Control UpdateNotice(MainWindow w, Jourfin.Application.AppRelease release)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var view = Ui.Button(s["UpdateView"], "external-link", "compact");
+        view.Click += (_, _) => m.Interaction.Open(release.Page.AbsoluteUri);
+        ToolTip.SetTip(view, release.Page.AbsoluteUri);
+        var skip = Ui.Button(s["UpdateSkip"], null, "ghost", "compact");
+        skip.Click += (_, _) => m.SkipUpdate(release);
+        var stop = Ui.Button(s["UpdateStop"], null, "ghost", "compact");
+        stop.Click += (_, _) => { m.SetUpdateChecks(false); m.Interaction.Toast(s["UpdateStopped"]); };
+        var text = Ui.V(2, Ui.Text(s.Format("UpdateAvailable", release.Title), "strong"), Ui.Text(s.Format("UpdateInstalled", m.Version), "caption"));
+        var notice = new Border
+        {
+            Padding = new Thickness(28, 10),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Child = Ui.Columns("Auto,*,Auto", Ui.Icon("sparkles", 18, "Info").Also(i => i.VerticalAlignment = VerticalAlignment.Center), text.Margin(12, 0),
+                Ui.H(6, view, skip, stop).Also(h => h.VerticalAlignment = VerticalAlignment.Center)),
+        }.Res(Border.BackgroundProperty, "Info.Soft").Res(Border.BorderBrushProperty, "Line");
+        AutomationProperties.SetName(notice, s.Format("UpdateAvailable", release.Title));
+        return notice;
     }
 
     private static Control FromTripBar(MainWindow w, string trip)

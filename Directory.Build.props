@@ -23,5 +23,8 @@
   <ItemGroup>
     <AssemblyMetadata Include="RepositoryUrl" Value="$(RepositoryUrl)" />
     <AssemblyMetadata Include="TravelRepoVersion" Value="$(TravelRepoVersion)" />
+    <!-- Where the build comes from: "github" for the packages on GitHub releases, set by the release workflow
+         (-p:JourfinDistribution or the environment variable). Only those look for updates (docs/RELEASES.md §7). -->
+    <AssemblyMetadata Include="Distribution" Value="$(JourfinDistribution)" Condition="'$(JourfinDistribution)' != ''" />
   </ItemGroup>
 </Project>

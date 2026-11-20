@@ -46,7 +46,7 @@ public sealed record WorkItem(string Key, string Title, bool Done);
 /// settings and saving. Views read it and call its methods; it raises <see cref="Changed"/> when they should be built
 /// again. Every change to the project goes through the workspace's command bus.
 /// </summary>
-public sealed class ShellModel : ObservableObject, IDisposable
+public sealed partial class ShellModel : ObservableObject, IDisposable
 {
     private readonly DispatcherTimer autosave;
 
@@ -454,6 +454,7 @@ public sealed class ShellModel : ObservableObject, IDisposable
             list.Add(new("close", s["CloseProject"], null, "x"));
         }
         list.Add(new("settings", s["Settings"], null, "settings", "Ctrl+,"));
+        list.Add(new("whatsnew", s["WhatsNewInJourfin"], null, "sparkles"));
         list.Add(new("about", s["AboutJourfin"], null, "info"));
         return list;
     }
@@ -480,6 +481,7 @@ public sealed class ShellModel : ObservableObject, IDisposable
             case "close": await CloseAsync(); break;
             case "settings": await Interaction.SettingsAsync(this); break;
             case "about": await Interaction.AboutAsync(this); break;
+            case "whatsnew": await VersionHistoryAsync(); break;
             case var page when page.StartsWith("page:", StringComparison.Ordinal): Navigate(page[5..]); break;
         }
     }

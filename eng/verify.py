@@ -16,6 +16,7 @@ for project in report.get('projects',[]):
   for package in framework.get('topLevelPackages',[])+framework.get('transitivePackages',[]):
    if package.get('vulnerabilities'):issues.append(package['id'])
 if issues:raise SystemExit('Vulnerable packages: '+', '.join(issues))
-# Release notes: complete for this version, and CHANGELOG.md generated from them (once releases start, T07).
-if (root/'docs/releases').is_dir() and subprocess.run([sys.executable,str(root/'eng'/'changelog.py'),'--check']).returncode!=0:raise SystemExit('Release notes or CHANGELOG.md need attention, see above.')
+# Release notes valid and CHANGELOG.md generated from them. The current version may still lack its notes: they come
+# with the release pull request, and the release workflow requires them (docs/RELEASES.md §1). Needs PyYAML.
+if subprocess.run([sys.executable,str(root/'eng'/'changelog.py'),'--check','--unreleased']+(['--github'] if os.environ.get('GITHUB_ACTIONS') else [])).returncode!=0:raise SystemExit('Release notes or CHANGELOG.md need attention, see above.')
 print('License files, font hashes, release notes and dependency audit passed.')

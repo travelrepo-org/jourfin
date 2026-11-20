@@ -319,12 +319,15 @@ public static class ShellViews
         close.Click += async (_, _) => await m.CloseAsync();
         var about = new MenuItem { Header = s["AboutJourfin"], Icon = Ui.Icon("info", 16) };
         about.Click += async (_, _) => await m.Interaction.AboutAsync(m);
+        var whatsNew = new MenuItem { Header = s["WhatsNewInJourfin"], Icon = Ui.Icon("sparkles", 16) };
+        whatsNew.Click += async (_, _) => await m.VersionHistoryAsync();
         menu.Items.Add(undo);
         menu.Items.Add(redo);
         menu.Items.Add(new Separator());
         menu.Items.Add(save);
         menu.Items.Add(close);
         menu.Items.Add(new Separator());
+        menu.Items.Add(whatsNew);
         menu.Items.Add(about);
         return menu;
     }

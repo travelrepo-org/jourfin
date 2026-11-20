@@ -57,8 +57,10 @@ public sealed partial class Dialogs
         body.Children.Add(new SelectableTextBlock { Text = info.Platform, TextWrapping = TextWrapping.Wrap }.Classed("caption").Margin(0, 8, 0, 0));
 
         var copy = Ui.Button(s["CopyDetails"], "copy", "ghost");
+        var history = Ui.Button(s["VersionHistory"], "history", "ghost");
         var close = Action("Close", true);
-        var sheet = new DialogSheet(s["AboutJourfin"], Ui.V(12, body, Footer(copy, close)), 600);
+        var sheet = new DialogSheet(s["AboutJourfin"], Ui.V(12, body, Footer(history, copy, close)), 600);
+        history.Click += async (_, _) => { sheet.Close(); await model.VersionHistoryAsync(); };
         copy.Click += async (_, _) => { await CopyAsync(info.Text(s)); Toast(s["Copied"]); };
         close.Click += (_, _) => sheet.Close();
         await sheet.ShowDialog(owner);

@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using Jourfin.Application;
 using Jourfin.Core;
 using Jourfin.Core.Commands;
 using Jourfin.Core.Model;
@@ -57,12 +58,12 @@ try
                 frame.Save(path, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
                 Console.WriteLine(path);
             }
-            async Task Sheet(string name, Func<Task> open)
+            async Task Sheet(string name, Func<Task> open, string closeKey = "Close")
             {
                 var task = open();
                 await Settle(300);
                 await Capture(name);
-                var close = window.FindControl<Grid>("DialogLayer")!.GetVisualDescendants().OfType<Button>().Last(b => Avalonia.Automation.AutomationProperties.GetName(b) == m.Strings["Close"]);
+                var close = window.FindControl<Grid>("DialogLayer")!.GetVisualDescendants().OfType<Button>().Last(b => Avalonia.Automation.AutomationProperties.GetName(b) == m.Strings[closeKey]);
                 close.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await Settle();
                 await task;
@@ -119,6 +120,16 @@ try
                 await Capture("photos-empty");
                 await Sheet("new-project", () => window.Dialogs.NewProjectAsync(projects, ""));
                 await Sheet("new-output", () => window.Dialogs.NewOutputAsync());
+
+                // Release notes and the update notice, with example notes and a release that never goes online.
+                var notes = ReleaseNotes.Parse([ExampleNotes.Previous, ExampleNotes.Current]);
+                await Sheet("whats-new", () => window.Dialogs.ReleaseNotesAsync(notes.Take(1).ToList(), highlightsOnly: true), "LetsGo");
+                await Sheet("version-history", () => window.Dialogs.ReleaseNotesAsync(notes, highlightsOnly: false));
+                await m.CloseAsync();
+                m.Distribution = AppDistribution.GitHub;
+                m.ReleaseSource = _ => Task.FromResult<AppRelease?>(new AppRelease("0.2.0", $"Jourfin 0.2.0 “{CodeNames.For("0.2.0")}”", new Uri("https://github.com/travelrepo-org/jourfin/releases/tag/v0.2.0")));
+                await m.CheckForUpdatesAsync();
+                await Capture("start-update");
             }
             await m.CloseAsync();
             window.Close();
@@ -163,7 +174,39 @@ public sealed class ScriptedAnswers(Dialogs real) : IInteraction
     public Task<string?> PaletteAsync(IReadOnlyList<Choice> commands) => real.PaletteAsync(commands);
     public Task SettingsAsync(ShellModel model) => real.SettingsAsync(model);
     public Task AboutAsync(ShellModel model) => real.AboutAsync(model);
+    public Task ReleaseNotesAsync(IReadOnlyList<Jourfin.Application.ReleaseNote> releases, bool highlightsOnly) => Task.CompletedTask;
     public Task CopyAsync(string text) => Task.CompletedTask;
     public void Open(string target) { }
     public void Toast(string message) { }
+}
+
+/// <summary>Example release notes for the capture of What's new and the version history; not a real release.</summary>
+internal static class ExampleNotes
+{
+    public const string Previous = """
+        version: 0.1.0-rc.1
+        date: 2027-04-01
+        highlights:
+          - icon: book-open
+            en: "A first look at the window and the project file."
+            de: "Ein erster Blick auf das Fenster und die Projektdatei."
+        """;
+
+    public const string Current = """
+        version: 0.1.0
+        date: 2027-04-20
+        highlights:
+          - icon: book-open
+            en: "Projects for photo books, slideshows, videos and calendars live in one .jourfin file that keeps what it does not know."
+            de: "Projekte für Fotobücher, Diashows, Videos und Kalender stecken in einer .jourfin-Datei, die bewahrt, was sie nicht kennt."
+          - icon: layout-grid
+            en: "Chapters and outputs in a window that looks like Jourfold's, in English and German, light and dark."
+            de: "Kapitel und Ausgaben in einem Fenster, das aussieht wie Jourfold, auf Deutsch und Englisch, hell und dunkel."
+        changes:
+          - en: "The jourfin command creates, inspects and checks projects."
+            de: "Der Befehl jourfin legt Projekte an, zeigt und prüft sie."
+        fixes:
+          - en: "Example entry."
+            de: "Beispieleintrag."
+        """;
 }

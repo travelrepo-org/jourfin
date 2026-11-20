@@ -40,6 +40,9 @@ public partial class App : Avalonia.Application
             var request = StartRequest.Parse(desktop.Args ?? []);
             window.Opened += async (_, _) =>
             {
+                // What's new once after an update, then a look for a newer version (GitHub builds only, once a day).
+                await window.Model.ShowWhatsNewAsync();
+                _ = window.Model.CheckForUpdatesAsync();
                 if (request.Open is { } file) await window.Model.OpenAsync(file);
                 if (request.FromTrip is { } trip)
                 {
@@ -59,7 +62,9 @@ public partial class App : Avalonia.Application
         about.Click += async (_, _) => await window.Model.Interaction.AboutAsync(window.Model);
         var settings = new NativeMenuItem(strings["Settings"] + "…");
         settings.Click += async (_, _) => await window.Model.Interaction.SettingsAsync(window.Model);
-        return new NativeMenu { Items = { about, new NativeMenuItemSeparator(), settings } };
+        var whatsNew = new NativeMenuItem(strings["WhatsNewInJourfin"]);
+        whatsNew.Click += async (_, _) => await window.Model.VersionHistoryAsync();
+        return new NativeMenu { Items = { about, whatsNew, new NativeMenuItemSeparator(), settings } };
     }
 }
 

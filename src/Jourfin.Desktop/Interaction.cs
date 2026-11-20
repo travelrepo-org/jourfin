@@ -54,6 +54,9 @@ public interface IInteraction
     /// <summary>The About dialog.</summary>
     Task AboutAsync(ShellModel model);
 
+    /// <summary>Release notes: the highlights after an update, or every release with all its notes.</summary>
+    Task ReleaseNotesAsync(IReadOnlyList<Jourfin.Application.ReleaseNote> releases, bool highlightsOnly);
+
     /// <summary>Copies text to the clipboard.</summary>
     Task CopyAsync(string text);
 
