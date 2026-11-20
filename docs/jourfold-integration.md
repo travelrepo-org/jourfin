@@ -91,6 +91,9 @@ and because the book stays reproducible ("built from version X").
   has changes not in a version yet. It shows that at the trip chip ("Jourfold has changes not in a version
   yet · Use them now") and on the Trips page; it does not apply them. "Use them now" imports the working
   tree once, and the snapshot says "version X plus unsaved changes" until the next version arrives.
+- **Recordings attached in Jourfold.** Track files attached to schedule items (GPX, FIT, TCX, KML, GeoJSON) come
+  with every update as recordings, and each item gets a suggested track (TRACKS.md §2.4). Attaching a GPX to the
+  hike in Jourfold during the trip is therefore enough for the route to appear in Jourfin.
 - **Per-trip setting** `follow`: `versions` (default), `changes` (every save in Jourfold, applied at once,
   for people who never create versions), `off` (manual "Update from trip" only). The header shows "Trip up
   to date", "Trip changed · updated just now", or "Trip changed · Update" when following is off.

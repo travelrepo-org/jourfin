@@ -54,6 +54,9 @@ the few items still open are at the end.
 | 44 | Tilted view | 2.5D first as a tilted map plane with the track lifted by its elevation and a curtain, offline, with a fixed camera in static outputs and orbit, fly-along and reveal in time; real terrain from an elevation model later (1.x). | TRACKS.md §5.3 |
 | 45 | One container | Elevation belongs to the track; the route on a map, the elevation profile (own element, x by time or distance, pauses kept or trimmed) and the tilted view are views of the same track. | TRACKS.md §5 |
 
+| 46 | Trip attachments | GPX, FIT, TCX, KML and GeoJSON files attached to a linked trip's schedule items are read as recordings on link and every update, and each item gets one track as a suggestion from the trip (name, kind and day from the item); edits survive updates, a deleted track stays deleted. | TRACKS.md §2.4 |
+| 47 | Duplicate recordings | The same file is one recording with several origins. Recordings of the same way (≥ 80 % overlap in time, ≤ 30 m median distance) are recognised and one is suggested, the more precise; the other stays as a reference. Google location history always gives way to a real recording. | TRACKS.md §2.5 |
+
 ## Still open
 
 Nothing at the moment. New questions go here with the assumption the documents currently make, so work can continue while they
