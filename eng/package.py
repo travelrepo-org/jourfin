@@ -21,8 +21,15 @@ sys.path.insert(0, str(root / 'eng'))
 import version as versions  # noqa: E402
 
 # The pinned ffmpeg release of travelrepo-org/ffmpeg, and each runtime's archive with its SHA-256.
-FFMPEG_RELEASE = ''
-FFMPEG = {}
+FFMPEG_RELEASE = 'n9.0.2-61-gd59078794d-jourfin.2'
+FFMPEG = {
+    'linux-x64': ('ffmpeg-linux64-gpl.tar.xz', 'bbf35dfd5ae09e402e05598c21744a04189b0821148b1d22784eb30bf5170db2'),
+    'linux-arm64': ('ffmpeg-linuxarm64-gpl.tar.xz', 'ad35cae4fb0dff691dbb0664898ff5ef73201b98e9128311961dc325e552f69a'),
+    'win-x64': ('ffmpeg-win64-gpl.zip', '25cf0c16c17eddf7a0afaf9718eb6268fddf179868464847aadce4ac0ff1c337'),
+    'win-arm64': ('ffmpeg-winarm64-gpl.zip', '6ba7ff370975e320ce3c544f393a19212e60dba0b25152d160b566195c9debed'),
+    'osx-arm64': ('ffmpeg-macosarm64-lgpl.tar.xz', 'b1a72d04dfa2166b6f59a08b43aa32e5cc42b2431ecb37436054eac387d14366'),
+    'osx-x64': ('ffmpeg-macos64-lgpl.tar.xz', '96b9d8d3cdba3bc0acf76c1ed813075589009cc00616d749f817d104ca910a90'),
+}
 DEB_ARCH = {'linux-x64': 'amd64', 'linux-arm64': 'arm64'}
 RIDS = ['linux-x64', 'linux-arm64', 'win-x64', 'win-arm64', 'osx-arm64', 'osx-x64']
 
