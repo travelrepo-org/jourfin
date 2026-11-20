@@ -65,8 +65,9 @@ package version `TravelRepoVersion` from `Directory.Build.props`, exactly as Jou
 │   │                                 IMediaSource, ITemplateCatalog, validation, diagnostics
 │   ├── Jourfin.Format/               .jourfin container: ZIP I/O, YAML, schema validation, migrations,
 │   │                                 unknown-field preservation, asset store, font bundling
-│   ├── Jourfin.Geo/                  GPX, EXIF-GPS, timeline fusion, interpolation, inference from the
-│   │                                 trip, camera clock calibration, geodesics, projections, map data
+│   ├── Jourfin.Geo/                  recording readers (GPX, FIT, TCX, KML, GeoJSON, Google history),
+│   │                                 track building, EXIF-GPS, timeline fusion, interpolation, inference
+│   │                                 from the trip, clock calibration, geodesics, projections, map data
 │   ├── Jourfin.Trip/                 TravelRepo adapter: load a trip, extract chapters, places, stays,
 │   │                                 transport legs, people; trip reference and re-link
 │   ├── Jourfin.Media/                media catalogue, metadata extraction, thumbnails/proxies, dedup,
@@ -139,7 +140,8 @@ and `System.IO.Compression`.
 
 ### Jourfin.Geo
 
-Owns: GPX parsing, EXIF GPS reading, track cleaning (outliers, pauses), the fusion algorithm, interpolation
+Owns: recording readers per format, track building from recipes (parts, joins, filters: spikes,
+smoothing, simplification, pauses, elevation; TRACKS.md), EXIF GPS reading, the fusion algorithm, interpolation
 and inference, clock-offset estimation, great-circle arcs, projections, map data access (Natural Earth
 shapes, bundled), route simplification, bounds fitting. Depends on Core and Noda Time. No rendering.
 
@@ -298,7 +300,7 @@ server is a bug. Commands carry an origin (user, assistant, template rebuild) th
 See [GEO.md](GEO.md). Summary:
 
 ```text
-tracks (UTC)  photos (camera local + offset)  trip (zoned schedule, places, legs, stays)
+tracks (built from recordings, UTC)  photos (camera local + offset)  trip (zoned schedule, places, legs, stays)
       \              |                               /
        -> normalize to Instant with confidence  <---
        -> clock calibration per camera (auto from overlap, or manual anchor)

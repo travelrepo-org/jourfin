@@ -65,6 +65,8 @@ the pool to come back to, for the next production or the next draft.
   TravelRepo times are zoned. Every fusion step says which it is working with.
 - Every position has a provenance (`measured`, `interpolated`, `inferred`, `manual`) and keeps it through
   rendering. Never present an inferred position as measured.
+- Imported recordings never change. A track is a recipe (parts, joins, filters) built from them
+  (docs/TRACKS.md); edits change the recipe and address points by time or distance, never by index.
 - Tests cover DST transitions, a camera clock on the wrong zone, a trip across the date line, photos without
   any location data, and a trip without any track.
 - Without a trip, chapters come from time and distance clustering and titles from the bundled offline

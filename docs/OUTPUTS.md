@@ -97,7 +97,9 @@ it uses the renderer live and needs no export.
 `Jourfin.Outputs.Video`. Capabilities: Time, Audio.
 
 - Frames rendered by `Jourfin.Rendering` at `fps` with page time `t` sampled per frame; motion templates
-  animate crops and transforms; map `animate` draws tracks progressively and `follow` moves the region.
+  animate crops and transforms; map `animate` draws tracks progressively with a moving symbol or image,
+`follow` moves the region, a tilted map orbits or flies along, and an elevation profile's cursor moves in
+step (TRACKS.md §5).
 - Transitions blend consecutive pages over their duration.
 - Video elements play their clip (start, end, speed) decoded through `IVideoDecoder`; 360° sources are
   projected per frame with the element's view and its keyframes (VIDEO_AND_360.md). Clip sound is mixed

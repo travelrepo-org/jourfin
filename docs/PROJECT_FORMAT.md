@@ -15,7 +15,8 @@ project.jourfin
 ├── document/
 │   ├── project.yaml             trips, sources, clocks, themes, fonts, order of the outputs, privacy
 │   ├── media.yaml               media catalogue entries
-│   ├── tracks/<id>.yaml         one track per file (segments and points)
+│   ├── recordings/<id>.yaml     one imported recording per file (segments and points; 1.1)
+│   ├── tracks/<id>.yaml         one track per file: parts, joins and filters (1.1; TRACKS.md)
 │   ├── trip/<id>.yaml           one imported trip skeleton per linked trip (days, places, legs, stays, people; 0.2)
 │   ├── storyboard.yaml
 │   └── productions/<id>.yaml    one production per file, with its pages and elements
@@ -36,7 +37,7 @@ Rules:
   asset entries are copied from the previous archive. A failed save leaves the previous file intact.
 - A document whose part of the project did not change is written back with its exact bytes, also when
   another tool wrote it; only changed documents and the manifest's `modified` differ after a save.
-- An asset is kept when the model needs it (an item stored in the file, its motion clip, a track's GPX, a
+- An asset is kept when the model needs it (an item stored in the file, its motion clip, a recording's original, a
   font) or when any document mentions its hash, so assets of data from a newer version stay. Others are
   dropped. A needed asset that is neither in the file nor provided stops the save with `asset.missing`;
   bytes that do not match their hash stop it with `asset.hash-mismatch`.
@@ -201,23 +202,55 @@ is where in the clip the photo was taken.
 `position.provenance` is required whenever `position` is present. A reader that finds a position without
 provenance treats it as `manual` and reports a warning.
 
-### 3.3 Tracks
+### 3.3 Recordings and tracks
+
+A **recording** is an imported file's points, unchanged (TRACKS.md §2). From format 1.1 it lives in
+`document/recordings/<id>.yaml`:
 
 ```yaml
 id: ...
-type: track
-name: Morning hike
+type: recording
+name: Kegon Falls walk
 device: Garmin Fenix 7
-source_name: 2027-04-05-hike.gpx
+source_name: 2027-04-05-hike.fit
+source_format: fit            # gpx | fit | tcx | kml | geojson | google-history
+range: null                   # google-history: the imported range {from, to}; the source file is not stored
+original: {algorithm: sha256, value: ...}   # the file as imported; for google-history the range written as GPX
 segments:
   - points:
-      - [2027-04-05T00:12:03Z, 35.01201, 135.76822, 54.2]   # time, lat, lon, ele? as compact lists
+      - [2027-04-05T00:12:03Z, 36.73801, 139.50192, 1268.4]   # time, lat, lon, ele? as compact lists
       - ...
 extensions: {}
 ```
 
-Points use compact flow sequences; this is the one place where flow style is allowed, because tracks
-have thousands of points. The original GPX is kept as an asset for export and audit.
+Points use compact flow sequences; this is the one place where flow style is allowed, because recordings
+have thousands of points. A point without time starts with `null`.
+
+A **track** is a recipe of parts, joins and filters (TRACKS.md §3), in `document/tracks/<id>.yaml`:
+
+```yaml
+id: ...
+type: track
+name: To Kegon Falls
+kind: hike
+chapter: <chapter id>         # optional; otherwise by time
+parts:
+  - {id: ..., type: recording, recording: <id>, keep: {from: ..., to: ...}, cut: [{from: ..., to: ...}], join: direct}
+  - {id: ..., type: drawn, waypoints: [{at: [36.7380, 139.5021], time: null, snap: {media: <id>}}], join: line}
+  - {id: ..., type: photos, select: {chapter: <id>, has_position: true}}
+  - {id: ..., type: leg, from: {place: <trip place id>}, to: {point: [34.43, 135.24]}, shape: great_circle, kind: flight}
+filters:
+  spikes: {on: true}
+  smooth: {on: true, strength: light}
+  simplify: {on: false, tolerance_m: 3}
+  pauses: {on: true, min: PT3M, radius_m: 25, decisions: [{at: 2027-04-05T02:55:00Z, action: trim}]}
+  elevation: {smooth: light, fill_gaps: true, offsets: [{part: <id>, metres: -4.0}]}
+extensions: {}
+```
+
+Parts, waypoints, cuts and pause decisions are addressed by time or distance, never by index. The built
+track is derived and may be cached under `cache/`; it is never canonical. Map elements name tracks
+(`tracks: [id]`), and elevation profile elements likewise (TRACKS.md §5).
 
 ### 3.4 Trip snapshots
 
@@ -335,7 +368,15 @@ pages:
         style: jourfin.maps.outline
         region: {auto: true, padding: 0.1}
         layers: [land, borders, track, legs, media_markers, place_labels, attribution]
-        animate: {kind: draw_track, duration: PT4S}       # video only
+        tracks: [<track id>]                             # default: the chapter's tracks
+        view: {mode: top}                                # top | tilted, with bearing, pitch, lift, keyframes (TRACKS.md §5.3)
+        animate: {kind: draw_track, pacing: time, duration: PT4S, head: {symbol: walker}}   # slideshow and video
+      - id: ...
+        type: elevation_profile
+        frame: {...}
+        tracks: [<track id>]
+        x: distance                                      # distance | time
+        pauses: trim
       - id: ...
         type: text
         frame: {...}
@@ -468,6 +509,13 @@ From 0.2 on each release adds its samples to `samples/compat/`, and a test opens
 code.
 
 ## 9. Format changelog
+
+- 1.1 (planned for 0.2): `document/recordings/` (imported recordings, `type: recording`) and track recipes in
+  `document/tracks/` (`type: track` with parts, joins and filters); the `elevation_profile` element and the map
+  element's `tracks`, `view` and richer `animate`. The 1.0 → 1.1 migration moves a 1.0 `type: track` document
+  (points) to `recordings/` and creates a track with one recording part for it. Files that use track recipes
+  list the feature `tracks` in `features`, so Jourfin 0.1 opens them read-only instead of misreading them.
+  Fixture pair `older-version-track` (before, after) and fixture `tracks`.
 
 - 1.0 (draft): initial. Fixed in 0.1: fonts in `project.yaml` with bytes in the asset store; `outputs`
   orders the productions; suggested values as value, `_suggestion` and `_by`; an unknown element type is
