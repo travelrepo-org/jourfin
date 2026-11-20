@@ -53,11 +53,31 @@ public static class PageViews
             "Sources" => Ui.EmptyState("folder", s["SourcesEmptyTitle"], s["SourcesEmptyBody"], Action("AddSource", "plus", null)),
             "Tracks" => Ui.EmptyState("route", s["TracksEmptyTitle"], s["TracksEmptyBody"], Action("AddTrack", "plus", null)),
             "Timeline" => Ui.EmptyState("chart-gantt", s["TimelineEmptyTitle"], s["TimelineEmptyBody"]),
-            "Map" => Ui.EmptyState("map", s["MapEmptyTitle"], s["MapEmptyBody"]),
+            "Map" => MapPage(w),
             "Storyboard" => Ui.EmptyState("layout-grid", s["StoryboardEmptyTitle"], s["StoryboardEmptyBody"], Action("NewChapter", "plus", m.NewChapterAsync)),
             "Pages" => Ui.EmptyState("book-open", s["PagesEmptyTitle"], s["PagesEmptyBody"], Action("NewOutput", "plus", m.NewOutputAsync)),
             _ => Ui.EmptyState("layers", s["OutputsEmptyTitle"], s["OutputsEmptyBody"], Action("NewOutput", "plus", m.NewOutputAsync)),
         };
+    }
+
+    /// <summary>The whole project on one map (T01: the map itself; photos, tracks and places arrive with T09).</summary>
+    private static Control MapPage(MainWindow w)
+    {
+        var s = w.Model.Strings;
+        var map = new MapView { Language = s.Language };
+        Avalonia.Automation.AutomationProperties.SetName(map, s["Map"]);
+        Avalonia.Automation.AutomationProperties.SetHelpText(map, s["MapKeys"]);
+        var note = new Border
+        {
+            Child = Ui.EmptyState("map", s["MapEmptyTitle"], s["MapEmptyBody"]).Also(e => e.Margin = new Thickness(24, 16)),
+            CornerRadius = new CornerRadius(12),
+            BorderThickness = new Thickness(1),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Bottom,
+            Margin = new Thickness(24),
+            MaxWidth = 520,
+        }.Res(Border.BackgroundProperty, "Bg.Surface").Res(Border.BorderBrushProperty, "Line");
+        return new Grid { Children = { map, note } };
     }
 
     private static Control Outputs(MainWindow w)

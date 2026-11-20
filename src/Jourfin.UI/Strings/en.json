@@ -393,5 +393,6 @@
   "UpdateStop": "Stop checking for updates",
   "UpdateStopped": "Jourfin no longer checks for new versions. You can turn it back on in Settings.",
   "UpdateChecks": "Check for new versions",
-  "UpdateChecksHint": "Asks GitHub once a day for a newer version. Only the app’s name and version are sent."
+  "UpdateChecksHint": "Asks GitHub once a day for a newer version. Only the app’s name and version are sent.",
+  "MapKeys": "Arrow keys move the map, plus and minus zoom, Home shows everything."
 }

@@ -1,0 +1,19 @@
+# The dark variant of the default theme, for the app in dark mode, videos and slideshows (docs/TEMPLATES.md §5).
+id: jourfin.themes.calm-night
+kind: theme
+version: 1
+colors:
+  bg: "#0E2135"
+  text: "#E7F0F5"
+  muted: "#A8BACA"
+  accent: "#3EC6B0"
+  accent-soft: "#123E45"
+  map-land: "#1B3247"
+  map-water: "#0B1C2F"
+  map-coast: "#3D6684"
+  map-river: "#24506E"
+  map-border: "#4A6A86"
+  map-label: "#A8BACA"
+  track: "#3EC6B0"
+  inferred: "#7D93A7"
+  drawn: "#A9A4F2"

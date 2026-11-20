@@ -1,0 +1,333 @@
+using Jourfin.Geo;
+using Jourfin.Templates;
+using SkiaSharp;
+
+namespace Jourfin.Rendering.Maps;
+
+/// <summary>
+/// Draws maps from the bundled Natural Earth data in a declarative style (docs/GEO.md §8): the same call for the
+/// app's map views, bitmaps and later the pages of outputs. Deterministic for a given scene.
+/// </summary>
+public static class MapRenderer
+{
+    private static readonly string[] AreaLayers = ["land", "lakes"];
+    private static readonly string[] LineLayers = ["rivers", "coastline", "regions", "borders"];
+
+    /// <summary>The camera that shows <paramref name="bounds"/> in a viewport, with padding in pixels.</summary>
+    /// <param name="bounds">What to show.</param>
+    /// <param name="width">Viewport width in pixels.</param>
+    /// <param name="height">Viewport height in pixels.</param>
+    /// <param name="padding">Free space on every side in pixels.</param>
+    /// <param name="projection">The projection; Mercator by default.</param>
+    public static MapCamera Fit(GeoBounds bounds, int width, int height, double padding = 24, IProjection? projection = null)
+    {
+        projection ??= Projections.Mercator;
+        var (x0, y0) = projection.Forward(bounds.North, bounds.West);
+        var (x1, y1) = projection.Forward(bounds.South, bounds.East);
+        var (cx, cy) = ((x0 + x1) / 2, (y0 + y1) / 2);
+        var spanX = Math.Max(Math.Abs(x1 - x0), 1e-9);
+        var spanY = Math.Max(Math.Abs(y1 - y0), 1e-9);
+        var world = Math.Min((width - 2 * padding) / spanX, (height - 2 * padding) / spanY);
+        var zoom = Math.Clamp(Math.Log2(Math.Max(world, 1) / 256), MapCamera.MinZoom, MapCamera.MaxZoom);
+        var center = projection.Inverse(cx, cy);
+        return new MapCamera(center with { Longitude = Geodesy.Normalize(center.Longitude) }, zoom);
+    }
+
+    /// <summary>The pixel position of a point in a scene; longitudes are taken in the world copy nearest the centre.</summary>
+    /// <param name="scene">The scene.</param>
+    /// <param name="point">The point.</param>
+    public static SKPoint ToScreen(MapScene scene, GeoPoint point)
+    {
+        var lon = Geodesy.Unwrap([scene.Camera.Center.Longitude, point.Longitude]).Last();
+        var (x, y) = scene.Projection.Forward(point.Latitude, lon);
+        var (cx, cy) = scene.Projection.Forward(scene.Camera.Center.Latitude, scene.Camera.Center.Longitude);
+        var world = WorldPixels(scene.Camera.Zoom);
+        return new SKPoint((float)((x - cx) * world + scene.Width / 2.0), (float)((y - cy) * world + scene.Height / 2.0));
+    }
+
+    /// <summary>The position under a pixel of a scene.</summary>
+    /// <param name="scene">The scene.</param>
+    /// <param name="pixel">The pixel.</param>
+    public static GeoPoint FromScreen(MapScene scene, SKPoint pixel)
+    {
+        var (cx, cy) = scene.Projection.Forward(scene.Camera.Center.Latitude, scene.Camera.Center.Longitude);
+        var world = WorldPixels(scene.Camera.Zoom);
+        var p = scene.Projection.Inverse(cx + (pixel.X - scene.Width / 2.0) / world, cy + (pixel.Y - scene.Height / 2.0) / world);
+        return p with { Longitude = Geodesy.Normalize(p.Longitude) };
+    }
+
+    /// <summary>The camera moved by a number of pixels; positive values move the view east and south.</summary>
+    /// <param name="scene">The scene.</param>
+    /// <param name="dx">Pixels east.</param>
+    /// <param name="dy">Pixels south.</param>
+    public static MapCamera Pan(MapScene scene, double dx, double dy)
+    {
+        var center = FromScreen(scene, new SKPoint((float)(scene.Width / 2.0 + dx), (float)(scene.Height / 2.0 + dy)));
+        return scene.Camera with { Center = center with { Latitude = Math.Clamp(center.Latitude, -84, 84) } };
+    }
+
+    /// <summary>The camera zoomed by <paramref name="delta"/> levels, keeping the position under <paramref name="anchor"/> in place.</summary>
+    /// <param name="scene">The scene.</param>
+    /// <param name="delta">Levels in (positive) or out (negative).</param>
+    /// <param name="anchor">The pixel that stays put; the centre when null.</param>
+    public static MapCamera ZoomAt(MapScene scene, double delta, SKPoint? anchor = null)
+    {
+        var zoom = Math.Clamp(scene.Camera.Zoom + delta, MapCamera.MinZoom, MapCamera.MaxZoom);
+        var at = anchor ?? new SKPoint(scene.Width / 2f, scene.Height / 2f);
+        var fixedPoint = FromScreen(scene, at);
+        var (fx, fy) = scene.Projection.Forward(fixedPoint.Latitude, Geodesy.Unwrap([scene.Camera.Center.Longitude, fixedPoint.Longitude]).Last());
+        var world = WorldPixels(zoom);
+        var center = scene.Projection.Inverse(fx - (at.X - scene.Width / 2.0) / world, fy - (at.Y - scene.Height / 2.0) / world);
+        return new MapCamera(center with { Longitude = Geodesy.Normalize(center.Longitude), Latitude = Math.Clamp(center.Latitude, -84, 84) }, zoom);
+    }
+
+    /// <summary>The whole world's width in pixels at a zoom.</summary>
+    /// <param name="zoom">The zoom.</param>
+    public static double WorldPixels(double zoom) => 256 * Math.Pow(2, zoom);
+
+    /// <summary>Which Natural Earth scale the data comes from at a zoom: coarse for the world, detailed close up.</summary>
+    /// <param name="zoom">The zoom.</param>
+    public static int ScaleAt(double zoom) => zoom < 2.5 ? 110 : zoom < 5.5 ? 50 : 10;
+
+    /// <summary>Draws a scene onto a canvas, filling (0, 0, width, height).</summary>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="scene">The scene.</param>
+    public static void Draw(SKCanvas canvas, MapScene scene)
+    {
+        var view = new View(scene);
+        canvas.Save();
+        canvas.ClipRect(new SKRect(0, 0, scene.Width, scene.Height));
+        canvas.Clear(Color(scene, scene.Style.Background) ?? SKColors.White);
+        var data = MapData.Default;
+        var scale = ScaleAt(scene.Camera.Zoom);
+        foreach (var name in AreaLayers) DrawLayer(canvas, view, data, name, scale);
+        foreach (var name in LineLayers) DrawLayer(canvas, view, data, name, scale);
+        foreach (var line in scene.Lines) DrawLine(canvas, view, line);
+        foreach (var marker in scene.Markers) DrawMarker(canvas, view, marker);
+        if (scene.Labels) DrawLabels(canvas, view, data, scale);
+        DrawAttribution(canvas, view);
+        canvas.Restore();
+    }
+
+    /// <summary>Renders a scene into a new bitmap.</summary>
+    /// <param name="scene">The scene.</param>
+    public static SKBitmap Render(MapScene scene)
+    {
+        var bitmap = new SKBitmap(new SKImageInfo(scene.Width, scene.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
+        using var canvas = new SKCanvas(bitmap);
+        Draw(canvas, scene);
+        return bitmap;
+    }
+
+    private static SKColor? Color(MapScene scene, string? value) =>
+        scene.Theme.Resolve(value) is { } hex && SKColor.TryParse(hex, out var c) ? c : null;
+
+    private static float Points(MapScene scene, double pt) => (float)(pt * scene.PixelsPerPoint);
+
+    private static void DrawLayer(SKCanvas canvas, View view, MapData data, string name, int scale)
+    {
+        if (!view.Scene.Style.Layers.TryGetValue(name, out var style) || !style.VisibleAt(view.Scene.Camera.Zoom)) return;
+        var layer = data.Layer(name, scale);
+        if (layer is null) return;
+        var fill = Color(view.Scene, style.Fill);
+        var stroke = Color(view.Scene, style.Stroke);
+        if (fill is null && stroke is null) return;
+        using var path = new SKPath { FillType = SKPathFillType.EvenOdd };
+        foreach (var offset in view.Copies)
+        {
+            foreach (var feature in layer.Features)
+            {
+                if (!view.Intersects(feature, offset)) continue;
+                foreach (var part in feature.Parts) view.Append(path, part, offset, close: layer.Geometry == MapGeometry.Polygon);
+            }
+        }
+        if (layer.Geometry == MapGeometry.Polygon && fill is { } f)
+        {
+            using var paint = new SKPaint { Color = f, IsAntialias = true, Style = SKPaintStyle.Fill };
+            canvas.DrawPath(path, paint);
+        }
+        // Areas cut into grid cells (land everywhere, lakes at 1:10m) are never outlined: their cell edges are not shores.
+        // Lines are stroked, and so are the uncut lakes of the coarser scales.
+        if (stroke is { } s && (layer.Geometry == MapGeometry.Line || name == "lakes" && layer.Scale != 10))
+        {
+            using var paint = Stroke(view.Scene, s, style.WidthPt, style.Dash);
+            canvas.DrawPath(path, paint);
+        }
+    }
+
+    private static SKPaint Stroke(MapScene scene, SKColor color, double widthPt, IReadOnlyList<double> dash)
+    {
+        var width = Points(scene, widthPt);
+        var paint = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = width, StrokeCap = SKStrokeCap.Round, StrokeJoin = SKStrokeJoin.Round };
+        if (dash.Count > 0) paint.PathEffect = SKPathEffect.CreateDash([.. dash.Select(d => (float)(d * width))], 0);
+        return paint;
+    }
+
+    private static void DrawLine(SKCanvas canvas, View view, MapLine line)
+    {
+        if (line.Points.Count < 2) return;
+        var key = line.Kind switch
+        {
+            MapLineKind.Interpolated => "path_interpolated",
+            MapLineKind.Inferred => "path_inferred",
+            MapLineKind.Manual => "path_manual",
+            MapLineKind.Leg => "legs",
+            _ => "track",
+        };
+        if (!view.Scene.Style.Layers.TryGetValue(key, out var style) && !view.Scene.Style.Layers.TryGetValue("track", out style)) return;
+        if (Color(view.Scene, line.Color ?? style.Stroke) is not { } color) return;
+        var points = line.Kind == MapLineKind.Leg && line.Points.Count == 2
+            ? Geodesy.GreatCircle(line.Points[0], line.Points[1], 96)
+            : line.Points;
+        var lons = Geodesy.Unwrap(points.Select(p => p.Longitude)).ToList();
+        using var path = new SKPath();
+        foreach (var offset in view.Copies)
+        {
+            for (var i = 0; i < points.Count; i++)
+            {
+                var p = view.Project(points[i].Latitude, lons[i] + offset * 360);
+                if (i == 0) path.MoveTo(p);
+                else path.LineTo(p);
+            }
+        }
+        using var paint = Stroke(view.Scene, color, style.WidthPt, style.Dash);
+        canvas.DrawPath(path, paint);
+    }
+
+    private static void DrawMarker(SKCanvas canvas, View view, MapMarker marker)
+    {
+        if (!view.Scene.Style.Layers.TryGetValue("media_markers", out var style) || Color(view.Scene, style.Fill) is not { } color) return;
+        var r = Points(view.Scene, style.SizePt) / 2 + 1;
+        foreach (var offset in view.Copies)
+        {
+            var p = view.Project(marker.At.Latitude, view.Near(marker.At.Longitude) + offset * 360);
+            using var ring = new SKPaint { Color = SKColors.White, IsAntialias = true, Style = SKPaintStyle.Fill };
+            canvas.DrawCircle(p, r + 1.5f, ring);
+            using var dot = new SKPaint { Color = color, IsAntialias = true, Style = marker.Inferred ? SKPaintStyle.Stroke : SKPaintStyle.Fill, StrokeWidth = 1.6f };
+            canvas.DrawCircle(p, marker.Inferred ? r - 0.8f : r, dot);
+        }
+    }
+
+    private static void DrawLabels(SKCanvas canvas, View view, MapData data, int scale)
+    {
+        var taken = new List<SKRect>();
+        var zoom = view.Scene.Camera.Zoom;
+        if (view.Scene.Style.Layers.TryGetValue("country_labels", out var countryStyle) && countryStyle.VisibleAt(zoom) && data.Layer("countries", 50) is { } countries)
+        {
+            foreach (var feature in countries.Features.OrderBy(f => double.TryParse(countries.Property(f, "min_label"), System.Globalization.CultureInfo.InvariantCulture, out var m) ? m : 99))
+            {
+                if (!double.TryParse(countries.Property(feature, "min_label"), System.Globalization.CultureInfo.InvariantCulture, out var minLabel) || minLabel > zoom + 1.5) continue;
+                if (!double.TryParse(countries.Property(feature, "label_x"), System.Globalization.CultureInfo.InvariantCulture, out var lx) ||
+                    !double.TryParse(countries.Property(feature, "label_y"), System.Globalization.CultureInfo.InvariantCulture, out var ly)) continue;
+                var name = view.Scene.Language == "de" ? countries.Property(feature, "name_de") ?? countries.Property(feature, "name") : countries.Property(feature, "name");
+                if (name is not null) Label(canvas, view, countryStyle, name, new GeoPoint(ly, lx), taken, semiBold: true, dot: false);
+            }
+        }
+        if (view.Scene.Style.Layers.TryGetValue("place_labels", out var placeStyle) && placeStyle.VisibleAt(zoom) && data.Layer("places", 10) is { } places)
+        {
+            var limit = (int)Math.Floor(zoom * 1.4 - 4);
+            var shown = places.Features
+                .Select(f => (f, rank: int.TryParse(places.Property(f, "scalerank"), out var r) ? r : 10))
+                .Where(x => x.rank <= limit)
+                .OrderBy(x => x.rank).ThenByDescending(x => double.TryParse(places.Property(x.f, "pop_max"), System.Globalization.CultureInfo.InvariantCulture, out var p) ? p : 0);
+            foreach (var (feature, _) in shown)
+            {
+                var at = new GeoPoint(feature.South * MapData.Quantum, feature.West * MapData.Quantum);
+                var name = view.Scene.Language == "de" ? places.Property(feature, "name_de") ?? places.Property(feature, "name") : places.Property(feature, "name");
+                if (name is not null) Label(canvas, view, placeStyle, name, at, taken, semiBold: false, dot: true);
+            }
+        }
+    }
+
+    private static void Label(SKCanvas canvas, View view, LayerStyle style, string text, GeoPoint at, List<SKRect> taken, bool semiBold, bool dot)
+    {
+        if (Color(view.Scene, style.Text) is not { } color) return;
+        using var font = new SKFont(semiBold ? Fonts.SemiBold : Fonts.Regular, Points(view.Scene, style.SizePt));
+        var anchor = view.Project(at.Latitude, view.Near(at.Longitude));
+        var width = font.MeasureText(text);
+        var x = dot ? anchor.X + 5 : anchor.X - width / 2;
+        var y = dot ? anchor.Y + font.Size / 3 : anchor.Y;
+        var box = new SKRect(x - 2, y - font.Size, x + width + 2, y + font.Size * 0.35f);
+        // Only labels that fit whole: a name cut at the edge reads as another name.
+        if (box.Left < 2 || box.Right > view.Scene.Width - 2 || box.Top < 2 || box.Bottom > view.Scene.Height - 2) return;
+        if (taken.Any(t => t.IntersectsWith(box))) return;
+        taken.Add(box);
+        if (Color(view.Scene, style.Halo) is { } halo)
+        {
+            using var haloPaint = new SKPaint { Color = halo, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2.6f, StrokeJoin = SKStrokeJoin.Round };
+            canvas.DrawText(text, x, y, font, haloPaint);
+        }
+        using var paint = new SKPaint { Color = color, IsAntialias = true };
+        if (dot) canvas.DrawCircle(anchor, 2.2f, paint);
+        canvas.DrawText(text, x, y, font, paint);
+    }
+
+    private static void DrawAttribution(SKCanvas canvas, View view)
+    {
+        if (view.Scene.Style.Attribution is not { Length: > 0 } text || !view.Scene.Style.Layers.TryGetValue("attribution", out var style) || Color(view.Scene, style.Text) is not { } color) return;
+        using var font = new SKFont(Fonts.Regular, Points(view.Scene, style.SizePt));
+        using var paint = new SKPaint { Color = color, IsAntialias = true };
+        canvas.DrawText(text, view.Scene.Width - font.MeasureText(text) - 6, view.Scene.Height - 6, font, paint);
+    }
+
+    /// <summary>The projected view: world pixel origin and the world copies a scene shows.</summary>
+    private sealed class View
+    {
+        private readonly double world;
+        private readonly double originX;
+        private readonly double originY;
+
+        public View(MapScene scene)
+        {
+            Scene = scene;
+            world = WorldPixels(scene.Camera.Zoom);
+            var (cx, cy) = scene.Projection.Forward(scene.Camera.Center.Latitude, scene.Camera.Center.Longitude);
+            originX = cx * world - scene.Width / 2.0;
+            originY = cy * world - scene.Height / 2.0;
+            // Mercator repeats east and west; every copy that touches the view is drawn, so the date line is seamless.
+            var first = (int)Math.Floor(originX / world);
+            var last = (int)Math.Floor((originX + scene.Width) / world);
+            Copies = scene.Projection == Projections.Mercator ? [.. Enumerable.Range(first, last - first + 1)] : [0];
+            (Left, Top, Right, Bottom) = (originX / world, originY / world, (originX + scene.Width) / world, (originY + scene.Height) / world);
+        }
+
+        public MapScene Scene { get; }
+
+        public IReadOnlyList<int> Copies { get; }
+
+        private double Left { get; }
+
+        private double Top { get; }
+
+        private double Right { get; }
+
+        private double Bottom { get; }
+
+        public SKPoint Project(double latitude, double longitude)
+        {
+            var (x, y) = Scene.Projection.Forward(latitude, longitude);
+            return new SKPoint((float)(x * world - originX), (float)(y * world - originY));
+        }
+
+        public double Near(double longitude) => Geodesy.Unwrap([Scene.Camera.Center.Longitude, longitude]).Last();
+
+        public bool Intersects(MapFeature f, int copy)
+        {
+            if (Scene.Projection != Projections.Mercator) return true;
+            var (x0, y0) = Scene.Projection.Forward(f.North * MapData.Quantum, f.West * MapData.Quantum);
+            var (x1, y1) = Scene.Projection.Forward(f.South * MapData.Quantum, f.East * MapData.Quantum);
+            return x1 + copy >= Left && x0 + copy <= Right && y1 >= Top && y0 <= Bottom;
+        }
+
+        public void Append(SKPath path, int[] coords, int copy, bool close)
+        {
+            for (var i = 0; i < coords.Length; i += 2)
+            {
+                var p = Project(coords[i + 1] * MapData.Quantum, coords[i] * MapData.Quantum + copy * 360);
+                if (i == 0) path.MoveTo(p);
+                else path.LineTo(p);
+            }
+            if (close) path.Close();
+        }
+    }
+}

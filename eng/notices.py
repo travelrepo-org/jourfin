@@ -33,7 +33,8 @@ lines=['# Third-party notices','',
  '## Fonts and icons','',
  '- Plus Jakarta Sans: OFL-1.1, https://github.com/tokotype/PlusJakartaSans (`licenses/fonts/PlusJakartaSans-OFL.txt`)',
  '- Outfit (the wordmark, converted to paths): OFL-1.1, https://github.com/Outfitio/Outfit-Fonts (`licenses/fonts/Outfit-OFL.txt`)',
- '- Lucide icons (lucide-static, converted to geometry): ISC, https://lucide.dev (`licenses/lucide/LICENSE`)','',
+ '- Lucide icons (lucide-static, converted to geometry): ISC, https://lucide.dev (`licenses/lucide/LICENSE`)',
+ '- Natural Earth 5.1.2 (map data, simplified by `mapdata/build.py`): public domain, https://www.naturalearthdata.com','',
  '## Packages','','| Package | Version | License | Project |','| --- | --- | --- | --- |']
 for key,meta in sorted(packages.items(),key=lambda kv:kv[0].lower()):
  name,version=key.split('/');lines.append(f"| {name} | {version} | {meta['license'] or ''} | {meta['project'] or ''} |")

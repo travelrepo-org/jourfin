@@ -77,6 +77,16 @@ jobs:
           git status --porcelain -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses
           git diff --exit-code --stat -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses
           test -z "$(git status --porcelain -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses)"
+      # The committed map data is exactly what mapdata/build.py makes from the pinned Natural Earth files. Once, on
+      # Linux; the downloads are cached by the script's hash.
+      - if: runner.os == 'Linux'
+        uses: actions/cache@v4
+        with:
+          path: jourfin/mapdata/.cache
+          key: naturalearth-${{ hashFiles('jourfin/mapdata/build.py') }}
+      - name: Map data is current
+        if: runner.os == 'Linux'
+        run: python mapdata/build.py --check
       # Includes the release notes and CHANGELOG.md (eng/changelog.py --check --unreleased), which need PyYAML.
       - name: Licenses, fonts, release notes and dependency audit
         run: |

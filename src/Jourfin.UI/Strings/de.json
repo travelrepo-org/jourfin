@@ -393,5 +393,6 @@
   "UpdateStop": "Nicht mehr nach Updates suchen",
   "UpdateStopped": "Jourfin sucht nicht mehr nach neuen Versionen. Sie können das in den Einstellungen wieder einschalten.",
   "UpdateChecks": "Nach neuen Versionen suchen",
-  "UpdateChecksHint": "Fragt einmal am Tag bei GitHub nach einer neueren Version. Gesendet werden nur Name und Version der App."
+  "UpdateChecksHint": "Fragt einmal am Tag bei GitHub nach einer neueren Version. Gesendet werden nur Name und Version der App.",
+  "MapKeys": "Pfeiltasten verschieben die Karte, Plus und Minus zoomen, Pos1 zeigt alles."
 }
