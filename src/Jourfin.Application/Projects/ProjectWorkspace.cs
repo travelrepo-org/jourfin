@@ -1,0 +1,161 @@
+using Jourfin.Core;
+using Jourfin.Core.Commands;
+using Jourfin.Core.Model;
+using Jourfin.Format;
+using Jourfin.Format.Container;
+using NodaTime;
+
+namespace Jourfin.Application.Projects;
+
+/// <summary>
+/// An open project: the file, its lock, the command bus with undo and redo, and whether everything is saved. The
+/// window, the command line and later the MCP server use it; it has no Avalonia. Every change goes through
+/// <see cref="Bus"/>; <see cref="SaveAsync"/> writes the file atomically and keeps untouched documents as they were.
+/// </summary>
+public sealed class ProjectWorkspace : IDisposable
+{
+    private readonly IClock clock;
+    private ProjectLock? held;
+    private ProjectOrigin? origin;
+    private Project saved;
+    private readonly SemaphoreSlim saving = new(1, 1);
+
+    private ProjectWorkspace(string path, Project document, ProjectOrigin? origin, ProjectLock? held, LockOwner? heldBy, bool readOnly, ValueList<Diagnostic> fileDiagnostics, IClock clock)
+    {
+        Path = path;
+        Bus = new CommandBus(document);
+        saved = document;
+        this.origin = origin;
+        this.held = held;
+        HeldBy = heldBy;
+        ReadOnly = readOnly || held is null;
+        FileDiagnostics = fileDiagnostics;
+        this.clock = clock;
+        LastSaved = document.Manifest.Modified;
+        Bus.Changed += (_, _) => Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The project file.</summary>
+    public string Path { get; }
+
+    /// <summary>The command bus; every change goes through it.</summary>
+    public CommandBus Bus { get; }
+
+    /// <summary>The current document.</summary>
+    public Project Document => Bus.Document;
+
+    /// <summary>Whether this window may not write the file: another Jourfin has it open, or it needs a newer Jourfin.</summary>
+    public bool ReadOnly { get; }
+
+    /// <summary>Who holds the file open for writing, when that is why it is read-only.</summary>
+    public LockOwner? HeldBy { get; }
+
+    /// <summary>What reading the file reported, such as features of a newer Jourfin.</summary>
+    public ValueList<Diagnostic> FileDiagnostics { get; }
+
+    /// <summary>Whether there are changes not saved yet.</summary>
+    public bool Dirty => !ReferenceEquals(Bus.Document, saved) && Bus.Document != saved;
+
+    /// <summary>Whether a save is running.</summary>
+    public bool Saving { get; private set; }
+
+    /// <summary>When the file was last saved.</summary>
+    public Instant LastSaved { get; private set; }
+
+    /// <summary>The file's size in bytes, as last saved.</summary>
+    public long FileSize => File.Exists(Path) ? new FileInfo(Path).Length : 0;
+
+    /// <summary>Raised after a change, an undo, a redo or a save.</summary>
+    public event EventHandler? Changed;
+
+    /// <summary>
+    /// What to check in the project: reading problems and the semantic checks of the current document. Assets are
+    /// checked by <c>jourfin validate</c> and on export; here the document's own references count.
+    /// </summary>
+    public ValueList<Diagnostic> Problems()
+    {
+        var present = Document.Library.Select(m => m.Hash)
+            .Concat(Document.Library.Where(m => m.Motion is not null).Select(m => m.Motion!.Hash))
+            .Concat(Document.Tracks.Where(t => t.Original is not null).Select(t => t.Original!))
+            .Concat(Document.Fonts.Select(f => f.File)).ToHashSet();
+        return [.. FileDiagnostics, .. Semantics.Check(Document, present)];
+    }
+
+    /// <summary>Opens a project. A file another Jourfin has open is opened read-only with the owner named.</summary>
+    /// <param name="path">The file.</param>
+    /// <param name="clock">The clock for the lock.</param>
+    /// <param name="takeOverStale">Whether to take over a lock whose process is gone.</param>
+    /// <param name="cancellation">Stops the read.</param>
+    public static async Task<Outcome<ProjectWorkspace>> OpenAsync(string path, IClock clock, bool takeOverStale = false, CancellationToken cancellation = default)
+    {
+        path = System.IO.Path.GetFullPath(path);
+        OpenedProject opened;
+        try
+        {
+            opened = await ProjectFile.OpenAsync(path, cancellation);
+        }
+        catch (ProjectFileException e)
+        {
+            return Outcome<ProjectWorkspace>.Fail(e.Diagnostic);
+        }
+        var (lockHandle, heldBy, _) = opened.ReadOnly ? (null, null, false) : ProjectLock.TryAcquire(path, clock.GetCurrentInstant(), takeOverStale);
+        var diagnostics = opened.Diagnostics;
+        if (lockHandle is null && heldBy is not null)
+        {
+            diagnostics = diagnostics.Add(Diagnostic.Warning(ProjectCodes.Locked, opened.Document.Id.Value, ProjectCodes.Key(ProjectCodes.Locked),
+                System.IO.Path.GetFileName(path), heldBy.Host, heldBy.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        return Outcome<ProjectWorkspace>.Ok(new ProjectWorkspace(path, opened.Document, opened.Origin, lockHandle, heldBy, opened.ReadOnly, diagnostics, clock));
+    }
+
+    /// <summary>Creates a project file and opens it.</summary>
+    /// <param name="path">The new file; nothing is overwritten.</param>
+    /// <param name="title">The project's name.</param>
+    /// <param name="mode">The storage mode the user chose.</param>
+    /// <param name="clock">The clock.</param>
+    /// <param name="cancellation">Stops the creation.</param>
+    public static async Task<Outcome<ProjectWorkspace>> CreateAsync(string path, string title, StorageMode mode, IClock clock, CancellationToken cancellation = default)
+    {
+        var created = await new CreateProjectUseCase(clock).RunAsync(path, title, mode, cancellation);
+        if (!created.Succeeded) return new Outcome<ProjectWorkspace>(null, created.Diagnostics);
+        return await OpenAsync(path, clock, cancellation: cancellation);
+    }
+
+    /// <summary>Runs a command. A read-only workspace refuses every change.</summary>
+    /// <param name="command">The command.</param>
+    public CommandResult Execute(DocumentCommand command) =>
+        ReadOnly ? new CommandResult(false, [Diagnostic.Error(ProjectCodes.ReadOnly, Document.Id.Value, ProjectCodes.Key(ProjectCodes.ReadOnly))]) : Bus.Execute(command);
+
+    /// <summary>Saves the current document atomically. Does nothing when read-only or when nothing changed.</summary>
+    /// <param name="cancellation">Stops the save; the previous file stays.</param>
+    public async Task SaveAsync(CancellationToken cancellation = default)
+    {
+        if (ReadOnly) return;
+        await saving.WaitAsync(cancellation);
+        try
+        {
+            var document = Bus.Document;
+            if (ReferenceEquals(document, saved) || document == saved) return;
+            Saving = true;
+            Changed?.Invoke(this, EventArgs.Empty);
+            var result = await ProjectFile.SaveAsync(document, Path, new SaveOptions { Origin = origin, Now = clock.GetCurrentInstant() }, cancellation);
+            origin = result.Origin;
+            saved = document;
+            LastSaved = result.Document.Manifest.Modified;
+        }
+        finally
+        {
+            Saving = false;
+            saving.Release();
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>Releases the lock. Save first; unsaved changes are lost.</summary>
+    public void Dispose()
+    {
+        held?.Dispose();
+        held = null;
+        saving.Dispose();
+    }
+}

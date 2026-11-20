@@ -1,5 +1,15 @@
-<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Jourfin.Desktop.App" RequestedThemeVariant="Default">
+<Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Jourfin.Desktop.App" RequestedThemeVariant="Default" Name="Jourfin">
+  <Application.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://Jourfin.UI/Theme/Tokens.axaml"/>
+        <ResourceInclude Source="avares://Jourfin.UI/Theme/Icons.axaml"/>
+        <ResourceInclude Source="avares://Jourfin.UI/Theme/Brand.axaml"/>
+      </ResourceDictionary.MergedDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
   <Application.Styles>
-    <FluentTheme />
+    <StyleInclude Source="avares://Jourfin.UI/Theme/Fluent.axaml"/>
+    <StyleInclude Source="avares://Jourfin.Desktop/Theme/Controls.axaml"/>
   </Application.Styles>
 </Application>

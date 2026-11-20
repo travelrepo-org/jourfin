@@ -70,6 +70,7 @@ library unless noted.
 | `eng/notices.py` | `licenses/` and `THIRD_PARTY_NOTICES.md` from the lock files and the bundled fonts and icons |
 | `eng/verify.py` | License files, font hashes, release notes (once `docs/releases` exists) and the dependency audit |
 | `eng/package.py` | `--rid <rid>`: the self-contained window and command line in one folder, as `.tar.gz` (Linux, macOS `Jourfin.app`), `.zip` (Windows) and `.deb` |
+| `eng/Screenshots` | `dotnet run --project eng/Screenshots -c Release -- docs/screenshots`: the README images from the real app (docs/screenshots.md) |
 | `eng/windows.iss` | The Inno Setup installer from the Windows package: per user, Start menu, `.jourfin`, `jourfin://`, `jourfin` on `PATH` |
 
 The install scripts and the release workflow come with T07 (docs/RELEASES.md).

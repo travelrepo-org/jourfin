@@ -1,0 +1,117 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Jourfin.UI;
+
+namespace Jourfin.Desktop;
+
+public sealed partial class Dialogs
+{
+    private static string settingsPage = "General";
+
+    /// <summary>
+    /// Settings in Jourfold's layout: pages on the left, rows with a title, a line of explanation and a control on the
+    /// right, "About Jourfin" at the bottom left. Other pages come with their features (JOURFIN_UX.md §8).
+    /// </summary>
+    public async Task SettingsAsync(ShellModel model)
+    {
+        var nav = Ui.V(2);
+        nav.Width = 200;
+        var page = Ui.V(4);
+        var about = Ui.Button(model.Strings["AboutJourfin"], "info", "ghost");
+        var left = new DockPanel { Width = 200 };
+        DockPanel.SetDock(about, Dock.Bottom);
+        left.Children.Add(about);
+        left.Children.Add(nav);
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), MinHeight = 460 };
+        grid.Children.Add(left);
+        grid.Children.Add(new ScrollViewer { Content = page.Margin(28, 0, 6, 0), MaxHeight = 560 }.Col(1));
+        var pages = new[] { ("General", "sliders-horizontal"), ("Privacy", "shield"), ("Advanced", "wrench") };
+        DialogSheet? sheet = null;
+        about.Click += async (_, _) => { sheet?.Close(); await AboutAsync(model); };
+
+        void Render()
+        {
+            var s = model.Strings;
+            nav.Children.Clear();
+            page.Children.Clear();
+            ((Button)about).Content = Ui.H(7, Ui.Icon("info", 15), new TextBlock { Text = s["AboutJourfin"] });
+            foreach (var (key, icon) in pages)
+            {
+                var b = ShellViews.NavButton(s["Settings." + key], icon, settingsPage == key);
+                b.Click += (_, _) => { settingsPage = key; Render(); };
+                nav.Children.Add(b);
+            }
+            page.Children.Add(Ui.Text(s["Settings." + settingsPage], "h2").Margin(0, 0, 0, 12));
+
+            void Row(string title, string? description, Control control)
+            {
+                var row = Ui.Columns("*,Auto", Ui.V(2, Ui.Text(title, "strong"), description is null ? null : Ui.Text(description, "caption")).Margin(0, 0, 16, 0), control.Also(c => c.VerticalAlignment = VerticalAlignment.Center));
+                page.Children.Add(new Border { Child = row, Padding = new Thickness(0, 12), BorderThickness = new Thickness(0, 0, 0, 1) }.Res(Border.BorderBrushProperty, "Line.Soft"));
+            }
+            ComboBox Option(string key, string current, params (string Value, string Label)[] values)
+            {
+                var choices = values.Select(v => new Choice(v.Value, v.Label)).ToArray();
+                var combo = new ComboBox { ItemsSource = choices, SelectedItem = choices.FirstOrDefault(c => c.Id == current), Width = 220, DisplayMemberBinding = new Avalonia.Data.Binding(nameof(Choice.Label)) };
+                AutomationProperties.SetName(combo, s["Setting." + key]);
+                combo.SelectionChanged += (_, _) =>
+                {
+                    if (combo.SelectedItem is Choice c && c.Id != current)
+                    {
+                        model.SetSetting(key, c.Id);
+                        Render();
+                    }
+                };
+                return combo;
+            }
+            ToggleSwitch Toggle(string key, bool value)
+            {
+                var t = new ToggleSwitch { IsChecked = value, OnContent = null, OffContent = null };
+                AutomationProperties.SetName(t, s["Setting." + key]);
+                t.IsCheckedChanged += (_, _) => model.SetSetting(key, t.IsChecked == true ? "true" : "false");
+                return t;
+            }
+
+            switch (settingsPage)
+            {
+                case "General":
+                    Row(s["Setting.language"], s["Setting.languageHint"], Option("language", model.LanguageSetting, ("system", s["SystemLanguage"]), ("en", "English"), ("de", "Deutsch")));
+                    Row(s["Setting.theme"], null, ShellViews.Segmented([("System", s["ThemeSystem"], "monitor"), ("Light", s["ThemeLight"], "sun"), ("Dark", s["ThemeDark"], "moon")], model.Theme, v => { model.SetSetting("theme", v); Render(); }));
+                    Row(s["Setting.density"], s["Setting.densityHint"], ShellViews.Segmented([("Comfortable", s["DensityComfortable"], null), ("Compact", s["DensityCompact"], null)], model.Density, v => { model.SetSetting("density", v); Render(); }));
+                    Row(s["Setting.reducedmotion"], s["Setting.reducedmotionHint"], Toggle("reducedmotion", model.ReducedMotion));
+                    var folder = Ui.Button(s["ChangeFolder"], "folder-open");
+                    folder.Click += async (_, _) => { if (await FolderAsync(s["ChooseProjectsFolder"]) is { } f) { model.SetSetting("projectsfolder", f); Render(); } };
+                    Row(s["Setting.projectsfolder"], model.ProjectsFolder, folder);
+                    Row(s["Setting.notifications"], s["Setting.notificationsHint"], Toggle("notifications", model.DesktopNotifications));
+                    break;
+                case "Privacy":
+                    page.Children.Add(Ui.Text(s["PrivacyIntro"], "muted").Also(t => t.TextWrapping = TextWrapping.Wrap).Margin(0, 0, 0, 8));
+                    foreach (var key in new[] { "StripMetadata", "HidePlaces", "RoundCoordinates" })
+                    {
+                        var toggle = new ToggleSwitch { IsChecked = key == "StripMetadata", IsEnabled = false, OnContent = null, OffContent = null };
+                        AutomationProperties.SetName(toggle, s["Privacy." + key]);
+                        Row(s["Privacy." + key], s["Privacy." + key + "Hint"], toggle);
+                    }
+                    page.Children.Add(Ui.Text(s["PrivacyLater"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap).Margin(0, 8, 0, 0));
+                    break;
+                default:
+                    var data = Ui.Button(s["ShowFolder"], "folder-open");
+                    data.Click += (_, _) => Open(model.Store.Root);
+                    Row(s["Setting.datafolder"], model.Store.Root, data);
+                    var logs = Ui.Button(s["ShowFolder"], "folder-open");
+                    logs.Click += (_, _) => { Directory.CreateDirectory(Path.Combine(model.Store.Root, "logs")); Open(Path.Combine(model.Store.Root, "logs")); };
+                    Row(s["Setting.logs"], s["Setting.logsHint"], logs);
+                    Row(s["Setting.showids"], s["Setting.showidsHint"], Toggle("showids", model.ShowIds));
+                    break;
+            }
+        }
+
+        Render();
+        var close = Action("Close", true);
+        sheet = new DialogSheet(model.Strings["Settings"], Ui.V(12, grid, Footer(close)), 860);
+        close.Click += (_, _) => sheet.Close();
+        await sheet.ShowDialog(owner);
+    }
+}

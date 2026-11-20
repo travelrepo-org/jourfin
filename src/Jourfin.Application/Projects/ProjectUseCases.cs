@@ -16,6 +16,9 @@ public static class ProjectCodes
     /// <summary>Another process has the project open for writing.</summary>
     public const string Locked = "file.locked";
 
+    /// <summary>The project is open read-only in this window.</summary>
+    public const string ReadOnly = "file.read-only";
+
     /// <summary>The message key of a code.</summary>
     /// <param name="code">The code.</param>
     public static string Key(string code) => FormatCodes.Key(code);
@@ -30,9 +33,13 @@ public sealed record Outcome<T>(T? Value, ValueList<Diagnostic> Diagnostics)
     /// <summary>Whether it worked.</summary>
     public bool Succeeded => Diagnostics.All(d => d.Severity != Severity.Error);
 
-    internal static Outcome<T> Ok(T value) => new(value, []);
+    /// <summary>A value without problems.</summary>
+    /// <param name="value">The value.</param>
+    public static Outcome<T> Ok(T value) => new(value, []);
 
-    internal static Outcome<T> Fail(Diagnostic diagnostic) => new(default, [diagnostic]);
+    /// <summary>A problem instead of a value.</summary>
+    /// <param name="diagnostic">The problem.</param>
+    public static Outcome<T> Fail(Diagnostic diagnostic) => new(default, [diagnostic]);
 }
 
 /// <summary>Creates an empty project file, as "New project" in the window and <c>jourfin new</c> do.</summary>

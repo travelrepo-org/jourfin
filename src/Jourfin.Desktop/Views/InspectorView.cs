@@ -1,0 +1,141 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Jourfin.Core;
+using Jourfin.Core.Model;
+using Jourfin.UI;
+
+namespace Jourfin.Desktop;
+
+/// <summary>
+/// The inspector, docked right at 384 px (JOURFIN_UX.md §2.4): an icon square, an uppercase type label with a subtitle,
+/// "···" and close; the title; a tab strip; sections with uppercase labels.
+/// </summary>
+public static class InspectorView
+{
+    private static string tab = "Details";
+
+    /// <summary>Builds the inspector for the selection.</summary>
+    public static Control Build(MainWindow w, Selection selection)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var d = m.Workspace!.Document;
+        string type, subtitle, title;
+        Control icon;
+        string[] tabs;
+        Func<string, Control> body;
+        Func<Task>? rename;
+        Func<Task>? remove = null;
+        switch (selection.Kind)
+        {
+            case "output" when d.Productions.FirstOrDefault(p => p.Id.Value == selection.Id) is { } p:
+                type = s["Output"];
+                subtitle = s["Kind." + p.Kind.Value];
+                title = p.Title;
+                icon = Ui.KindMark(w, p.Kind.Value, 26);
+                tabs = ["Details", "Pages"];
+                rename = () => m.RenameOutputAsync(p.Id.Value);
+                remove = () => m.RemoveOutputAsync(p.Id.Value);
+                body = t => t == "Details" ? OutputDetails(m, p) : Ui.Text(s.Format("PagesEmptyFor", s["Kind." + p.Kind.Value]), "muted").Also(x => x.TextWrapping = TextWrapping.Wrap);
+                break;
+            case "chapter" when d.Storyboard.Chapters.FirstOrDefault(c => c.Id.Value == selection.Id) is { } c:
+                type = s["Chapter"];
+                subtitle = c.Title.IsOverridden || c.Title.Suggestion is null ? s["ByHand"] : s["Suggested"];
+                title = c.Title.Value;
+                icon = Ui.Icon("layout-grid", 18, "Accent");
+                tabs = ["Details", "Photos"];
+                rename = () => m.RenameChapterAsync(c.Id.Value);
+                body = t => t == "Details" ? ChapterDetails(m, c) : Ui.Text(s["ChapterPhotosLater"], "muted").Also(x => x.TextWrapping = TextWrapping.Wrap);
+                break;
+            default:
+                type = s["Project"];
+                subtitle = s[d.Mode == StorageMode.Portable ? "Portable" : "Linked"];
+                title = d.Title;
+                icon = Ui.ProjectAvatar(d.Title, d.Id.Value, 26);
+                tabs = ["Details", "Storage"];
+                rename = m.RenameProjectAsync;
+                body = t => t == "Details" ? ProjectDetails(m, d) : StorageDetails(m, d);
+                break;
+        }
+        if (!tabs.Contains(tab)) tab = tabs[0];
+
+        var square = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(10), Child = icon.Also(i => i.HorizontalAlignment = HorizontalAlignment.Center) }.Res(Border.BackgroundProperty, "Accent.Soft");
+        var more = Ui.IconButton("ellipsis", s["More"], "small");
+        var menu = new MenuFlyout();
+        var renameItem = new MenuItem { Header = s["Rename"] + "…", Icon = Ui.Icon("pencil", 16) };
+        renameItem.Click += async (_, _) => await rename();
+        menu.Items.Add(renameItem);
+        if (remove is not null)
+        {
+            var removeItem = new MenuItem { Header = s["Remove"] + "…", Icon = Ui.Icon("trash-2", 16) };
+            removeItem.Click += async (_, _) => await remove();
+            menu.Items.Add(removeItem);
+        }
+        more.Flyout = menu;
+        var close = Ui.IconButton("x", s["CloseInspector"], "small");
+        close.Click += (_, _) => m.Select(null);
+        var head = Ui.Columns("Auto,*,Auto,Auto", square, Ui.V(1, Ui.Text(type.ToUpper(s.Culture), "overline"), Ui.Line(subtitle, "caption")).Margin(12, 0, 8, 0), more, close);
+        var titleBlock = new TextBlock { Text = title, Classes = { "h2" }, TextWrapping = TextWrapping.Wrap };
+        var strip = ShellViews.Segmented(tabs.Select(t => (t, s["Tab." + t], (string?)null)), tab, t => { tab = t; m.Refresh(); });
+        var content = Ui.V(16, head, titleBlock, strip, body(tab));
+        content.Margin = new Thickness(20, 18, 20, 20);
+        AutomationProperties.SetName(content, type + ": " + title);
+        return new ScrollViewer { Content = content };
+    }
+
+    private static Control Row(string label, string value) =>
+        Ui.Columns("140,*", Ui.Text(label, "label"), new SelectableTextBlock { Text = value, TextWrapping = TextWrapping.Wrap }).Margin(0, 4);
+
+    private static Control ProjectDetails(ShellModel m, Project d)
+    {
+        var s = m.Strings;
+        var section = Ui.V(2,
+            Row(s["Field.File"], m.Workspace!.Path),
+            Row(s["Field.Created"], d.Manifest.Created.ToDateTimeOffset().ToLocalTime().ToString("g", s.Culture)),
+            Row(s["Field.Saved"], m.Workspace.LastSaved.ToDateTimeOffset().ToLocalTime().ToString("g", s.Culture)),
+            Row(s["Field.Outputs"], d.Productions.Count.ToString(s.Culture)),
+            Row(s["Field.Chapters"], d.Storyboard.Chapters.Count.ToString(s.Culture)),
+            Row(s["Field.Photos"], d.Library.Count.ToString(s.Culture)),
+            Row(s["Field.Trips"], d.Trips.Count.ToString(s.Culture)),
+            m.ShowIds ? Row("Id", d.Id.ToString()) : null);
+        return Ui.Section(s["Section.Project"], section);
+    }
+
+    private static Control StorageDetails(ShellModel m, Project d)
+    {
+        var s = m.Strings;
+        var portable = d.Mode == StorageMode.Portable;
+        return Ui.Section(s["StorageMode"], Ui.V(8,
+            Ui.Text(s[portable ? "Portable" : "Linked"], "strong"),
+            Ui.Text(s[portable ? "PortableExplain" : "LinkedExplain"], "muted").Also(t => t.TextWrapping = TextWrapping.Wrap),
+            Row(s["Field.Size"], m.Size(m.Workspace!.FileSize)),
+            Ui.Text(s["StorageModeChangeLater"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap)));
+    }
+
+    private static Control OutputDetails(ShellModel m, Production p)
+    {
+        var s = m.Strings;
+        var unit = p.Unit == PageUnit.Millimetres ? "mm" : "px";
+        return Ui.Section(s["Section.Output"], Ui.V(2,
+            Row(s["Field.Kind"], s["Kind." + p.Kind.Value]),
+            Row(s["Field.PageSize"], $"{p.PageSize.Width:0} × {p.PageSize.Height:0} {unit}"),
+            p.BleedMm is { } bleed ? Row(s["Field.Bleed"], $"{bleed:0.#} mm") : null,
+            p.Calendar is { } c ? Row(s["Field.Months"], s.Format("CalendarMonths", c.Months, c.Start.ToString("MMMM yyyy", s.Culture))) : null,
+            Row(s["Field.Pages"], p.Pages.Count.ToString(s.Culture)),
+            m.ShowIds ? Row("Id", p.Id.ToString()) : null));
+    }
+
+    private static Control ChapterDetails(ShellModel m, Chapter c)
+    {
+        var s = m.Strings;
+        return Ui.V(14,
+            Ui.Section(s["Section.Chapter"], Ui.V(2,
+                Row(s["Field.Title"], c.Title.Value),
+                Row(s["Field.Photos"], c.Media.Value.Count.ToString(s.Culture)),
+                m.ShowIds ? Row("Id", c.Id.ToString()) : null)),
+            Ui.Text(c.Title.Suggestion is null ? s["ChapterTitleYours"] : s["ChapterTitleSuggested"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap));
+    }
+}
