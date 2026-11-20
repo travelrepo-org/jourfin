@@ -48,6 +48,21 @@ Exit codes: 0 done (warnings included), 1 problems with errors found, 2 wrong us
 The texts come from `src/Jourfin.UI/Strings/{en,de}.json`, which `Jourfin.Application` embeds too, so the
 command line needs no Avalonia. `tests/Jourfin.Tests/Cli` runs the built command as a separate process.
 
+## ffmpeg
+
+Videos, motion photo clips and HEIC need ffmpeg 6 or newer. Packages bundle the pinned build from
+https://github.com/travelrepo-org/ffmpeg (`FFMPEG_RELEASE` and `FFMPEG` in `eng/package.py`). To use the same one
+while developing or testing:
+
+```sh
+python3 eng/package.py --fetch-ffmpeg linux-x64 ~/.local/share/jourfin-ffmpeg
+export JOURFIN_FFMPEG=~/.local/share/jourfin-ffmpeg
+```
+
+Tests that need ffmpeg skip without one; CI fetches the pinned build and sets `JOURFIN_REQUIRE_FFMPEG=1`, so they
+must run there. A new ffmpeg is built by starting "Jourfin ffmpeg release" in travelrepo-org/ffmpeg with an exact
+tag; then `eng/package.py` pins the new release and its checksums.
+
 ## Fixtures
 
 The format's fixtures are folders under `tests/fixtures/<name>/`, laid out like a `.jourfin` archive without

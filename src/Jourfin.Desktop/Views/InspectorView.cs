@@ -136,11 +136,24 @@ public static class InspectorView
             ? $"{p.Latitude.ToString("0.#####", s.Culture)}, {p.Longitude.ToString("0.#####", s.Culture)} · {s["Provenance." + p.Provenance]}"
             : s["NoPlace"];
         var source = m.Workspace!.Document.Sources.FirstOrDefault(x => x.Id == item.Source);
-        return Ui.V(14, preview, Ui.Section(s["Section.Photo"], Ui.V(2,
+        Control? ask = null;
+        if (!item.Projection.IsOverridden && item.Projection.Suggestion is { Value: Projection.Equirectangular } && item.Projection.Value == Projection.Flat)
+        {
+            // An unmarked 2:1 image: asked once, never assumed.
+            var yes = Ui.Button(s["Treat360Yes"], "globe", "compact");
+            yes.Click += (_, _) => m.SetProjection(item.Id.Value, true);
+            var no = Ui.Button(s["Treat360No"], null, "ghost", "compact");
+            no.Click += (_, _) => m.SetProjection(item.Id.Value, false);
+            ask = Ui.Card(Ui.V(8, Ui.Text(s["Treat360Question"], "strong"), Ui.Text(s["Treat360Why"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap), Ui.H(6, yes, no)), 12);
+        }
+        return Ui.V(14, preview, ask, Ui.Section(s["Section.Photo"], Ui.V(2,
             Row(s["Field.Taken"], when),
             Row(s["Field.Place"], place),
             Row(s["Field.Camera"], item.Camera ?? s["UnknownCamera"]),
             Row(s["Field.Size"], item.Width > 0 ? $"{item.Width} × {item.Height}" : "—"),
+            item.Duration is { } length ? Row(s["Field.Length"], length.ToString(length.TotalHours >= 1 ? "h:mm:ss" : "m:ss", null) + (item.Audio ? "" : " · " + s["NoSound"])) : null,
+            item.Motion is { } motion ? Row(s["Field.Motion"], s.Format("MotionClip", motion.Duration.TotalSeconds.ToString("0.#", s.Culture))) : null,
+            item.Projection.Value == Projection.Equirectangular ? Row(s["Field.Projection"], s["Projection360"]) : null,
             Row(s["Field.Source"], source?.Kind == SourceKind.Added ? s["AddedFiles"] : source?.Name ?? "—"),
             Row(s["Field.Stored"], s[item.Stored == StoredForm.Original ? "StoredInFile" : "StoredLinked"]),
             item.Tags.Count > 0 ? Row(s["Field.Tags"], string.Join(", ", item.Tags)) : null,

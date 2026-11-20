@@ -5,6 +5,7 @@ using Jourfin.Core;
 using Jourfin.Core.Commands;
 using Jourfin.Core.Model;
 using Jourfin.Media;
+using NodaTime;
 
 namespace Jourfin.Application.Media;
 
@@ -21,6 +22,10 @@ public interface IMediaCache
     /// <param name="hash">The original's hash.</param>
     /// <param name="size">Its longest side.</param>
     string ThumbnailPath(ContentHash hash, int size);
+
+    /// <summary>Where the clip of a motion photo is kept after it was taken out of the photo.</summary>
+    /// <param name="hash">The clip's hash.</param>
+    string ClipPath(ContentHash hash);
 
     /// <summary>Whether a thumbnail exists.</summary>
     /// <param name="hash">The original's hash.</param>
@@ -81,7 +86,8 @@ public sealed record ImportResult(int Added, int Duplicates, int Skipped, IReadO
 /// </summary>
 /// <param name="workspace">The open project.</param>
 /// <param name="cache">The local cache.</param>
-public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache)
+/// <param name="decoder">ffmpeg for videos, HEIC and motion photo clips; without it those import with what their metadata says.</param>
+public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache, FfmpegDecoder? decoder = null)
 {
     /// <summary>
     /// Imports files and folders (whose photos and videos are taken recursively) into a source; files that were
@@ -116,21 +122,24 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache)
 
         var known = document.Library.Select(m => m.Hash).ToHashSet();
         var read = new ConcurrentDictionary<string, MediaItem>();
+        var clips = new ConcurrentDictionary<ContentHash, string>();
         var failed = new ConcurrentBag<(string, string)>();
         var done = 0;
-        await Parallel.ForEachAsync(files, new ParallelOptions { CancellationToken = cancellation, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) }, (file, ct) =>
+        await Parallel.ForEachAsync(files, new ParallelOptions { CancellationToken = cancellation, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) }, async (file, ct) =>
         {
             try
             {
-                if (Read(file, target, ct) is { } item) read[file] = item;
+                var (item, clip) = await ReadAsync(file, target, ct);
+                read[file] = item;
+                if (clip is { } c && item.Motion is { } motion) clips[motion.Hash] = c;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException or System.ComponentModel.Win32Exception)
             {
                 failed.Add((file, e.Message));
             }
             progress?.Report(new ImportProgress(Interlocked.Increment(ref done), files.Count));
-            return ValueTask.CompletedTask;
         });
+        PairLivePhotos(read, clips);
 
         var added = new List<MediaItem>();
         var duplicates = 0;
@@ -144,6 +153,7 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache)
             }
             added.Add(item);
             if (item.Stored == StoredForm.Original) workspace.RegisterAsset(item.Hash, file);
+            if (item.Stored == StoredForm.Original && item.Motion is { } motion && clips.TryGetValue(motion.Hash, out var clipFile)) workspace.RegisterAsset(motion.Hash, clipFile);
         }
         if (added.Count > 0)
         {
@@ -159,28 +169,46 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache)
     /// <param name="cancellation">Stops it.</param>
     public async Task EnsureThumbnailsAsync(IEnumerable<MediaItem> items, CancellationToken cancellation = default)
     {
-        await Parallel.ForEachAsync(items.Where(i => i.Kind == MediaKind.Photo && !cache.HasThumbnail(i.Hash, Thumbnails.Sizes[0])), cancellation, async (item, ct) =>
+        await Parallel.ForEachAsync(items.Where(i => !cache.HasThumbnail(i.Hash, Thumbnails.Sizes[0])), cancellation, async (item, ct) =>
         {
             await using var stream = await workspace.OpenOriginalAsync(item, ct);
             if (stream is null) return;
-            using var buffer = new MemoryStream();
-            await stream.CopyToAsync(buffer, ct);
-            MakeThumbnails(item.Hash, buffer, MediaMetadata.Read(new MemoryStream(buffer.ToArray())).Orientation);
+            if (item.Kind == MediaKind.Photo)
+            {
+                using var buffer = new MemoryStream();
+                await stream.CopyToAsync(buffer, ct);
+                if (MakeThumbnails(item.Hash, buffer, MediaMetadata.Read(new MemoryStream(buffer.ToArray())).Orientation) || decoder is null) return;
+            }
+            if (decoder is null) return;
+            // Videos and HEIC need ffmpeg, which reads a file: copy the original out of the project once.
+            var temp = Path.Combine(Path.GetTempPath(), "jourfin-poster-" + item.Hash.Value[..16] + Path.GetExtension(item.Name));
+            try
+            {
+                await using (var file = File.Create(temp)) await stream.CopyToAsync(file, ct);
+                var at = item.Duration is { } d ? Duration.FromMilliseconds(Math.Min(1000, d.TotalMilliseconds / 10)) : Duration.Zero;
+                MakeThumbnails(item.Hash, new MemoryStream(await decoder.FramePngAsync(temp, at, Thumbnails.Sizes[^1], ct)), 1);
+            }
+            catch (Exception e) when (e is IOException or InvalidDataException)
+            {
+            }
+            finally
+            {
+                File.Delete(temp);
+            }
         });
     }
 
-    private MediaItem? Read(string file, MediaSource source, CancellationToken cancellation)
+    /// <summary>The longest a video next to a photo of the same name may be to count as its Live Photo clip.</summary>
+    public static readonly Duration LivePhotoLimit = Duration.FromSeconds(5);
+
+    private async Task<(MediaItem Item, string? Clip)> ReadAsync(string file, MediaSource source, CancellationToken cancellation)
     {
         var (mediaType, kind) = MediaTypes.Of(file)!.Value;
         var info = new FileInfo(file);
-        var bytes = File.ReadAllBytes(file);
-        cancellation.ThrowIfCancellationRequested();
-        var hash = cache.KnownHash(file, info.Length, info.LastWriteTimeUtc.Ticks) ?? ContentHash.Sha256(Convert.ToHexStringLower(SHA256.HashData(bytes)));
+        var hash = cache.KnownHash(file, info.Length, info.LastWriteTimeUtc.Ticks) ?? await HashAsync(file, cancellation);
         cache.RememberHash(file, info.Length, info.LastWriteTimeUtc.Ticks, hash);
-        var meta = MediaMetadata.Read(new MemoryStream(bytes, writable: false));
-        if (kind == MediaKind.Photo) MakeThumbnails(hash, new MemoryStream(bytes, writable: false), meta.Orientation);
         var linked = workspace.Document.Mode == StorageMode.Linked && source.Kind != SourceKind.Added;
-        return new MediaItem
+        var item = new MediaItem
         {
             Id = Id<MediaItem>.New(),
             Kind = kind,
@@ -190,6 +218,16 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache)
             MediaType = mediaType,
             Source = source.Id,
             SourceRef = source.Root is { } root ? Path.GetRelativePath(root, file).Replace('\\', '/') : null,
+        };
+        return kind == MediaKind.Video ? (await ReadVideoAsync(item, file, cancellation), null) : await ReadPhotoAsync(item, file, cancellation);
+    }
+
+    private async Task<(MediaItem, string?)> ReadPhotoAsync(MediaItem item, string file, CancellationToken cancellation)
+    {
+        var bytes = await File.ReadAllBytesAsync(file, cancellation);
+        var meta = MediaMetadata.Read(new MemoryStream(bytes, writable: false));
+        item = item with
+        {
             Width = meta.Width,
             Height = meta.Height,
             Camera = meta.Camera,
@@ -198,19 +236,101 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache)
             Rating = meta.Rating,
             Tags = meta.Keywords.ToValueList(),
             Caption = meta.Caption,
-            Projection = meta.Panorama
-                ? Suggested<Projection>.Of(new Suggestion<Projection>(Projection.Equirectangular, SuggestionBasis.Metadata, 1, "Suggestion.PanoramaMetadata"))
-                : new Suggested<Projection>(Projection.Flat),
+            Projection = ProjectionFor(meta.Panorama, meta.Width, meta.Height),
         };
+        if (!MakeThumbnails(item.Hash, new MemoryStream(bytes, writable: false), meta.Orientation) && decoder is not null)
+        {
+            // HEIC and other formats Skia cannot read on every system come through ffmpeg (ADR-005).
+            var png = await decoder.FramePngAsync(file, Duration.Zero, Thumbnails.Sizes[^1], cancellation);
+            MakeThumbnails(item.Hash, new MemoryStream(png), 1);
+            if (item.Width == 0 && SkiaSharp.SKBitmap.DecodeBounds(png) is { Width: > 0 } bounds) item = item with { Width = bounds.Width, Height = bounds.Height };
+        }
+        // A motion photo carries its clip; the photo stays as it is, the clip is kept beside it (VIDEO_AND_360.md §1).
+        if (MotionPhotos.Find(bytes) is not { } motion) return (item, null);
+        var clip = bytes.AsSpan(motion.Offset, motion.Length).ToArray();
+        var clipHash = ContentHash.Sha256(Convert.ToHexStringLower(SHA256.HashData(clip)));
+        var clipFile = cache.ClipPath(clipHash);
+        if (!File.Exists(clipFile))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(clipFile)!);
+            await File.WriteAllBytesAsync(clipFile, clip, cancellation);
+        }
+        var length = decoder is not null ? (await decoder.ProbeAsync(clipFile, cancellation)).Duration ?? Duration.Zero : Duration.Zero;
+        var still = MotionPhotos.StillTime(bytes) ?? length;
+        return (item with { Motion = new MotionClip(clipHash, "video/mp4", length, still < length ? still : length) }, clipFile);
     }
 
-    private void MakeThumbnails(ContentHash hash, MemoryStream original, int orientation)
+    private async Task<MediaItem> ReadVideoAsync(MediaItem item, string file, CancellationToken cancellation)
+    {
+        if (decoder is null)
+        {
+            // Without ffmpeg a video keeps what its metadata says and gets no poster; Settings says how to add ffmpeg.
+            var meta = MediaMetadata.Read(File.OpenRead(file));
+            return item with { Taken = meta.Taken, Position = meta.Position, Camera = meta.Camera };
+        }
+        var probe = await decoder.ProbeAsync(file, cancellation);
+        item = item with
+        {
+            Width = probe.Width,
+            Height = probe.Height,
+            Duration = probe.Duration,
+            FrameRate = probe.FrameRate,
+            Audio = probe.Audio,
+            Taken = probe.Created is { } at ? new CaptureTime(null, null, at, TimeConfidence.Minute, TimeBasis.Utc) : null,
+            Position = probe.Latitude is { } lat && probe.Longitude is { } lon ? new TimelinePosition(Math.Round(lat, 6), Math.Round(lon, 6), probe.Altitude, Provenance.Measured, 15) : null,
+            Projection = ProjectionFor(probe.Spherical, probe.Width, probe.Height),
+        };
+        var poster = probe.Duration is { } d ? Duration.FromMilliseconds(Math.Min(1000, d.TotalMilliseconds / 10)) : Duration.Zero;
+        var png = await decoder.FramePngAsync(file, poster, Thumbnails.Sizes[^1], cancellation);
+        MakeThumbnails(item.Hash, new MemoryStream(png), 1);
+        return item;
+    }
+
+    private static Suggested<Projection> ProjectionFor(bool says360, int width, int height)
+    {
+        if (says360) return Suggested<Projection>.Of(new Suggestion<Projection>(Projection.Equirectangular, SuggestionBasis.Metadata, 1, "Suggestion.PanoramaMetadata"));
+        // An unmarked 2:1 image may be 360°: asked, not assumed ("Treat as 360°?", VIDEO_AND_360.md §1).
+        if (width >= 2000 && height > 0 && Math.Abs((double)width / height - 2) < 0.02)
+        {
+            return new Suggested<Projection>(Projection.Flat, new Suggestion<Projection>(Projection.Equirectangular, SuggestionBasis.Metadata, 0.5, "Suggestion.Panorama21"));
+        }
+        return new Suggested<Projection>(Projection.Flat);
+    }
+
+    /// <summary>
+    /// An iPhone Live Photo is a photo and a short video of the same name in the same folder: the video becomes the
+    /// photo's motion clip and no item of its own (VIDEO_AND_360.md §1).
+    /// </summary>
+    private static void PairLivePhotos(ConcurrentDictionary<string, MediaItem> read, ConcurrentDictionary<ContentHash, string> clips)
+    {
+        var byStem = read.GroupBy(r => Path.Combine(Path.GetDirectoryName(r.Key)!, Path.GetFileNameWithoutExtension(r.Key)), StringComparer.OrdinalIgnoreCase);
+        foreach (var group in byStem)
+        {
+            var photo = group.FirstOrDefault(r => r.Value.Kind == MediaKind.Photo && r.Value.Motion is null);
+            var video = group.FirstOrDefault(r => r.Value.Kind == MediaKind.Video && r.Value.MediaType == "video/quicktime" && r.Value.Duration is { } d && d <= LivePhotoLimit);
+            if (photo.Key is null || video.Key is null) continue;
+            var length = video.Value.Duration!.Value;
+            read[photo.Key] = photo.Value with { Motion = new MotionClip(video.Value.Hash, video.Value.MediaType, length, Duration.FromMilliseconds(Math.Min(1500, length.TotalMilliseconds / 2))) };
+            clips[video.Value.Hash] = video.Key;
+            read.TryRemove(video.Key, out _);
+        }
+    }
+
+    private static async Task<ContentHash> HashAsync(string file, CancellationToken cancellation)
+    {
+        await using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.SequentialScan | FileOptions.Asynchronous);
+        return ContentHash.Sha256(Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, cancellation)));
+    }
+
+    private bool MakeThumbnails(ContentHash hash, MemoryStream original, int orientation)
     {
         foreach (var size in Thumbnails.Sizes)
         {
             if (cache.HasThumbnail(hash, size)) continue;
             original.Position = 0;
-            if (Thumbnails.Make(original, size, orientation) is { } jpeg) cache.PutThumbnail(hash, size, jpeg);
+            if (Thumbnails.Make(original, size, orientation) is not { } jpeg) return false;
+            cache.PutThumbnail(hash, size, jpeg);
         }
+        return true;
     }
 }

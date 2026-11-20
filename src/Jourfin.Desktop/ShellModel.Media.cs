@@ -20,6 +20,38 @@ public sealed partial class ShellModel
     private CancellationTokenSource? imports;
     private readonly Dictionary<(ContentHash, int), Bitmap?> bitmaps = [];
 
+    private (bool Looked, FfmpegTools? Tools) ffmpeg;
+
+    /// <summary>The ffmpeg in use (Settings → Advanced), or null when none was found.</summary>
+    public FfmpegTools? Ffmpeg
+    {
+        get
+        {
+            if (!ffmpeg.Looked) ffmpeg = (true, FfmpegLocator.Find(Store.Get("ffmpeg")));
+            return ffmpeg.Tools;
+        }
+    }
+
+    /// <summary>Uses another ffmpeg: a program or its folder; null goes back to finding one.</summary>
+    /// <param name="path">The path.</param>
+    public void SetFfmpeg(string? path)
+    {
+        Store.Set("ffmpeg", path);
+        ffmpeg = default;
+        Refresh();
+    }
+
+    private FfmpegDecoder? Decoder => Ffmpeg is { } tools ? new FfmpegDecoder(tools) : null;
+
+    /// <summary>Answers "Treat as 360°?" for an item, or changes the answer.</summary>
+    /// <param name="id">The item.</param>
+    /// <param name="spherical">Whether it is 360°.</param>
+    public void SetProjection(Guid id, bool spherical)
+    {
+        if (Workspace is not { ReadOnly: false } w) return;
+        w.Execute(new SetProjection(new Id<MediaItem>(id), spherical ? Projection.Equirectangular : Projection.Flat));
+    }
+
     /// <summary>The local media cache.</summary>
     public MediaCache Cache => cache ??= new MediaCache(Path.Combine(Store.Root, "cache"));
 
@@ -102,7 +134,7 @@ public sealed partial class ShellModel
         });
         try
         {
-            var result = await new MediaImport(w, Cache).ImportAsync(paths, source, progress, imports.Token);
+            var result = await new MediaImport(w, Cache, Decoder).ImportAsync(paths, source, progress, imports.Token);
             bitmaps.Clear();
             Interaction.Toast(Summary(result));
         }
@@ -139,7 +171,7 @@ public sealed partial class ShellModel
         imports ??= new CancellationTokenSource();
         try
         {
-            await new MediaImport(w, Cache).EnsureThumbnailsAsync(w.Document.Library, imports.Token);
+            await new MediaImport(w, Cache, Decoder).EnsureThumbnailsAsync(w.Document.Library, imports.Token);
         }
         catch (OperationCanceledException)
         {

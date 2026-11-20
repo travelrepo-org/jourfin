@@ -47,6 +47,8 @@ public sealed class CommandTests
             (new AddSource(new MediaSource { Id = IdOf<MediaSource>(901), Kind = SourceKind.Folder, Name = "Kyoto" }).Apply(Start).Document, new RemoveSource(IdOf<MediaSource>(901))),
             (Start, new ImportMedia([Photo(16, IdOf<MediaSource>(3), "PXL_0001.jpg", null), Photo(17, IdOf<MediaSource>(3), "PXL_0002.jpg", null)])),
             (new ImportMedia([Photo(16, IdOf<MediaSource>(3), "PXL_0001.jpg", null)]).Apply(Start).Document, new RemoveImportedMedia([IdOf<MediaItem>(16)])),
+            (Start, new SetProjection(IdOf<MediaItem>(10), Projection.Equirectangular)),
+            (Start, new RestoreProjection(IdOf<MediaItem>(10), new Suggested<Projection>(Projection.Flat, new Suggestion<Projection>(Projection.Equirectangular, SuggestionBasis.Metadata, 0.5, "Suggestion.Panorama21")))),
             (Start, new AddMedia(Photo(15, IdOf<MediaSource>(3), "DSC01006.JPG", "Dotonbori at night"), IdOf<MediaItem>(10))),
             (Start, new RemoveMedia(IdOf<MediaItem>(13))),
             (Start, new AddProduction(calendar, book)),

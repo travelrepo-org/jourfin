@@ -44,6 +44,8 @@ public sealed record Applied(Project Document, DocumentCommand Inverse, ValueLis
 [JsonDerivedType(typeof(RemoveSource), "remove_source")]
 [JsonDerivedType(typeof(ImportMedia), "import_media")]
 [JsonDerivedType(typeof(RemoveImportedMedia), "remove_imported_media")]
+[JsonDerivedType(typeof(SetProjection), "set_projection")]
+[JsonDerivedType(typeof(RestoreProjection), "restore_projection")]
 [JsonDerivedType(typeof(AddMedia), "add_media")]
 [JsonDerivedType(typeof(RemoveMedia), "remove_media")]
 [JsonDerivedType(typeof(AddProduction), "add_production")]

@@ -225,6 +225,47 @@ public sealed record RemoveImportedMedia(ValueList<Id<MediaItem>> Ids) : Documen
     }
 }
 
+/// <summary>Says whether a photo or video is 360° (equirectangular) or flat; the answer survives every re-import.</summary>
+/// <param name="Id">The item.</param>
+/// <param name="Projection">The projection.</param>
+public sealed record SetProjection(Id<MediaItem> Id, Projection Projection) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.SetProjection";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        Positions.Has(document.Library, Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var item = document.Library.First(m => m.Id == Id);
+        var updated = item with { Projection = item.Projection.Override(Projection, Origin == CommandOrigin.Rebuild ? CommandOrigin.User : Origin) };
+        return Done(document with { Library = document.Library.Select(m => m.Id == Id ? updated : m).ToValueList() }, new RestoreProjection(Id, item.Projection), Id.Value);
+    }
+}
+
+/// <summary>Puts an item's projection back as it was, suggestion and all (the undo of <see cref="SetProjection"/>).</summary>
+/// <param name="Id">The item.</param>
+/// <param name="Projection">The projection as it was.</param>
+public sealed record RestoreProjection(Id<MediaItem> Id, Suggested<Projection> Projection) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.SetProjection";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        Positions.Has(document.Library, Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var item = document.Library.First(m => m.Id == Id);
+        return Done(document with { Library = document.Library.Select(m => m.Id == Id ? item with { Projection = Projection } : m).ToValueList() }, new RestoreProjection(Id, item.Projection), Id.Value);
+    }
+}
+
 /// <summary>Adds an item to the library.</summary>
 /// <param name="Media">The item.</param>
 /// <param name="Before">The item to put it before; null for the end.</param>

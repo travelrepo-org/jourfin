@@ -84,6 +84,7 @@ public static class PhotosView
         var face = new Panel { Width = Tile, Height = Tile, Children = { new Border().Res(Border.BackgroundProperty, "Bg.Subtle"), image } };
         if (item.Kind == MediaKind.Video) face.Children.Add(Badge(item.Duration is { } d ? d.ToString(d.TotalHours >= 1 ? "h:mm:ss" : "m:ss", null) : s["Video"], "video"));
         if (item.Projection.Value == Projection.Equirectangular) face.Children.Add(Badge("360°", "globe", left: true));
+        if (item.Motion is not null) face.Children.Add(Badge(s["MotionBadge"], "circle-dot"));
         var tile = new Button
         {
             Padding = new Thickness(0),

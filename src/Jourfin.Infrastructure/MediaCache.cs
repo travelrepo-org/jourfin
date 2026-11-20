@@ -37,6 +37,9 @@ public sealed class MediaCache : IMediaCache, IDisposable
     /// <param name="size">The longest side.</param>
     public string ThumbnailPath(ContentHash hash, int size) => Path.Combine(Root, "thumbs", hash.Value[..2], $"{hash.Value}-{size}.jpg");
 
+    /// <inheritdoc />
+    public string ClipPath(ContentHash hash) => Path.Combine(Root, "clips", hash.Value[..2], hash.Value + ".mp4");
+
     /// <summary>Whether the thumbnail exists.</summary>
     /// <param name="hash">The original's hash.</param>
     /// <param name="size">The longest side.</param>
