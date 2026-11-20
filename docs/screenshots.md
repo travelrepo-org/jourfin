@@ -1,0 +1,31 @@
+# Screenshots
+
+The images in `docs/screenshots/` are captures of the real `App` and `MainWindow`, rendered by Avalonia
+Headless with Skia (`eng/Screenshots`). They have no operating-system window frame and show no native file
+dialogs or popups.
+
+The capture tool creates three synthetic projects in a temporary data folder ("Spring in Japan" with four
+outputs and five chapters named after the sample trip's cities, "Odds and ends 2026", "Weekend in
+Hamburg"). Nothing is read from or written to your own settings or projects, and no network service is
+contacted. Jourfold counts as not found.
+
+## Regenerate
+
+From the Jourfin repository, with a .NET 10 SDK and the sibling TravelRepo checkout:
+
+```sh
+dotnet run --project eng/Screenshots -c Release -- docs/screenshots
+```
+
+This writes `start.png`, `shell-light.png`, `shell-dark.png`, `about.png`, `settings.png` and
+`shell-de.png`, at 1440 × 900 pixels. `--all` adds the storyboard, an empty page, the new-project and the
+new-output dialog; use it with a scratch folder. `--lang de` captures every image in German.
+
+Open the images and check text, clipping, theme and selection before committing them. Do not edit or
+retouch captures.
+
+## Before and after in pull requests
+
+A pull request that changes the interface shows it before and after (AGENTS.md): capture both from the same
+commit-pinned tool, base and change, and put the images on the `pr-screenshots` branch, one folder per
+pull request, never into the change itself.

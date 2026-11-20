@@ -131,8 +131,8 @@ The About dialog is Jourfold's: the mark, the name, "Version 0.1.0 “Code Name�
 tagline; cards for Jourfin (license, Website, Read license, Source code, Version history), TravelRepo
 (SDK and format version, license, source), Jourfold (version found, or "not found"), Tools and data
 (ffmpeg found or bundled, Natural Earth, fonts) and Open-source components with Notices; the OS and
-runtime line; Copy details and Close. Code names come from the same adjective-and-animal list as
-Jourfold's. Settings is Jourfold's dialog with a left navigation (§8) and "About Jourfin" at the bottom
+runtime line; Copy details and Close. Code names follow Jourfold's rule with sea creatures
+(docs/RELEASES.md §6). Settings is Jourfold's dialog with a left navigation (§8) and "About Jourfin" at the bottom
 left.
 
 Command palette with Ctrl+K as in Jourfold; every command has an id and can be remapped.

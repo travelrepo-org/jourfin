@@ -6,7 +6,12 @@ merges them into one timeline, and helps you lay out pages with maps, pictures a
 [Jourfold](https://github.com/travelrepo-org/jourfold), the trip planner, and shares its look. Windows, macOS
 and Linux. GPL-3.0-or-later.
 
-Jourfin is at the design stage. Nothing here runs yet; the documents below describe what will be built.
+Jourfin is at an early stage (milestone 0.1): the window, the project file and the command line work; photos,
+pages and exports come in the next milestones (docs/ROADMAP.md).
+
+![The start screen with three projects](docs/screenshots/start.png)
+
+![A project with four outputs: photo book, video, slideshow and calendar](docs/screenshots/shell-light.png)
 
 ## What it will do
 

@@ -1,0 +1,156 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Jourfin.Core.Model;
+using Jourfin.Desktop;
+using Jourfin.Infrastructure;
+using NodaTime;
+
+
+[assembly: AvaloniaTestApplication(typeof(Jourfin.Tests.Desktop.TestBuilder))]
+[assembly: CollectionBehavior(DisableTestParallelization = true)]
+
+namespace Jourfin.Tests.Desktop;
+
+/// <summary>Tests read English text unless they choose a language themselves.</summary>
+internal static class TestCulture
+{
+    [ModuleInitializer]
+    internal static void UseEnglish() => CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
+}
+
+public static class TestBuilder
+{
+    public static AppBuilder BuildAvaloniaApp()
+    {
+        Environment.SetEnvironmentVariable("JOURFIN_DATA_HOME", Path.Combine(Path.GetTempPath(), "jourfin-headless-" + Guid.NewGuid()));
+        Environment.SetEnvironmentVariable("JOURFOLD_DATA_HOME", Path.Combine(Path.GetTempPath(), "jourfin-headless-no-jourfold-" + Guid.NewGuid()));
+        // Headless rendering has no system fonts to draw ⌘ with, so the tests read shortcuts as Ctrl everywhere.
+        Shortcuts.Mac = false;
+        return AppBuilder.Configure<App>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+    }
+}
+
+/// <summary>Scripted answers instead of dialogs; records toasts.</summary>
+public sealed class TestInteraction(Dialogs real) : IInteraction
+{
+    public Queue<NewProjectDraft?> NewProjects { get; } = new();
+    public Queue<NewOutputDraft?> NewOutputs { get; } = new();
+    public Queue<string?> Answers { get; } = new();
+    public Queue<bool> Confirms { get; } = new();
+    public List<string> Toasts { get; } = [];
+    public string? OpenPath { get; set; }
+
+    public Task<NewProjectDraft?> NewProjectAsync(string folder, string title) => Task.FromResult(NewProjects.Count > 0 ? NewProjects.Dequeue() : null);
+    public Task<NewOutputDraft?> NewOutputAsync() => Task.FromResult(NewOutputs.Count > 0 ? NewOutputs.Dequeue() : null);
+    public Task<string?> OpenProjectAsync() => Task.FromResult(OpenPath);
+    public Task<string?> FolderAsync(string title) => Task.FromResult<string?>(null);
+    public Task<string?> PromptAsync(string title, string initial = "") => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
+    public Task<bool> ConfirmAsync(string title, string message, string confirm, bool danger = false) => Task.FromResult(Confirms.Count > 0 && Confirms.Dequeue());
+    public Task<string?> PaletteAsync(IReadOnlyList<Choice> commands) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
+    public Task SettingsAsync(ShellModel model) => real.SettingsAsync(model);
+    public Task AboutAsync(ShellModel model) => real.AboutAsync(model);
+    public Task CopyAsync(string text) => Task.CompletedTask;
+    public void Open(string target) { }
+    public void Toast(string message) => Toasts.Add(message);
+}
+
+/// <summary>A window on a fresh data folder with scripted answers.</summary>
+public sealed class TestWindow : IDisposable
+{
+    public static readonly Instant Now = Instant.FromUtc(2027, 4, 20, 18, 0);
+
+    public TestWindow(string? data = null)
+    {
+        Data = data ?? Path.Combine(Path.GetTempPath(), "jourfin-ui-" + Guid.NewGuid().ToString("N"));
+        Store = new LocalStore(Path.Combine(Data, "state"));
+        Window = new MainWindow(Store, new FixedClock(Now)) { Width = 1440, Height = 900 };
+        Answers = new TestInteraction(Window.Dialogs);
+        Window.Model.Interaction = Answers;
+        Window.Show();
+        Probe.Layout();
+    }
+
+    public string Data { get; }
+    public LocalStore Store { get; }
+    public MainWindow Window { get; }
+    public ShellModel Model => Window.Model;
+    public TestInteraction Answers { get; }
+
+    public string File(string name) => Path.Combine(Data, name);
+
+    /// <summary>Creates and opens a project through the start screen's "New project".</summary>
+    public async Task<string> CreateAsync(string title = "Spring in Japan", StorageMode mode = StorageMode.Portable)
+    {
+        var path = File(title + ".jourfin");
+        Answers.NewProjects.Enqueue(new NewProjectDraft(path, title, mode));
+        await Model.NewProjectAsync();
+        Probe.Layout();
+        return path;
+    }
+
+    public void Dispose()
+    {
+        Model.Dispose();
+        Window.Close();
+        try
+        {
+            Directory.Delete(Data, recursive: true);
+        }
+        catch (IOException)
+        {
+        }
+    }
+}
+
+public static class Probe
+{
+    public static void Layout() => Dispatcher.UIThread.RunJobs();
+
+    public static IEnumerable<T> All<T>(Visual root) where T : Visual => root.GetVisualDescendants().OfType<T>();
+
+    public static string? Name(Control c) => AutomationProperties.GetName(c) is { Length: > 0 } n ? n : c is Button { Content: string s } ? s : null;
+
+    public static Button Button(Visual root, string label) => All<Button>(root).First(b => Name(b) == label);
+
+    public static void Click(Visual root, string label) => Button(root, label).RaiseEvent(new RoutedEventArgs(Avalonia.Controls.Button.ClickEvent));
+
+    public static Control Host(MainWindow w, string name) => w.FindControl<Control>(name)!;
+
+    public static IEnumerable<string> Texts(Visual root) => All<TextBlock>(root).Select(t => t.Text ?? "");
+
+    public static Control Sheet(MainWindow w) => (Control)w.FindControl<Grid>("DialogLayer")!.Children.Last();
+
+    public static async Task Until(Func<bool> condition, int timeoutMs = 4000)
+    {
+        bool Met()
+        {
+            try
+            {
+                return condition();
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+        for (var waited = 0; waited < timeoutMs && !Met(); waited += 20)
+        {
+            await Task.Delay(20);
+            Layout();
+        }
+        Assert.True(condition(), "Condition not met in time.");
+    }
+}
+
+/// <summary>A clock that always says the same time.</summary>
+public sealed class FixedClock(Instant now) : IClock
+{
+    public Instant GetCurrentInstant() => now;
+}
