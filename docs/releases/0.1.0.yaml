@@ -1,0 +1,20 @@
+# Release notes for Jourfin 0.1.0. "highlights" appear once in the app after the update; all sections go into
+# CHANGELOG.md and the GitHub release. English is required; other languages fall back to English.
+version: 0.1.0
+date: 2026-11-20
+highlights:
+  - icon: book-open
+    en: "A Jourfin project keeps photo books, slideshows, videos and calendars from one shared library in a single .jourfin file. It keeps what it does not know, so a file from a newer Jourfin survives being saved by this one."
+    de: "Ein Jourfin-Projekt hält Fotobücher, Diashows, Videos und Kalender aus einer gemeinsamen Bibliothek in einer einzigen .jourfin-Datei. Es bewahrt, was es nicht kennt, sodass eine Datei aus einem neueren Jourfin das Speichern mit diesem übersteht."
+  - icon: layout-grid
+    en: "The window works like Jourfold's: a library of your projects, chapters and outputs in the sidebar, the command palette with Ctrl+K, light and dark, English and German."
+    de: "Das Fenster arbeitet wie das von Jourfold: eine Bibliothek Ihrer Projekte, Kapitel und Ausgaben in der Seitenleiste, die Befehlspalette mit Strg+K, hell und dunkel, Deutsch und Englisch."
+changes:
+  - en: "Projects are either portable, with the photos inside the file, or linked to the folders the photos are in."
+    de: "Projekte sind entweder portabel, mit den Fotos in der Datei, oder mit den Ordnern verknüpft, in denen die Fotos liegen."
+  - en: "Every change can be undone, and the project saves itself. Saving never leaves a half-written file, and a project open in one window opens read-only in another, which says who has it."
+    de: "Jede Änderung lässt sich rückgängig machen, und das Projekt speichert sich selbst. Beim Speichern bleibt nie eine halb geschriebene Datei zurück, und ein Projekt, das in einem Fenster offen ist, öffnet sich in einem anderen schreibgeschützt und sagt, wer es geöffnet hat."
+  - en: "The jourfin command creates, inspects and checks projects, also as JSON for scripts."
+    de: "Der Befehl jourfin legt Projekte an, zeigt und prüft sie, auch als JSON für Skripte."
+  - en: "Install with one command on Linux, macOS and Windows. Jourfin looks for new versions once a day and shows what is new after an update."
+    de: "Installation mit einem Befehl unter Linux, macOS und Windows. Jourfin sucht einmal am Tag nach neuen Versionen und zeigt nach einem Update, was neu ist."
