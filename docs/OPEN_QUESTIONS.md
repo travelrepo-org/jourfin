@@ -49,13 +49,14 @@ the few items still open are at the end.
 
 | 40 | Recordings and tracks | Imported recordings never change; a track is a recipe of recording ranges, cuts, moved points, drawn parts, photo paths and legs, with joins and filters. Fully made-up tracks (a flight) are ordinary tracks. | TRACKS.md §1–3 |
 | 41 | Track editor in 0.2 | The editor comes with the import in 0.2; the views follow their outputs: route on maps, tilted view and elevation profile in 0.3, animation in 0.4 (slideshow) and 0.5 (video). | TRACKS.md §11, ROADMAP |
-| 42 | Map background | The online styles (`street`, `satellite`) come forward from 0.6 to 0.2 as the editor's opt-in background; offline styles remain the default. | TRACKS.md §7, GEO.md §8 |
+| 42 | Map background | An online background for the editors comes forward from 0.6 to 0.2, opt-in; offline styles remain the default. Which provider: #48. | TRACKS.md §7, GEO.md §8 |
 | 43 | Track formats | GPX, FIT, TCX, KML/KMZ, GeoJSON and Google location history (older Takeout and the newer export from the phone) from 0.2; Google history is cut to the chosen range before anything is stored. | TRACKS.md §2 |
 | 44 | Tilted view | 2.5D first as a tilted map plane with the track lifted by its elevation and a curtain, offline, with a fixed camera in static outputs and orbit, fly-along and reveal in time; real terrain from an elevation model later (1.x). | TRACKS.md §5.3 |
 | 45 | One container | Elevation belongs to the track; the route on a map, the elevation profile (own element, x by time or distance, pauses kept or trimmed) and the tilted view are views of the same track. | TRACKS.md §5 |
 
 | 46 | Trip attachments | GPX, FIT, TCX, KML and GeoJSON files attached to a linked trip's schedule items are read as recordings on link and every update, and each item gets one track as a suggestion from the trip (name, kind and day from the item); edits survive updates, a deleted track stays deleted. | TRACKS.md §2.4 |
 | 47 | Duplicate recordings | The same file is one recording with several origins. Recordings of the same way (≥ 80 % overlap in time, ≤ 30 m median distance) are recognised and one is suggested, the more precise; the other stays as a reference. Google location history always gives way to a real recording. | TRACKS.md §2.5 |
+| 48 | Online map providers | Outputs use only OpenFreeMap's vector tiles, drawn by Jourfin (from 0.3), behind an `IMapTileProvider` interface so more providers can follow. Editors use OpenStreetMap's raster tiles exactly as Jourfold does (from 0.2), with a configurable server so both apps can move to an alternative together; editor tiles never reach an output. | GEO.md §8, TRACKS.md §7 |
 
 ## Still open
 

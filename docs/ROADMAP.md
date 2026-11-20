@@ -34,8 +34,8 @@ Dates are not promised.
 - Track editor: parts list, map with photos chosen by selectors, elevation and speed profile by time or
   distance with a shared range selection, cut, keep, split, join, draw, legs, statistics; keyboard and screen
   reader equivalents; every step a command.
-- Online map styles opt-in (`street`, `satellite`; providers from a config file like Jourfold's, attribution
-  baked in), first as the editor's background (moved here from 0.6).
+- Online map background for the editors, opt-in: OpenStreetMap raster tiles used as Jourfold uses them,
+  with a configurable server; `IMapTileProvider` for providers (OPEN_QUESTIONS #48).
 - `Jourfin.Trip`: link one or several Jourfold trips, snapshots, chapters per day. `--from-trip`.
 - Follow versions: a watcher on linked trips' refs applies each new Jourfold version within seconds as
   one undoable "Updated from trip" step, overrides kept; notice and "Use them now" for unsaved Jourfold
@@ -59,6 +59,8 @@ Dates are not promised.
 - Storyboard generation and suggestion scoring; "Build a first draft".
 - Rendering: scene graph, photos with crop/rotate/mirror/zoom, text with bundled fonts, maps with tracks
   (per-track styles, provenance, start, end, photo and pause markers) and markers, shapes.
+- Online map style for outputs, opt-in: OpenFreeMap vector tiles drawn by Jourfin (a MapLibre style subset),
+  sharp in print, attribution baked in (moved here from 1.x `street-vector`).
 - Tilted map view (2.5D) with a fixed camera: the map as a plane, the track lifted by its elevation with a
   curtain (TRACKS.md §5.3).
 - `elevation_profile` element by distance or time with trimmed pauses; track statistics bindings (moved
@@ -129,8 +131,8 @@ Dates are not promised.
 ## 1.x, in rough order
 
 - Media sources: Nextcloud/WebDAV, then Apple Photos (macOS, with its people), then phone over USB (MTP).
-- Map styles: `street-vector` from OpenFreeMap or a Protomaps PMTiles extract (vector tile renderer);
-  `relief` with hill shading from an opt-in elevation service or a bundled coarse raster.
+- Map styles: more providers behind `IMapTileProvider` (a Protomaps PMTiles extract for offline regions,
+  satellite imagery where printing is allowed); `relief` with hill shading from an opt-in elevation service or a bundled coarse raster.
 - People on photos through `IPeopleProvider`: Immich people, Apple Photos people.
 - Trip summary poster output; PPTX slideshow; EPUB; GIF/WebP teaser.
 - Elevation from an elevation model for drawn parts and legs; real terrain under the tilted view; GPX export

@@ -331,12 +331,13 @@ binding without data is empty, and its template falls back as TEMPLATES.md §10 
 
 ## 7. Maps and data from outside
 
-- The editor's background and the map styles in outputs can use the **online styles** from GEO.md §8 (`street`,
-  `satellite`) when the person turns them on. They come with the track editor in 0.2, not in 0.6. The switch says
-  what is sent (tile requests that reveal the area being looked at, to the named provider) and which provider is
-  used. Without it the editor uses the offline styles, and recordings and photos are the reference.
-- Tiles are cached in the local cache, never in the project. An output that uses an online style bakes the
-  rendered map into the output with the provider's attribution.
+- The editor's background can be **OpenStreetMap** (the `editing` style, GEO.md §8), used as Jourfold uses it,
+  when the person turns it on; it comes with the track editor in 0.2. The switch says what is sent (tile
+  requests that reveal the area being looked at) and to which server. Without it the editor uses the offline
+  styles, and recordings and photos are the reference.
+- Maps in outputs use the offline styles or **OpenFreeMap** vector tiles (the `street` style, from 0.3), drawn
+  by Jourfin; editor tiles never appear in an output. Tiles are cached locally, never in the project. An output
+  bakes the rendered map with the provider's attribution.
 - Elevation from an elevation model (DEM) for drawn parts and legs, and real terrain under the tilted view, are
   later (ROADMAP 1.x, `relief`); both will be opt-in and say what is sent.
 
@@ -395,7 +396,7 @@ validation, so an assistant can, for example, "cut the lunch break out of the Ke
 
 | Version | Tracks |
 | --- | --- |
-| 0.2 Collect | All import formats, recordings from the trip's attachments with a track per item, duplicate detection, tracks with all part kinds, joins and filters, the editor with profile, photo selectors and statistics, online map styles opt-in, fusion from tracks. |
+| 0.2 Collect | All import formats, recordings from the trip's attachments with a track per item, duplicate detection, tracks with all part kinds, joins and filters, the editor with profile, photo selectors and statistics, the OpenStreetMap editing background opt-in, fusion from tracks. |
 | 0.3 First book | `map` element with tracks and per-track styles, the tilted view with a fixed camera, the `elevation_profile` element, track statistics bindings. |
 | 0.4 Slideshow | Route animation with head symbols and the profile cursor in slideshows and the presentation mode; tilted keyframes. |
 | 0.5 Video | The same in video frames: orbit, fly-along and reveal; photos popping up along the route. |

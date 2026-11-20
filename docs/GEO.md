@@ -137,18 +137,24 @@ colors, strokes and which layers draw; see TEMPLATES.md §7. Built-in styles:
 | `minimal` | only the route and markers on a flat background; no land | none | yes |
 | `terrain-soft` | land, water, lakes, rivers, major roads where available, soft colors | Natural Earth | yes |
 | `night` | dark water, light route, glowing markers; for videos | Natural Earth | yes |
-| `street` | detailed coloured street map | raster tiles, opt-in provider | no |
-| `street-vector` | detailed street map drawn from vector tiles, crisp at print resolution | OpenFreeMap or a Protomaps PMTiles extract, opt-in | no (later) |
-| `satellite` | aerial imagery | opt-in provider | no |
+| `street` | detailed street map for outputs, drawn by Jourfin from vector tiles, crisp at print resolution | OpenFreeMap vector tiles, opt-in | no |
+| `editing` | background of the editors (track editor, Timeline, Map page), never in outputs | OpenStreetMap raster tiles, as in Jourfold, opt-in | no |
 | `relief` | terrain-soft with hill shading | elevation data from an opt-in DEM service or a bundled coarse raster | partly (later) |
 
-`street`, `satellite`, `street-vector` and `relief` are opt-in and say what is sent. The default provider
-configuration lists only providers whose terms allow use in an application and in printed output, such
-as OpenFreeMap (no key) and keyed services like Stadia or Thunderforest; the OpenStreetMap standard tile
-server is not listed because its usage policy excludes this kind of use. People can add providers of
-their own. `street-vector` and
-`relief` are roadmap items after the first release; the style catalogue and `IMapStyle` are designed so
-that they are additional styles, not renderer changes.
+`street`, `editing` and `relief` are opt-in and say what is sent (OPEN_QUESTIONS #48):
+
+- **In outputs** (book, calendar, slideshow, video) the only online map is OpenFreeMap: free, without a key,
+  allowed in applications and in print with the attribution "OpenFreeMap © OpenMapTiles Data from
+  OpenStreetMap". It serves vector tiles, which Jourfin draws itself with SkiaSharp from a subset of the
+  MapLibre style language, so maps stay sharp at any print size. Providers sit behind `IMapTileProvider`
+  (vector or raster, URL, attribution, terms, whether printed use is allowed), so more can be added later
+  without renderer changes; a provider is offered for outputs only when its terms allow printed use.
+- **In editors** the background is OpenStreetMap's raster tiles, used as Jourfold uses them: a User-Agent
+  naming Jourfin with its version and repository, at most two requests at once, nothing requested for tiles
+  that scrolled away, caching as the server's `Cache-Control` allows with conditional renewal, no download
+  for offline use, a cache capped at 250 MB. The tile server is a setting, so Jourfold and Jourfin can move
+  to another server together. Editor tiles never appear in an output.
+- `relief` is a roadmap item; satellite imagery can come later through the same interface.
 
 Projection: Web Mercator for regional maps; an equal-area or orthographic globe style for whole-trip
 world maps (a flight from Frankfurt to Auckland on Mercator is ugly). Styles declare which projections
@@ -167,8 +173,8 @@ Region: `auto` fits all content of the chapter or production with padding; `fixe
 map as a plane in perspective with the track lifted by its elevation and a curtain to the ground, with a
 fixed camera in static outputs and keyframes (orbit, fly-along) in slideshows and videos (TRACKS.md §5.3).
 
-The online styles `street` and `satellite` arrive with the track editor in 0.2, where they serve as the
-editor's background, and can be used in outputs from then on; opt-in as described above. Labels are placed with a simple collision avoidance.
+The `editing` background arrives with the track editor in 0.2; the `street` style for outputs arrives with
+the first map elements on pages in 0.3; both opt-in as described above. Labels are placed with a simple collision avoidance.
 
 Attribution: tile styles bake the provider's attribution into the map element and the output lists all
 providers used. Natural Earth is public domain and needs none, but the about box names it.
