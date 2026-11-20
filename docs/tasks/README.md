@@ -31,5 +31,6 @@ documents a task names before starting it.
 
 | Milestone | Folder | State |
 | --- | --- | --- |
-| 0.1 Skeleton and format | [0.1/](0.1/README.md) | ready to start |
-| 0.2 Collect | 0.2/ | to be written when 0.1 is done |
+| 0.1 Skeleton and format | [0.1/](0.1/README.md) | released as 0.1.0 |
+| 0.2 Collect | [0.2/](0.2/README.md) | ready to start |
+| 0.3 Arrange and the first book | 0.3/ | to be written when 0.2 is done |
