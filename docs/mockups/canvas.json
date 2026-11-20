@@ -105,6 +105,54 @@
       "h": 900,
       "title": "Logo ideas",
       "expand": "fill"
+    },
+    "Tracks.dc.html": {
+      "x": 0,
+      "y": 3040,
+      "w": 1440,
+      "h": 900,
+      "title": "Collect · Tracks, join suggestion",
+      "expand": "fill"
+    },
+    "TrackEditor.dc.html": {
+      "x": 1520,
+      "y": 3040,
+      "w": 1440,
+      "h": 900,
+      "title": "Collect · Track editor, cut a range",
+      "expand": "fill"
+    },
+    "TrackDraw.dc.html": {
+      "x": 3040,
+      "y": 3040,
+      "w": 1440,
+      "h": 900,
+      "title": "Collect · Track editor, retrace with photos",
+      "expand": "fill"
+    },
+    "TrackImport.dc.html": {
+      "x": 0,
+      "y": 4040,
+      "w": 1440,
+      "h": 900,
+      "title": "Collect · Google location history import",
+      "expand": "fill"
+    },
+    "TrackBook.dc.html": {
+      "x": 1520,
+      "y": 4040,
+      "w": 1440,
+      "h": 900,
+      "title": "Arrange · Tilted view and profile in the book",
+      "expand": "fill"
+    },
+    "TrackVideo.dc.html": {
+      "x": 3040,
+      "y": 4040,
+      "w": 1440,
+      "h": 900,
+      "title": "Produce · Route animation and orbit",
+      "expand": "fill"
     }
   },
   "order": [
