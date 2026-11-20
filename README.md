@@ -83,6 +83,7 @@ the packages; [docs/development.md](docs/development.md) how to build from sourc
 | [docs/BRAND.md](docs/BRAND.md) | Logo, colours, type |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones to a first release |
 | [docs/RELEASES.md](docs/RELEASES.md) | How releases are made, installed and named |
+| [docs/EXAMPLE_DATA.md](docs/EXAMPLE_DATA.md) | The places, people and currencies examples and tests may use |
 | [docs/install.md](docs/install.md) | Installing, updating and removing Jourfin |
 | [docs/release-smoke.md](docs/release-smoke.md) | What to check by hand before a feature release |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Decisions still to make |

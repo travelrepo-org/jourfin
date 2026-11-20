@@ -1,0 +1,79 @@
+# The only places, time zones, currencies, people and addresses that examples, tests, fixtures, samples,
+# screenshots and documentation may use (AGENTS.md, "Example data"; docs/EXAMPLE_DATA.md). The same list as
+# Jourfold's and TravelRepo's AGENTS.md, kept here so Jourfin needs neither to check it. ExampleDataTests reads
+# this file and checks the repository against it.
+radius_km: 80          # "the places in and around them": stations, airports, sights and day trips close by
+polar_latitude: 66.0   # a point beyond this latitude is fine where it is not a destination (midnight sun)
+
+cities:
+  - {name: Hamburg, country: Germany, zone: Europe/Berlin, at: [53.5511, 9.9937]}
+  - {name: Berlin, country: Germany, zone: Europe/Berlin, at: [52.5200, 13.4050]}
+  - {name: Frankfurt, country: Germany, zone: Europe/Berlin, at: [50.1109, 8.6821]}
+  - {name: Paris, country: France, zone: Europe/Paris, at: [48.8566, 2.3522]}
+  - {name: Lyon, country: France, zone: Europe/Paris, at: [45.7640, 4.8357]}
+  - {name: Nice, country: France, zone: Europe/Paris, at: [43.7102, 7.2620]}
+  - {name: Tokyo, country: Japan, zone: Asia/Tokyo, at: [35.6762, 139.6503]}
+  - {name: Kyoto, country: Japan, zone: Asia/Tokyo, at: [35.0116, 135.7681]}
+  - {name: Osaka, country: Japan, zone: Asia/Tokyo, at: [34.6937, 135.5023]}
+  - {name: Nikko, country: Japan, zone: Asia/Tokyo, at: [36.7199, 139.6982]}
+  - {name: Nara, country: Japan, zone: Asia/Tokyo, at: [34.6851, 135.8048]}
+  - {name: Auckland, country: New Zealand, zone: Pacific/Auckland, at: [-36.8485, 174.7633]}
+  - {name: Christchurch, country: New Zealand, zone: Pacific/Auckland, at: [-43.5321, 172.6362]}
+  - {name: Queenstown, country: New Zealand, zone: Pacific/Auckland, at: [-45.0312, 168.6626]}
+  - {name: Picton, country: New Zealand, zone: Pacific/Auckland, at: [-41.2906, 174.0001]}
+  - {name: Wellington, country: New Zealand, zone: Pacific/Auckland, at: [-41.2865, 174.7762]}
+  - {name: Montreal, country: Canada, zone: America/Toronto, at: [45.5017, -73.5673]}
+  - {name: Toronto, country: Canada, zone: America/Toronto, at: [43.6532, -79.3832]}
+  - {name: Ottawa, country: Canada, zone: America/Toronto, at: [45.4215, -75.6972]}
+  - {name: Vancouver, country: Canada, zone: America/Vancouver, at: [49.2827, -123.1207]}
+  - {name: St. John's, country: Canada, zone: America/St_Johns, at: [47.5615, -52.7126]}
+
+# Besides the cities' zones: UTC and fixed offsets, where no place is meant.
+other_zones: [UTC, Etc/UTC, "Etc/GMT*"]
+
+currencies: [EUR, JPY, NZD, CAD, USD]
+three_decimal_currencies: [KWD]          # only where three decimals are needed, such as rounding tests
+test_currencies: [XTS, XXX, XAU, XAG]    # ISO codes of no country, for tests that need more currencies
+
+people: [Alex, Sam]                       # or other first names that belong to nobody in particular
+github_handles: [alex-travels, sam-travels]   # handles that do not exist on GitHub; plain first names do
+github_organisations: [travelrepo-org]        # the projects' own organisation, in links to the repositories
+email_domains: [example.com, example.org]
+email_suffixes: [.example, .invalid]
+
+# Jourfold's sample trip "Spring in Japan" (src/Jourfold.Application/SampleTrip.cs in Jourfold), the default
+# example. Day 0 is a Friday; Jourfold starts it six weeks ahead. Kept in step with Jourfold by hand.
+sample_trip:
+  title: Spring in Japan
+  zone: Asia/Tokyo
+  currency: EUR
+  people: [Alex, Sam]
+  places:
+    - {name: Frankfurt Airport, at: [50.0379, 8.5622], zone: Europe/Berlin}
+    - {name: Tokyo Haneda Airport, at: [35.5494, 139.7798]}
+    - {name: Hotel Gracery Shinjuku, at: [35.6950, 139.7020]}
+    - {name: Omoide Yokocho, at: [35.6929, 139.6996]}
+    - {name: Tsukiji Outer Market, at: [35.6654, 139.7707]}
+    - {name: Senso-ji, at: [35.7148, 139.7967]}
+    - {name: teamLab Planets, at: [35.6491, 139.7898]}
+    - {name: Ginza, at: [35.6717, 139.7650]}
+    - {name: Nikko Toshogu, at: [36.7581, 139.5989]}
+    - {name: Kegon Falls, at: [36.7383, 139.5014]}
+    - {name: Tokyo Station, at: [35.6812, 139.7671]}
+    - {name: Kyoto Station, at: [34.9858, 135.7588]}
+    - {name: Ryokan in Gion, at: [35.0037, 135.7788]}
+    - {name: Fushimi Inari Taisha, at: [34.9671, 135.7727]}
+    - {name: Arashiyama Bamboo Grove, at: [35.0170, 135.6713]}
+    - {name: Nishiki Market, at: [35.0050, 135.7649]}
+    - {name: Nara Park, at: [34.6851, 135.8430]}
+    - {name: Kansai Airport, at: [34.4320, 135.2304]}
+  days:
+    - {day: 0, plan: "Flight to Tokyo, Frankfurt Airport 13:20 Europe/Berlin → Tokyo Haneda 08:35 next day"}
+    - {day: 1, plan: "Hotel Gracery Shinjuku (nights 1–4); explore Shinjuku 16:00–18:00; dinner at Omoide Yokocho 19:30"}
+    - {day: 2, plan: "Breakfast at Tsukiji 08:30; Senso-ji and Asakusa 11:00; teamLab Planets 15:30–17:30; dinner in Ginza (idea, about 19:00)"}
+    - {day: 3, plan: "Day trip to Nikko: train from Tokyo Station 08:10–10:00; Toshogu Shrine 10:30; Kegon Falls 13:30–15:00; train back 16:30–18:20"}
+    - {day: 4, plan: "Shinkansen to Kyoto 08:30–10:45; Ryokan in Gion (nights 4–7); Fushimi Inari gates in the afternoon; kaiseki dinner 19:00"}
+    - {day: 5, plan: "Arashiyama Bamboo Grove in the morning; lunch at Nishiki Market (idea); tea ceremony 15:00 (Sam)"}
+    - {day: 6, plan: "Nara deer park, all day"}
+    - {day: 7, plan: "Flight home, Kansai Airport 11:15 → Frankfurt 17:05 Europe/Berlin"}
+  money: "Flights 1749.80 EUR paid by Alex (Sam paid back 874.90); hotel deposit 46800 JPY (285.48 EUR by card); teamLab 7600 JPY; ryokan 96000 JPY estimated; tea 4400 JPY; rail passes 100000 JPY; food 60000 JPY estimated; budget 3500.00 EUR"
