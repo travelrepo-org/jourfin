@@ -85,6 +85,36 @@ public sealed partial class Dialogs
                     folder.Click += async (_, _) => { if (await FolderAsync(s["ChooseProjectsFolder"]) is { } f) { model.SetSetting("projectsfolder", f); Render(); } };
                     Row(s["Setting.projectsfolder"], model.ProjectsFolder, folder);
                     Row(s["Setting.notifications"], s["Setting.notificationsHint"], Toggle("notifications", model.DesktopNotifications));
+                    if (model.Updates.Available)
+                    {
+                        var updates = new ToggleSwitch { IsChecked = model.Updates.On, OnContent = null, OffContent = null };
+                        AutomationProperties.SetName(updates, s["UpdateChecks"]);
+                        updates.IsCheckedChanged += (_, _) => model.SetUpdateChecks(updates.IsChecked == true);
+                        Row(s["UpdateChecks"], s["UpdateChecksHint"], updates);
+                        // Asking right away, also with the daily look turned off; the answer stays under the button.
+                        var now = Ui.Button(s[model.CheckingUpdateNow ? "UpdateChecking" : "UpdateCheckNow"], "refresh-cw", "ghost");
+                        now.IsEnabled = !model.CheckingUpdateNow;
+                        now.Click += async (_, _) =>
+                        {
+                            now.IsEnabled = false;
+                            now.Content = s["UpdateChecking"];
+                            await model.CheckForUpdatesNowAsync();
+                            if (settingsPage == "General") Render();
+                        };
+                        var said = model.UpdateNow is not { } answer ? null : answer.Answer switch
+                        {
+                            Jourfin.Application.UpdateAnswer.Newer => s.Format("UpdateAvailable", answer.Release!.Title),
+                            Jourfin.Application.UpdateAnswer.Latest => s.Format("UpdateNowLatest", model.Updates.Current),
+                            _ => s["UpdateNowUnreachable"],
+                        };
+                        Row(s["UpdateCheckNow"], said, now);
+                        if (model.UpdateNow?.Release is { } release)
+                        {
+                            var view = Ui.Button(s["UpdateView"], "external-link", "ghost");
+                            view.Click += (_, _) => Open(release.Page.AbsoluteUri);
+                            page.Children.Add(view.Also(b => b.HorizontalAlignment = HorizontalAlignment.Right));
+                        }
+                    }
                     break;
                 case "Privacy":
                     page.Children.Add(Ui.Text(s["PrivacyIntro"], "muted").Also(t => t.TextWrapping = TextWrapping.Wrap).Margin(0, 0, 0, 8));

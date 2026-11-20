@@ -29,7 +29,9 @@ fixes:
   language the app ships (`src/Jourfin.UI/Strings/*.json`); older releases may lack a later language and
   then show English.
 - `eng/changelog.py` writes `CHANGELOG.md` from these files; `--check` fails when a file is invalid, the
-  current version has no complete file, or `CHANGELOG.md` is stale. CI runs the check.
+  current version has no complete file, or `CHANGELOG.md` is stale. CI runs it with `--unreleased`, which lets
+  the current version lack its file until the release pull request adds it; the release workflow runs it without.
+- A pre-release such as `0.2.0-rc.1` uses the notes of its release (`0.2.0.yaml`) unless it has a file of its own.
 - The same files are embedded in the app (§4) and become the GitHub release text (§3). Nothing is written
   twice.
 
@@ -101,7 +103,10 @@ irm https://github.com/travelrepo-org/jourfin/releases/latest/download/install.p
   version is replaced only after the new one is downloaded, verified and unpacked. Options: `--version
   v0.2.0`, `--no-desktop`, `--uninstall`; environment `JOURFIN_INSTALL_DIR`, `JOURFIN_BIN_DIR`,
   `JOURFIN_DOWNLOAD_BASE` (a mirror). Uninstalling never touches projects or local data unless asked.
-- Installing writes the launcher file Jourfold looks for (jourfold-integration.md §1).
+- Installing writes the launcher file Jourfold looks for (jourfold-integration.md §1): `Jourfin.Desktop
+  --install-desktop` on Linux (with the menu entry, file type and scheme), `--write-launcher` on macOS, with
+  `--no-desktop` and from the Windows installer. The app writes it again at every start, and uninstalling removes
+  it when it points to the removed copy.
 - `docs/install.md` describes it for users, as Jourfold's does. A CI job installs the built packages with
   both scripts from a local mirror (`JOURFIN_DOWNLOAD_BASE`) on all three systems and starts `jourfin
   --version`.

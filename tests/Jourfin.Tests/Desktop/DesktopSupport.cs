@@ -56,6 +56,12 @@ public sealed class TestInteraction(Dialogs real) : IInteraction
     public Task<string?> PaletteAsync(IReadOnlyList<Choice> commands) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
     public Task SettingsAsync(ShellModel model) => real.SettingsAsync(model);
     public Task AboutAsync(ShellModel model) => real.AboutAsync(model);
+    public List<(IReadOnlyList<Jourfin.Application.ReleaseNote> Releases, bool HighlightsOnly)> ReleaseNotes { get; } = [];
+    public Task ReleaseNotesAsync(IReadOnlyList<Jourfin.Application.ReleaseNote> releases, bool highlightsOnly)
+    {
+        ReleaseNotes.Add((releases, highlightsOnly));
+        return Task.CompletedTask;
+    }
     public Task CopyAsync(string text) => Task.CompletedTask;
     public void Open(string target) { }
     public void Toast(string message) => Toasts.Add(message);

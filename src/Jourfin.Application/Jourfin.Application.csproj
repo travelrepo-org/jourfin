@@ -17,6 +17,8 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
     <!-- The strings live in Jourfin.UI/Strings; the command line reads them from here without Avalonia. -->
     <EmbeddedResource Include="CodeNames.json" LogicalName="Jourfin.CodeNames" />
+    <!-- Release notes for What's new and the version history (docs/RELEASES.md §4). -->
+    <EmbeddedResource Include="../../docs/releases/*.yaml" LogicalName="Jourfin.Releases.%(Filename)%(Extension)" />
     <EmbeddedResource Include="../Jourfin.UI/Strings/*.json" LogicalName="Jourfin.Application.Strings.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

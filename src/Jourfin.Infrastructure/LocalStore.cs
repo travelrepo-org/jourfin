@@ -19,7 +19,7 @@ public sealed record RecentProject(string Path, string Title, Guid Id, DateTimeO
 /// Jourfin's local state: settings and the list of recent projects, as JSON files in the data folder. Nothing here
 /// is canonical; deleting the folder loses no project content (AGENTS.md, "Project file").
 /// </summary>
-public sealed class LocalStore
+public sealed class LocalStore : Jourfin.Application.IValueStore
 {
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
     private readonly Lock gate = new();
@@ -74,6 +74,15 @@ public sealed class LocalStore
             if (value is null) settings.Remove(key);
             else settings[key] = value;
             Write("settings.json", settings);
+        }
+    }
+
+    /// <summary>Whether Jourfin kept anything here before: a setting or a recent project.</summary>
+    public bool UsedBefore
+    {
+        get
+        {
+            lock (gate) return settings.Count > 0 || recent.Count > 0;
         }
     }
 

@@ -38,6 +38,24 @@ pages and exports come in the next milestones (docs/ROADMAP.md).
 Everything is saved in one `.jourfin` file. Nothing leaves your computer unless you turn on an online map
 style or connect your own Immich server.
 
+## Install
+
+Each [release](https://github.com/travelrepo-org/jourfin/releases) carries one-line installers that install for
+your user only, without administrator rights:
+
+```sh
+# Linux and macOS
+curl -fsSL https://github.com/travelrepo-org/jourfin/releases/latest/download/install.sh | bash
+```
+
+```powershell
+# Windows
+irm https://github.com/travelrepo-org/jourfin/releases/latest/download/install.ps1 | iex
+```
+
+Running the command again updates Jourfin. [docs/install.md](docs/install.md) has the options, uninstalling and
+the packages; [docs/development.md](docs/development.md) how to build from source.
+
 ## Documents
 
 | Document | Content |
@@ -58,6 +76,8 @@ style or connect your own Immich server.
 | [docs/BRAND.md](docs/BRAND.md) | Logo, colours, type |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Milestones to a first release |
 | [docs/RELEASES.md](docs/RELEASES.md) | How releases are made, installed and named |
+| [docs/install.md](docs/install.md) | Installing, updating and removing Jourfin |
+| [docs/release-smoke.md](docs/release-smoke.md) | What to check by hand before a feature release |
 | [docs/OPEN_QUESTIONS.md](docs/OPEN_QUESTIONS.md) | Decisions still to make |
 | [docs/development.md](docs/development.md) | Building and testing |
 

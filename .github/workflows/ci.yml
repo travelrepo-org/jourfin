@@ -77,15 +77,104 @@ jobs:
           git status --porcelain -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses
           git diff --exit-code --stat -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses
           test -z "$(git status --porcelain -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses)"
-      - name: Licenses, fonts and dependency audit
-        run: python eng/verify.py
+      # Includes the release notes and CHANGELOG.md (eng/changelog.py --check --unreleased), which need PyYAML.
+      - name: Licenses, fonts, release notes and dependency audit
+        run: |
+          python -m pip install --quiet pyyaml==6.0.2
+          python eng/verify.py
       # A package for this runner's system, uploaded for inspection, never released (releases: docs/RELEASES.md).
       - name: Package
         run: python eng/package.py --rid ${{ matrix.rid }}
+      - name: Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          & 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe' "/DAppVersion=$(python eng/version.py)" /DArch=x64 eng/windows.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: jourfin-${{ matrix.rid }}
           path: |
             jourfin/artifacts/jourfin-${{ matrix.rid }}.*
+            jourfin/artifacts/jourfin-setup-*.exe
             jourfin/artifacts/*.deb
           retention-days: 7
+  # The install scripts against the packages just built, served from a local mirror (JOURFIN_DOWNLOAD_BASE):
+  # install, install again, run the command, uninstall and check that projects stay (docs/RELEASES.md §5).
+  install:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+          - os: macos-latest
+            rid: osx-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: jourfin-${{ matrix.rid }}
+          path: mirror
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Serve the packages with checksums
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, pathlib
+          mirror = pathlib.Path('mirror')
+          lines = [f'{hashlib.sha256(f.read_bytes()).hexdigest()}  {f.name}' for f in sorted(mirror.iterdir()) if f.is_file()]
+          (mirror / 'SHA256SUMS').write_text('\n'.join(lines) + '\n', newline='\n')
+          print('\n'.join(lines))
+          PY
+          nohup python -m http.server 8765 --bind 127.0.0.1 --directory mirror > server.log 2>&1 &
+          sleep 2
+      - name: Install, update and uninstall with install.sh
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          JOURFIN_DOWNLOAD_BASE: http://127.0.0.1:8765
+        run: |
+          set -euo pipefail
+          bash install/install.sh | tee first.log
+          grep -q "is installed" first.log
+          "$HOME/.local/bin/jourfin" --version | tee version.log
+          grep -q "^Jourfin $(python eng/version.py) “" version.log
+          launcher="$( [ "$RUNNER_OS" = macOS ] && echo "$HOME/Library/Application Support/Jourfin" || echo "$HOME/.local/share/jourfin" )/launcher.json"
+          test -f "$launcher" && cat "$launcher"
+          bash install/install.sh | tee second.log
+          grep -q "reinstalled" second.log
+          mkdir -p "$HOME/Projects" && "$HOME/.local/bin/jourfin" new "$HOME/Projects/Spring in Japan.jourfin" --name "Spring in Japan" --storage portable
+          bash install/install.sh --uninstall
+          test ! -e "$HOME/.local/bin/jourfin"
+          test -f "$HOME/Projects/Spring in Japan.jourfin"
+          test ! -e "$launcher"
+      - name: Install, update and uninstall with install.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          JOURFIN_DOWNLOAD_BASE: http://127.0.0.1:8765
+        run: |
+          ./install/install.ps1
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\Jourfin'
+          $out = & (Join-Path $app 'jourfin.exe') --version
+          Write-Host $out
+          if ($out -notmatch "^Jourfin $(python eng/version.py) ") { throw "unexpected version: $out" }
+          if (-not (Test-Path (Join-Path $env:LOCALAPPDATA 'Jourfin\launcher.json'))) { throw 'no launcher file' }
+          if (-not ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains $app)) { throw 'jourfin is not on the PATH' }
+          ./install/install.ps1
+          $projects = Join-Path $env:USERPROFILE 'Projects'
+          New-Item -ItemType Directory -Force $projects | Out-Null
+          & (Join-Path $app 'jourfin.exe') new (Join-Path $projects 'Spring in Japan.jourfin') --name 'Spring in Japan' --storage portable
+          ./install/install.ps1 -Uninstall
+          if (Test-Path (Join-Path $app 'jourfin.exe')) { throw 'still installed' }
+          if (-not (Test-Path (Join-Path $projects 'Spring in Japan.jourfin'))) { throw 'the project is gone' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'Jourfin\launcher.json')) { throw 'the launcher file is left' }
+          if ([Environment]::GetEnvironmentVariable('Path', 'User') -split ';' -contains $app) { throw 'jourfin is still on the PATH' }

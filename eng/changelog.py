@@ -5,6 +5,9 @@ Kept in step with Jourfold's eng/changelog.py.
   python eng/changelog.py                 writes CHANGELOG.md
   python eng/changelog.py --check         fails when a release file is invalid, the current version has no
                                           complete release file, or CHANGELOG.md is out of date
+  python eng/changelog.py --check --unreleased
+                                          the same, but the current version may still lack its file: CI on
+                                          feature branches, where notes come only with the release pull request
   python eng/changelog.py --release-body v0.4.0 --repository owner/jourfin [--existing body.md]
                                           prints the GitHub release text: the existing text, Install, Changes
 
@@ -51,10 +54,17 @@ def icons():
     return set(re.findall(r'x:Key="Icon\.([a-z0-9-]+)"', text))
 
 
-def problems(releases, current):
+def notes_for(releases, version):
+    """The notes of a version; a pre-release such as 0.1.0-rc.1 without a file of its own uses its release's file."""
+    exact = next((r for r in releases if str(r.get('version')) == version), None)
+    return exact or next((r for r in releases if str(r.get('version')) == version.split('-')[0]), None)
+
+
+def problems(releases, current, unreleased=False):
     found, known = [], icons()
-    if not any(str(r.get('version')) == current for r in releases):
-        found.append(f'docs/releases/{current}.yaml is missing: every release needs notes.')
+    if not unreleased and notes_for(releases, current) is None:
+        found.append(f'docs/releases/{current.split("-")[0]}.yaml is missing: every release needs notes.')
+    current_file = notes_for(releases, current)
     for r in releases:
         name = r['_path'].name; version = str(r.get('version', ''))
         if name != version + '.yaml':
@@ -68,7 +78,7 @@ def problems(releases, current):
                     found.append(f'{where} needs an English text (en).'); continue
                 if section == 'highlights' and entry.get('icon') not in known:
                     found.append(f'{where}: icon "{entry.get("icon")}" is not in Theme/Icons.axaml.')
-                if version == current:
+                if r is current_file:
                     for language in languages():
                         if not str(entry.get(language, '')).strip():
                             found.append(f'{where} needs a {language} text: the release being built must cover every app language.')
@@ -110,6 +120,7 @@ def release_body(release, repository, existing):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--unreleased', action='store_true', help='with --check: the current version may have no file yet')
     parser.add_argument('--release-body', metavar='TAG')
     parser.add_argument('--repository', default='travelrepo-org/jourfin')
     parser.add_argument('--existing', metavar='FILE', help='file with the release text written so far')
@@ -118,12 +129,12 @@ def main():
     releases = load(); current = versions.read()
     if args.release_body:
         version = args.release_body.lstrip('v')
-        release = next((r for r in releases if str(r.get('version')) == version), None)
+        release = notes_for(releases, version)
         if release is None:
             raise SystemExit(f'No docs/releases/{version}.yaml.')
         existing = Path(args.existing).read_text(encoding='utf-8') if args.existing and Path(args.existing).exists() else ''
         sys.stdout.write(release_body(release, args.repository, existing)); return 0
-    errors = problems(releases, current)
+    errors = problems(releases, current, args.unreleased)
     text = render_changelog(releases)
     if args.check:
         if not CHANGELOG.exists() or CHANGELOG.read_text(encoding='utf-8') != text:
@@ -131,9 +142,11 @@ def main():
         for error in errors:
             print('::error::' + error if args.github else error, file=sys.stderr)
         if not errors:
-            print(f'Release notes are complete for {current} and CHANGELOG.md is up to date.')
+            done = notes_for(releases, current) is not None
+            print(f'Release notes are complete for {current} and CHANGELOG.md is up to date.' if done
+                  else f'Release notes are valid ({current} has none yet) and CHANGELOG.md is up to date.')
         return 1 if errors else 0
-    if errors:
+    if (errors := problems(releases, current, unreleased=True)):
         for error in errors:
             print(error, file=sys.stderr)
         return 1
