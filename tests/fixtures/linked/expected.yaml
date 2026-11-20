@@ -1,0 +1,4 @@
+# Problems this fixture documents on purpose. DSC02002.png is also missing from ../linked-originals; reporting
+# missing originals comes with re-linking in 0.2, and then its code joins this list.
+diagnostics:
+  - position.no-provenance

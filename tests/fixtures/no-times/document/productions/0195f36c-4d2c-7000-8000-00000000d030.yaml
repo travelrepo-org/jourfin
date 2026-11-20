@@ -1,0 +1,24 @@
+id: 0195f36c-4d2c-7000-8000-00000000d030
+type: production
+kind: photobook
+title: Odds and ends
+unit: mm
+page_size: {width: 297, height: 210}
+pages:
+  - id: 0195f36c-4d2c-7000-8000-00000000d040
+    type: page
+    chapter: 0195f36c-4d2c-7000-8000-00000000d020
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-00000000d050
+        type: photo
+        frame: {x: 12, y: 12, width: 130, height: 186}
+        media: 0195f36c-4d2c-7000-8000-00000000d011
+      - id: 0195f36c-4d2c-7000-8000-00000000d051
+        type: photo
+        frame: {x: 155, y: 12, width: 130, height: 186}
+        media: 0195f36c-4d2c-7000-8000-00000000d010
+      - id: 0195f36c-4d2c-7000-8000-00000000d052
+        type: text
+        frame: {x: 12, y: 190, width: 200, height: 14}
+        text: '{{chapter.title}}'
+        style: {font: Plus Jakarta Sans, weight: 600, size_pt: 14, color: '@text'}

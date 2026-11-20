@@ -1,0 +1,224 @@
+using CsCheck;
+using Jourfin.Core;
+using Jourfin.Core.Model;
+using NodaTime;
+using Size = Jourfin.Core.Size;
+
+namespace Jourfin.Tests.Generators;
+
+/// <summary>
+/// Generators of whole projects and their parts, for property tests now and in later milestones. Every generated
+/// project is valid: ids are unique and every reference points at something in the project. Unknown data appears
+/// at every level in a form a YAML writer can repeat exactly.
+/// </summary>
+public static class ModelGen
+{
+    private static readonly string[] Words =
+    [
+        "Tokyo", "Kyoto", "Nara", "Osaka", "Nikko", "Hamburg", "Wellington", "Picton", "Montreal", "Lyon",
+        "Fushimi Inari Taisha", "Arashiyama Bamboo Grove", "Kegon Falls", "Spring in Japan", "Kyoto: day 3",
+        "yes", "1234567", "#harbour", "{{chapter.title}}", "Sam's notes", "  spaced", "ferry\nto Picton", "Über den Fluss", "null",
+    ];
+
+    private static readonly UnknownNode NullScalar = new UnknownScalar(null);
+
+    private static readonly Id<MediaItem>? NoMedia = null;
+
+    private static Gen<string> Pick(params string[] values) => Gen.Int[0, values.Length - 1].Select(i => values[i]);
+
+    private static Gen<T?> OrNull<T>(Gen<T> gen) where T : class
+    {
+        T? none = null;
+        return Gen.Frequency((1, Gen.Const(none)), (2, gen.Select(v => (T?)v)));
+    }
+
+    public static readonly Gen<string> Text = Gen.OneOf(Pick(Words), Gen.String[Gen.Char["abcdefghijKLMNOPÄÖÜäöüßéè 0123456789-:#'\"{}[],.?!"], 1, 24]);
+
+    public static readonly Gen<string> Token = Gen.String[Gen.Char["abcdefghijklmnopqrstuvwxyz-"], 1, 12].Select(s => "j" + s);
+
+    public static readonly Gen<Instant> Instant = Gen.Long[1_600_000_000_000L, 1_900_000_000_000L].Select(NodaTime.Instant.FromUnixTimeMilliseconds);
+
+    public static readonly Gen<LocalDate> Date = Gen.Int[0, 3650].Select(d => new LocalDate(2026, 1, 1).PlusDays(d));
+
+    public static readonly Gen<Duration> Duration = Gen.Long[0, 3_600_000].Select(NodaTime.Duration.FromMilliseconds);
+
+    public static readonly Gen<double> Number = Gen.OneOf(Gen.Int[-500, 5000].Select(i => (double)i), Gen.Double[-1000, 1000]);
+
+    public static readonly Gen<ContentHash> Hash = Gen.Byte.Array[32].Select(b => ContentHash.Sha256(Convert.ToHexStringLower(b)));
+
+    // ---- unknown data, in shapes YAML gives back as they were ----
+
+    private static readonly Gen<UnknownNode> Scalar = Gen.OneOf<UnknownNode>(
+        Pick("calm", "harbour", "42", "true", "2027-10-02").Select(v => (UnknownNode)new UnknownScalar(v)),
+        Text.Select(v => (UnknownNode)new UnknownScalar(v, ScalarStyle.DoubleQuoted)),
+        Gen.Const(NullScalar));
+
+    private static Gen<UnknownNode> Node(int depth) => depth == 0
+        ? Scalar
+        : Gen.Frequency(
+            (3, Scalar),
+            (1, Scalar.Array[1, 3].Select(items => (UnknownNode)new UnknownSequence(items.ToValueList(), Flow: true))),
+            (1, Field(depth - 1).Array[1, 3].Select(fields => (UnknownNode)new UnknownMapping(Distinct(fields)))));
+
+    private static Gen<UnknownField> Field(int depth) => Gen.Select(Token, Node(depth), (k, v) => new UnknownField(k, v));
+
+    private static ValueList<UnknownField> Distinct(IEnumerable<UnknownField> fields) => fields.DistinctBy(f => f.Key).ToValueList();
+
+    // A namespace in `extensions` is always a mapping (PROJECT_FORMAT.md §7).
+    private static readonly Gen<UnknownField> Namespace = Gen.Select(Token, Field(1).Array[1, 3], (k, fields) => new UnknownField(k, new UnknownMapping(Distinct(fields))));
+
+    /// <summary>Unknown fields and namespaces, often none. Unknown keys start with "x-" so they never meet a known key.</summary>
+    public static readonly Gen<Extensions> Extensions = Gen.Frequency(
+        (3, Gen.Const(global::Jourfin.Core.Extensions.Empty)),
+        (1, Gen.Select(Namespace.Array[0, 2], Field(1).Array[0, 2], (ns, unknown) =>
+        {
+            var e = new Extensions(Distinct(ns), Distinct(unknown.Select(f => f with { Key = "x-" + f.Key })));
+            return e.IsEmpty ? global::Jourfin.Core.Extensions.Empty : e;
+        })));
+
+    // ---- parts ----
+
+    public static Gen<Suggested<T>> Suggestible<T>(Gen<T> value) => Gen.OneOf(
+        value.Select(v => new Suggested<T>(v)),
+        value.Select(v => Suggested<T>.Manual(v, CommandOrigin.Assistant)),
+        Gen.Select(value, value, Gen.Double[0, 1], (v, s, c) => new Suggested<T>(s, new Suggestion<T>(s, SuggestionBasis.Clustering, Math.Round(c, 3), "Suggestion.Test"))),
+        Gen.Select(value, value, Gen.Double[0, 1], (v, s, c) => new Suggested<T>(v, new Suggestion<T>(s, SuggestionBasis.Trip, Math.Round(c, 3), "Suggestion.Test"), CommandOrigin.User)));
+
+    public static readonly Gen<SphericalView> View = Gen.Select(Gen.Enum<ViewMode>(), Gen.Int[-180, 180], Gen.Int[-90, 90], Gen.Int[20, 120],
+        Gen.Select(Gen.Double[0, 1], Gen.Int[-180, 180], Gen.Int[20, 120], (at, yaw, fov) => new ViewKeyframe(Math.Round(at, 2), new ViewAngles(yaw, 0, 0), fov, "ease-in-out")).Array[0, 3],
+        (mode, yaw, pitch, fov, keys) => new SphericalView(mode, new ViewAngles(yaw, pitch, 0), fov, keys.ToValueList()));
+
+    /// <summary>A media item from one of the sources.</summary>
+    public static Gen<MediaItem> Media(IReadOnlyList<Id<MediaSource>> sources) =>
+        Gen.Select(Gen.Guid, Gen.Enum<MediaKind>(), Hash, Text, Gen.Int[0, sources.Count - 1], Gen.Int[0, 8000],
+            Gen.Select(Instant.Nullable(), Gen.Double[-89, 89].Nullable(), Gen.Bool, Extensions, (taken, lat, flat, ext) => (taken, lat, flat, ext)),
+            Gen.Select(Hash, Duration, Text.Array[0, 3], (motion, length, tags) => (motion, length, tags)),
+            (id, kind, hash, name, source, size, a, b) => new MediaItem
+            {
+                Id = new Id<MediaItem>(id),
+                Kind = kind,
+                Hash = hash,
+                Stored = a.flat ? StoredForm.Original : StoredForm.None,
+                Name = name,
+                MediaType = kind == MediaKind.Video ? "video/mp4" : "image/jpeg",
+                Source = sources[source],
+                Width = size,
+                Height = size / 2,
+                Duration = kind == MediaKind.Video ? b.length : null,
+                Projection = a.flat ? new Suggested<Projection>(Projection.Flat) : Suggested<Projection>.Of(new Suggestion<Projection>(Projection.Equirectangular, SuggestionBasis.Metadata, 1, "Suggestion.Test")),
+                InitialView = a.flat ? null : new ViewAngles(0, 0, 0),
+                Motion = kind == MediaKind.Photo && size % 3 == 0 ? new MotionClip(b.motion, "video/mp4", b.length, NodaTime.Duration.Zero) : null,
+                Taken = a.taken is { } t ? new CaptureTime(null, null, t, TimeConfidence.Exact, TimeBasis.Utc) : null,
+                Position = a.lat is { } lat ? new TimelinePosition(Math.Round(lat, 5), Math.Round(lat * 2 % 180, 5), null, Provenance.Interpolated, 25) : null,
+                Tags = b.tags.ToValueList(),
+                Caption = size % 2 == 0 ? name : null,
+                Extensions = a.ext,
+            });
+
+    /// <summary>An element; photos and videos show items from the library, or nothing.</summary>
+    public static Gen<Element> Element(IReadOnlyList<Id<MediaItem>> media)
+    {
+        var frame = Gen.Select(Gen.Int[0, 200], Gen.Int[0, 200], Gen.Int[1, 300], Gen.Int[1, 300], (x, y, w, h) => new Rect(x, y, w, h));
+        Gen<Id<MediaItem>?> shown = media.Count == 0 ? Gen.Const(NoMedia) : Gen.Int[0, media.Count].Select(i => i == media.Count ? (Id<MediaItem>?)null : media[i]);
+        var id = Gen.Guid.Select(g => new Id<Element>(g));
+        return Gen.Frequency(
+            (3, Gen.Select(id, frame, shown, OrNull(View), Extensions, (i, f, m, v, e) => (Element)new PhotoElement { Id = i, Frame = f, Media = m, View = v, Still = v is null ? null : NodaTime.Duration.FromSeconds(2), Extensions = e })),
+            (1, Gen.Select(id, frame, shown, Duration, (i, f, m, d) => (Element)new VideoElement { Id = i, Frame = f, Media = m, Clip = new ClipRange(d, d + NodaTime.Duration.FromSeconds(4)), Volume = 0.5, Speed = 1 })),
+            (2, Gen.Select(id, frame, Text, Gen.Int[1, 9], (i, f, t, w) => (Element)new TextElement { Id = i, Frame = f, Text = t, Style = new TextStyle("Plus Jakarta Sans", w * 100, 12, "@text"), Align = new TextAlign(Alignment.Center, Alignment.End) })),
+            (1, Gen.Select(id, frame, (i, f) => (Element)new MapElement { Id = i, Frame = f, Style = "jourfin.maps.outline", Layers = ["land", "track"] })),
+            (1, Gen.Select(id, frame, (i, f) => (Element)new ShapeElement { Id = i, Frame = f, Shape = "rect", Fill = "@accent-soft" })),
+            (1, Gen.Select(id, frame, Date, Text, (i, f, d, t) => (Element)new CalendarGridElement { Id = i, Frame = f, Month = "{{page.month}}", Marks = [new CalendarMark(d, t)] })));
+    }
+
+    /// <summary>A page of a production of a kind.</summary>
+    public static Gen<Page> Page(ProductionKind kind, IReadOnlyList<Id<MediaItem>> media, IReadOnlyList<Id<Chapter>> chapters) =>
+        Gen.Select(Gen.Guid, Element(media).Array[0, 4], Gen.Int[0, chapters.Count], Gen.Bool, Extensions, (id, elements, chapter, edited, ext) => new Page
+        {
+            Id = new Id<Page>(id),
+            Chapter = chapter < chapters.Count ? chapters[chapter] : null,
+            Template = edited ? "jourfin.pages.two-photos-map" : null,
+            Duration = kind.IsTimed ? NodaTime.Duration.FromSeconds(6) : null,
+            Transition = kind.IsTimed ? new Transition("dissolve", NodaTime.Duration.FromMilliseconds(800)) : null,
+            Edited = edited,
+            Elements = elements.DistinctBy(e => e.Id).ToValueList(),
+            Extensions = ext,
+        });
+
+    /// <summary>A production of any kind with pages.</summary>
+    public static Gen<Production> Production(IReadOnlyList<Id<MediaItem>> media, IReadOnlyList<Id<Chapter>> chapters) =>
+        Gen.Int[0, 3].SelectMany(k =>
+        {
+            var kind = new[] { ProductionKind.PhotoBook, ProductionKind.Slideshow, ProductionKind.Video, ProductionKind.Calendar }[k];
+            return Gen.Select(Gen.Guid, Text, Page(kind, media, chapters).Array[0, 3], Extensions, (id, title, pages, ext) => new Production
+            {
+                Id = new Id<Production>(id),
+                Kind = kind,
+                Title = title,
+                Unit = kind.IsTimed ? PageUnit.Pixels : PageUnit.Millimetres,
+                PageSize = kind.IsTimed ? new Size(1920, 1080) : new Size(297, 210),
+                BleedMm = kind == ProductionKind.PhotoBook ? 3 : null,
+                Calendar = kind == ProductionKind.Calendar ? new CalendarSettings(new YearMonth(2028, 1), 12, CalendarLayout.Month, IsoDayOfWeek.Monday, "de") : null,
+                Pages = pages.DistinctBy(p => p.Id).ToValueList(),
+                Extensions = ext,
+            });
+        });
+
+    /// <summary>A chapter choosing and suggesting items from the library.</summary>
+    public static Gen<Chapter> Chapter(IReadOnlyList<Id<MediaItem>> media) =>
+        Gen.Select(Gen.Guid, Suggestible(Text), Gen.Int[0, media.Count], Date.Array[0, 3], Extensions, (id, title, take, days, ext) => new Chapter
+        {
+            Id = new Id<Chapter>(id),
+            Title = title,
+            Span = days.Length == 0 ? new Suggested<ChapterSpan>(ChapterSpan.None) : Suggested<ChapterSpan>.Manual(new ChapterSpan(days.Distinct().ToValueList())),
+            Media = new Suggested<ValueList<Id<MediaItem>>>(media.Take(take).ToValueList()),
+            Candidates = media.Skip(take).Take(2).ToValueList(),
+            Notes = take % 2 == 0 ? "" : "Rain all day",
+            Extensions = ext,
+        });
+
+    /// <summary>A whole, valid project.</summary>
+    public static readonly Gen<Project> Project =
+        Gen.Select(Gen.Guid, Text, Gen.Bool, Instant, Extensions).SelectMany(head =>
+        {
+            var (projectId, title, portable, created, ext) = head;
+            var sources = new[] { new Id<MediaSource>(Guid.CreateVersion7()), new Id<MediaSource>(Guid.CreateVersion7()) };
+            return Media(sources).Array[0, 5].SelectMany(library =>
+            {
+                var items = library.DistinctBy(m => m.Id).ToList();
+                var ids = items.Select(m => m.Id).ToList();
+                return Chapter(ids).Array[0, 3].SelectMany(chapters =>
+                {
+                    var chapterIds = chapters.Select(c => c.Id).Distinct().ToList();
+                    return Gen.Select(Production(ids, chapterIds).Array[0, 3], Gen.Select(Gen.Guid, Text, Instant).Array[0, 2], (productions, tracks) => new Project
+                    {
+                        Id = new Id<Project>(projectId),
+                        Title = title,
+                        Language = portable ? "en" : "de",
+                        Mode = portable ? StorageMode.Portable : StorageMode.Linked,
+                        Manifest = new Manifest { Format = Manifest.CurrentFormat, CreatedWith = "Jourfin 0.1.0", Created = created, Modified = created },
+                        Sources = [MediaSource.Added(sources[0]), new MediaSource { Id = sources[1], Kind = SourceKind.Folder, Name = "Camera", Root = "/home/alex/Pictures/Japan 2027", Include = ["*.jpg"] }],
+                        Library = items.ToValueList(),
+                        LibraryExtensions = ext,
+                        Tracks = tracks.Select(t => new Track
+                        {
+                            Id = new Id<Track>(t.Item1),
+                            Name = t.Item2,
+                            Segments = [new TrackSegment([new TrackPoint(t.Item3, 35.0116, 135.7681, 54.2), new TrackPoint(t.Item3.Plus(NodaTime.Duration.FromSeconds(5)), 35.0118, 135.7683, null)])],
+                        }).DistinctBy(t => t.Id).OrderBy(t => t.Id).ToValueList(),
+                        Storyboard = new Storyboard(chapters.DistinctBy(c => c.Id).ToValueList()),
+                        Productions = productions.DistinctBy(p => p.Id).ToValueList(),
+                        Privacy = portable ? PrivacySettings.Default : new PrivacySettings([], 100),
+                        Extensions = ext,
+                    });
+                });
+            });
+        }).Where(UniqueIds);
+
+    private static bool UniqueIds(Project p)
+    {
+        var ids = p.Library.Select(e => e.Id.Value).Concat(p.Storyboard.Chapters.Select(e => e.Id.Value)).Concat(p.Tracks.Select(e => e.Id.Value))
+            .Concat(p.Productions.SelectMany(x => x.Pages.SelectMany(pg => pg.Elements.Select(e => e.Id.Value).Prepend(pg.Id.Value)).Prepend(x.Id.Value)))
+            .Concat(p.Sources.Select(s => s.Id.Value)).Append(p.Id.Value).ToList();
+        return ids.Count == ids.Distinct().Count();
+    }
+}

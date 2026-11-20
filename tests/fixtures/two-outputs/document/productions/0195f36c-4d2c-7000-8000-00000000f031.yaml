@@ -1,0 +1,35 @@
+id: 0195f36c-4d2c-7000-8000-00000000f031
+type: production
+kind: calendar
+title: Calendar 2028
+preset: jourfin.presets.calendar-a3-portrait
+unit: mm
+page_size: {width: 297, height: 420}
+calendar: {start: 2028-01, months: 2, layout: month, week_start: monday, locale: en}
+pages:
+  - id: 0195f36c-4d2c-7000-8000-00000000f041
+    type: page
+    month: 2028-01
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-00000000f051
+        type: photo
+        frame: {x: 0, y: 0, width: 297, height: 210}
+        media: 0195f36c-4d2c-7000-8000-00000000f010
+      - id: 0195f36c-4d2c-7000-8000-00000000f052
+        type: calendar_grid
+        frame: {x: 10, y: 220, width: 277, height: 190}
+        month: '{{page.month}}'
+        marks:
+          - {date: 2028-01-14, text: Sam's birthday}
+  - id: 0195f36c-4d2c-7000-8000-00000000f042
+    type: page
+    month: 2028-02
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-00000000f053
+        type: photo
+        frame: {x: 0, y: 0, width: 297, height: 210}
+        media: 0195f36c-4d2c-7000-8000-00000000f011
+      - id: 0195f36c-4d2c-7000-8000-00000000f054
+        type: calendar_grid
+        frame: {x: 10, y: 220, width: 277, height: 190}
+        month: '{{page.month}}'

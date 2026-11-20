@@ -1,0 +1,14 @@
+id: 0195f36c-4d2c-7000-8000-00000000e001
+type: project
+title: Kyoto in autumn
+language: en
+sources:
+  - id: 0195f36c-4d2c-7000-8000-00000000e003
+    type: source
+    kind: added
+  - id: 0195f36c-4d2c-7000-8000-00000000e002
+    type: source
+    kind: folder
+    name: Camera
+    root: ../linked-originals
+    include: ['*.png']

@@ -1,0 +1,11 @@
+type: library
+items:
+  - id: 0195f36c-4d2c-7000-8000-000000009010
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: db223c213ce5b12db007791651ae46d3901b7c77039eaf58a263b84868c883fb}
+    name: Kegon Falls.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-000000009002
+    width: 40
+    height: 30

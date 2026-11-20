@@ -39,6 +39,18 @@ Exit codes: 0 done (warnings included), 1 problems with errors found, 2 wrong us
 The texts come from `src/Jourfin.UI/Strings/{en,de}.json`, which `Jourfin.Application` embeds too, so the
 command line needs no Avalonia. `tests/Jourfin.Tests/Cli` runs the built command as a separate process.
 
+## Fixtures
+
+The format's fixtures are folders under `tests/fixtures/<name>/`, laid out like a `.jourfin` archive without
+the `mimetype` entry: `jourfin.yaml`, `document/…`, `assets/sha256/<ab>/<hash>`. To add one:
+
+1. Create the folder with hand-written YAML; use the sample trip's places and people (AGENTS.md, "Example
+   data") and tiny generated images, never real photos.
+2. If the fixture documents a problem on purpose, list its codes in `expected.yaml` (`diagnostics: [code]`).
+3. Add a row to the table in `docs/PROJECT_FORMAT.md` §8 saying what it proves (a test checks every fixture
+   is listed there).
+4. Run `dotnet test --filter Category=Conformance`. The suite picks the folder up by itself.
+
 ## Conventions
 
 - `Directory.Build.props` holds the only copy of the version, the TravelRepo version and the repository

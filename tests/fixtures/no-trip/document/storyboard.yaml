@@ -1,0 +1,17 @@
+type: storyboard
+chapters:
+  - id: 0195f36c-4d2c-7000-8000-00000000c020
+    type: chapter
+    title: Harbour
+    title_suggestion: {value: Harbour, basis: clustering, confidence: 0.7, reason: Suggestion.ChapterFromClustering}
+    span:
+      from: 2027-10-02T09:00:00Z
+      to: 2027-10-02T12:00:00Z
+    span_suggestion: {value: {from: 2027-10-02T09:00:00Z, to: 2027-10-02T12:00:00Z}, basis: clustering, confidence: 0.8, reason: Suggestion.ChapterFromClustering}
+    media: [0195f36c-4d2c-7000-8000-00000000c010, 0195f36c-4d2c-7000-8000-00000000c011]
+  - id: 0195f36c-4d2c-7000-8000-00000000c021
+    type: chapter
+    title: Park
+    title_suggestion: {value: Planten un Blomen, basis: clustering, confidence: 0.5, reason: Suggestion.ChapterFromClustering}
+    title_by: user
+    media: [0195f36c-4d2c-7000-8000-00000000c012]

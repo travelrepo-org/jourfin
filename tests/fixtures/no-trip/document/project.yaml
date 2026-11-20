@@ -1,0 +1,9 @@
+id: 0195f36c-4d2c-7000-8000-00000000c001
+type: project
+title: Autumn in Hamburg
+language: en
+sources:
+  - id: 0195f36c-4d2c-7000-8000-00000000c002
+    type: source
+    kind: added
+outputs: [0195f36c-4d2c-7000-8000-00000000c030]

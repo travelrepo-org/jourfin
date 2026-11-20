@@ -62,7 +62,8 @@ public static partial class Schemas
         lock (Gate) result = schema.Evaluate(document, new EvaluationOptions { OutputFormat = OutputFormat.List });
         if (result.IsValid) return [];
         return (result.Details ?? [])
-            .Where(d => d.Errors is { Count: > 0 })
+            // An "if" that does not match is how a schema picks a branch, not a failure; leave its messages out.
+            .Where(d => d.Errors is { Count: > 0 } && !d.EvaluationPath.ToString().Contains("/if", StringComparison.Ordinal))
             .SelectMany(d => d.Errors!.Select(e => (At: d.InstanceLocation.ToString(), Text: e.Value)))
             .Distinct()
             .OrderByDescending(f => f.At.Count(c => c == '/'))

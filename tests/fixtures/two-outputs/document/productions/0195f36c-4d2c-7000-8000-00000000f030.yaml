@@ -1,0 +1,15 @@
+id: 0195f36c-4d2c-7000-8000-00000000f030
+type: production
+kind: photobook
+title: Spring in Japan
+unit: mm
+page_size: {width: 297, height: 210}
+bleed_mm: 3
+pages:
+  - id: 0195f36c-4d2c-7000-8000-00000000f040
+    type: page
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-00000000f050
+        type: photo
+        frame: {x: 0, y: 0, width: 297, height: 210}
+        media: 0195f36c-4d2c-7000-8000-00000000f010

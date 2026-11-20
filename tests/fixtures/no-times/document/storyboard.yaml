@@ -1,0 +1,12 @@
+type: storyboard
+chapters:
+  - id: 0195f36c-4d2c-7000-8000-00000000d020
+    type: chapter
+    title: Blue things
+    title_by: user
+    media: [0195f36c-4d2c-7000-8000-00000000d011, 0195f36c-4d2c-7000-8000-00000000d010]
+  - id: 0195f36c-4d2c-7000-8000-00000000d021
+    type: chapter
+    title: Food
+    title_by: user
+    media: [0195f36c-4d2c-7000-8000-00000000d012]

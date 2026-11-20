@@ -1,0 +1,25 @@
+type: library
+items:
+  - id: 0195f36c-4d2c-7000-8000-00000000e010
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: da3c5ebd6aded5611e349c1ea93bb11ddbae6c911d9d8c67e7077678fc6f5d78}
+    stored: none
+    name: DSC02001.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-00000000e002
+    source_ref: DSC02001.png
+    width: 48
+    height: 32
+  - id: 0195f36c-4d2c-7000-8000-00000000e011
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: d2635ace44ca9ff58baf2ff118279e7168c71a207a71d74ce8d8df2b50d8744f}
+    stored: none
+    name: DSC02002.png
+    media_type: image/png
+    source: 0195f36c-4d2c-7000-8000-00000000e002
+    source_ref: DSC02002.png
+    width: 48
+    height: 32
+    position: {latitude: 35.0116, longitude: 135.7681}

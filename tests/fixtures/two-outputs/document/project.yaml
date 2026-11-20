@@ -1,0 +1,9 @@
+id: 0195f36c-4d2c-7000-8000-00000000f001
+type: project
+title: Spring in Japan
+language: en
+sources:
+  - id: 0195f36c-4d2c-7000-8000-00000000f002
+    type: source
+    kind: added
+outputs: [0195f36c-4d2c-7000-8000-00000000f030, 0195f36c-4d2c-7000-8000-00000000f031]
