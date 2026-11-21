@@ -7,7 +7,8 @@ merges them into one timeline, and helps you lay out pages with maps, pictures a
 and Linux. GPL-3.0-or-later.
 
 Jourfin is at an early stage (milestone 0.2 under way): the window, the project file and the command line
-work, photos come in from folders and by dropping them, and an offline map shows where they were taken; trips,
+work, photos come in from folders and by dropping them, an offline map shows where they were taken, and a
+trip from Jourfold links in with its days, places and journeys and follows new versions within seconds;
 tracks, pages and exports come next (docs/ROADMAP.md).
 
 ![The start screen with three projects](docs/screenshots/start.png)
@@ -15,6 +16,8 @@ tracks, pages and exports come next (docs/ROADMAP.md).
 ![The Photos page: 24 painted sample photos in a grid, one selected, its time, place and camera in the inspector](docs/screenshots/photos.png)
 
 ![The Map page: the sample photos with a place as markers between Tokyo, Nikko, Kyoto and Nara on the offline map](docs/screenshots/map.png)
+
+![The Trips page: the sample trip Spring in Japan linked, with its dates, time zone, eight days, 18 places and five journeys, up to date](docs/screenshots/trips.png)
 
 ![A project with four outputs: photo book, video, slideshow and calendar](docs/screenshots/shell-light.png)
 

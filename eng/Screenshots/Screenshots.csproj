@@ -7,4 +7,8 @@
     <PackageReference Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
     <ProjectReference Include="../../src/Jourfin.Desktop/Jourfin.Desktop.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The synthetic trips of the tests, so the captures show the sample trip linked as the tests use it. -->
+    <Compile Include="../../tests/Jourfin.Tests/Trips/TripFixtures.cs" Link="TripFixtures.cs" />
+  </ItemGroup>
 </Project>

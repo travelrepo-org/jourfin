@@ -72,16 +72,19 @@ try
             // Synthetic projects: the sample trip's names, invented contents.
             var projects = Path.Combine(temporary, "Projects");
             Directory.CreateDirectory(projects);
-            async Task Make(string title, StorageMode mode, Action<ShellModel> fill)
+            async Task Make(string title, StorageMode mode, Func<ShellModel, Task> fill)
             {
                 answers.NewProjects.Enqueue(new NewProjectDraft(Path.Combine(projects, title + ".jourfin"), title, mode));
                 await m.NewProjectAsync();
-                fill(m);
+                await fill(m);
                 await m.SaveAsync();
                 await m.CloseAsync();
             }
-            await Make("Weekend in Hamburg", StorageMode.Linked, x => x.Run(new AddProduction(Outputs.Create("slideshow", "Hamburg slideshow"))));
-            await Make("Odds and ends 2026", StorageMode.Portable, x => x.Run(new AddProduction(Outputs.Create("photobook", "Odds and ends"))));
+            await Make("Weekend in Hamburg", StorageMode.Linked, x => { x.Run(new AddProduction(Outputs.Create("slideshow", "Hamburg slideshow"))); return Task.CompletedTask; });
+            await Make("Odds and ends 2026", StorageMode.Portable, x => { x.Run(new AddProduction(Outputs.Create("photobook", "Odds and ends"))); return Task.CompletedTask; });
+            // The sample trip as a TravelRepo repository, built as the tests build it (tests/fixtures/trips/README.md).
+            var trip = Path.Combine(temporary, "Trips", "Spring in Japan");
+            await Jourfin.Tests.Trips.TripFixtures.SpringInJapanAsync(trip);
             // Synthetic photos for the sample trip: painted scenes in flat colours, never real photographs. The first
             // few carry times and places along the trip (tests/example-data.yaml).
             var photos = Path.Combine(temporary, "Camera");
@@ -97,14 +100,13 @@ try
                 var spot = spots[i % spots.Length];
                 SamplePhotos.Write(Path.Combine(photos, $"DSC0{4800 + i}.JPG"), i, new DateTime(2027, 4, 2 + spot.Day, spot.Hour, (i * 7) % 60, 0), i < 18 ? (spot.Lat, spot.Lon) : null);
             }
-            await Make("Spring in Japan", StorageMode.Portable, x =>
+            await Make("Spring in Japan", StorageMode.Portable, async x =>
             {
                 x.Run(new AddProduction(Outputs.Create("photobook", "Spring in Japan")));
                 x.Run(new AddProduction(Outputs.Create("video", "Spring in Japan")));
                 x.Run(new AddProduction(Outputs.Create("slideshow", language == "de" ? "Für Oma" : "For grandma")));
                 x.Run(new AddProduction(Outputs.Create("calendar", language == "de" ? "Kalender 2028" : "Calendar 2028")));
-                foreach (var chapter in new[] { "Tokyo", "Nikko", "Kyoto", "Nara", "Osaka" })
-                    x.Run(new AddChapter(new Chapter { Id = Id<Chapter>.New(), Title = Suggested<string>.Manual(chapter) }));
+                await x.LinkTripAsync(trip);
             });
             await Capture("start");
 
@@ -118,6 +120,9 @@ try
             m.SelectedMedia.Clear();
             m.Navigate("Map");
             await Capture("map");
+            m.Navigate("Trips");
+            await Settle(300);
+            await Capture("trips");
             m.Navigate("Outputs");
             m.Select(new Selection("output", m.Workspace!.Document.Productions[0].Id.Value));
             await Capture("shell-light");

@@ -1,1 +1,2 @@
-Trip-based fixture, filled in milestone 0.2 when Jourfin.Trip reads TravelRepo trips (docs/tasks/0.1/T06).
+"Summer in New Zealand" linked: the ferry from Picton to Wellington, a flight to Auckland, and a flight across the
+date line to Vancouver that lands on the same date it left. Written like `tokyo` (see its README).

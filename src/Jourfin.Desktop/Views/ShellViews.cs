@@ -34,6 +34,43 @@ public static class ShellViews
         return button;
     }
 
+    /// <summary>
+    /// How the linked trips stand, in the header's second line (jourfold-integration.md §4a): up to date, changed with
+    /// an Update when following is off, changes not in a version yet with Use them now, or the folder missing.
+    /// </summary>
+    private static Control TripState(MainWindow w)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var d = m.Workspace!.Document;
+        if (d.Trips.Count == 0) return Ui.H(5, Ui.Icon("map-pin", 13, "Text.Subtle"), Ui.Text(s["NoTrip"], "caption"));
+        var states = d.Trips.Select(t => (t.Id, State: m.TripState(t.Id))).ToList();
+        var worst = states.OrderByDescending(x => x.State.Status switch
+        {
+            Jourfin.Application.Trips.TripStatus.Missing => 3,
+            Jourfin.Application.Trips.TripStatus.Changed => 2,
+            Jourfin.Application.Trips.TripStatus.Unsaved => 1,
+            _ => 0,
+        }).First();
+        var (icon, text, action) = worst.State.Status switch
+        {
+            Jourfin.Application.Trips.TripStatus.Missing => ("triangle-alert", s["TripFolderMissingShort"], (string?)null),
+            Jourfin.Application.Trips.TripStatus.Changed => ("refresh-cw", s["TripChanged"], s["Update"]),
+            Jourfin.Application.Trips.TripStatus.Unsaved => ("pencil", s["TripUnsavedShort"], s["UseThemNow"]),
+            _ => ("circle-check", s["TripUpToDate"], null),
+        };
+        var row = Ui.H(5, Ui.Icon(icon, 13, worst.State.Status == Jourfin.Application.Trips.TripStatus.Missing ? "Warning" : "Text.Subtle"), Ui.Text(text, "caption"));
+        if (action is not null && !m.Workspace.ReadOnly)
+        {
+            var link = new Button { Content = Ui.Text(action, "caption", "link"), Padding = new Thickness(2, 0), MinHeight = 0 }.Classed("ghost").Named(action);
+            var unsaved = worst.State.Status == Jourfin.Application.Trips.TripStatus.Unsaved;
+            link.Click += async (_, _) => await m.UpdateTripAsync(worst.Id, unsaved);
+            row.Children.Add(Ui.Text("·", "caption"));
+            row.Children.Add(link);
+        }
+        return row;
+    }
+
     /// <summary>A segmented control: one option selected, as Jourfold's view switches.</summary>
     public static Control Segmented(IEnumerable<(string Key, string Label, string? Icon)> options, string selected, Action<string> choose)
     {
@@ -218,7 +255,7 @@ public static class ShellViews
         }
         else
         {
-            var label = d.Trips.Count == 1 ? Path.GetFileName(d.Trips[0].Path.TrimEnd('/', '\\')) : s.Format("TripsCount", d.Trips.Count);
+            var label = d.Trips.Count == 1 ? ShellModel.TripTitle(d, d.Trips[0].Id) : s.Format("TripsCount", d.Trips.Count);
             trip = new Button { Content = Ui.H(6, Ui.Icon("map-pin", 14), Ui.Text(label).Also(t => t.FontWeight = FontWeight.SemiBold)) }.Classed("chip", "soft").Named(label);
             trip.Click += (_, _) => m.Navigate("Trips");
         }
@@ -244,7 +281,7 @@ public static class ShellViews
             Ui.H(5, Ui.Icon("images", 13, "Text.Subtle"), Ui.Text(d.Library.Count == 0 ? s["NoPhotosYet"] : s.Format("PhotosCount", d.Library.Count), "caption")),
             Ui.H(5, Ui.Icon("layers", 13, "Text.Subtle"), Ui.Text(s.Format("OutputsCount", d.Productions.Count), "caption")),
             SaveState(w, sidebar: false),
-            Ui.H(5, Ui.Icon("map-pin", 13, "Text.Subtle"), Ui.Text(d.Trips.Count == 0 ? s["NoTrip"] : s["TripLinkedLater"], "caption")));
+            TripState(w));
         var left = Ui.H(10, titleButton, trip);
         left.ClipToBounds = true;
         var right = Ui.H(8, bell, openJourfold, export, add, more, inspector);

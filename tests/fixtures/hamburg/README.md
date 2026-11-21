@@ -1,1 +1,2 @@
-Trip-based fixture, filled in milestone 0.2 when Jourfin.Trip reads TravelRepo trips (docs/tasks/0.1/T06).
+"Autumn in Hamburg" linked: a weekend from Berlin across the end of summer time, with a night walk at 02:30 in the
+hour that happens twice and a day without plans that still gets its chapter. Written like `tokyo` (see its README).

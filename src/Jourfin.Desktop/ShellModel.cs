@@ -186,10 +186,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         Attach(created.Value!);
         if (tripPath is not null)
         {
-            // The link only; reading the trip comes with 0.2 (docs/ROADMAP.md).
-            Workspace!.Execute(new AddTripLink(new TripLink { Id = Id<TripLink>.New(), Path = Path.GetFullPath(tripPath) }));
             FromTrip = null;
-            Navigate("Trips");
+            await LinkTripAsync(tripPath);
         }
         else
         {
@@ -225,6 +223,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     private void Attach(ProjectWorkspace workspace)
     {
         Workspace = workspace;
+        AttachTrips();
         Selection = null;
         CurrentOutput = null;
         workspace.Changed += (_, _) => Dispatcher.UIThread.Post(() =>
@@ -256,6 +255,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         if (Workspace is not { } w) return;
         autosave.Stop();
         await SaveAsync();
+        DetachTrips();
         Workspace = null;
         w.Dispose();
         Selection = null;
@@ -515,6 +515,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     {
         autosave.Stop();
         imports?.Cancel();
+        DetachTrips();
         Workspace?.Dispose();
         Workspace = null;
         cache?.Dispose();

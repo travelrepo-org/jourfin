@@ -1,0 +1,53 @@
+type: storyboard
+chapters:
+  - id: 01a1fdc8-2b2f-77e8-bfe5-d23dd61dccb8
+    type: chapter
+    title: "Berlin Hauptbahnhof → Hamburg Hauptbahnhof"
+    title_suggestion:
+      value: "Berlin Hauptbahnhof → Hamburg Hauptbahnhof"
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-10-29]
+    span_suggestion:
+      value:
+        days: [2027-10-29]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a1fdc8-2af6-7094-8e0b-9b760964ca72
+  - id: 01a1fdc8-2b30-70a9-a9f6-ff8efac03248
+    type: chapter
+    title: Hotel at the Alster
+    title_suggestion:
+      value: Hotel at the Alster
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-10-30]
+    span_suggestion:
+      value:
+        days: [2027-10-30]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a1fdc8-2af6-7094-8e0b-9b760964ca72
+  - id: 01a1fdc8-2b30-771f-b616-734dd4bc751a
+    type: chapter
+    title: "Hamburg Hauptbahnhof → Berlin Hauptbahnhof"
+    title_suggestion:
+      value: "Hamburg Hauptbahnhof → Berlin Hauptbahnhof"
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-10-31]
+    span_suggestion:
+      value:
+        days: [2027-10-31]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a1fdc8-2af6-7094-8e0b-9b760964ca72

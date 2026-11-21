@@ -1,0 +1,77 @@
+id: 01a1fdc8-2af6-7094-8e0b-9b760964ca72
+type: trip_snapshot
+trip: 01a1fdc8-2a7c-7f0e-a1e5-1cd28baa74ea
+title: Autumn in Hamburg
+start: 2027-10-29
+end: 2027-10-31
+timezone: Europe/Berlin
+places:
+  - id: 01a1fdc8-2a80-77ab-94a4-1eb6d8e408fd
+    name: Hamburg Hauptbahnhof
+    latitude: 53.553
+    longitude: 10.0069
+    timezone: Europe/Berlin
+  - id: 01a1fdc8-2a80-7a93-9dc8-54893d28542e
+    name: Berlin Hauptbahnhof
+    latitude: 52.5251
+    longitude: 13.3694
+    timezone: Europe/Berlin
+  - id: 01a1fdc8-2a80-7b78-9e80-71e2d4ef0bca
+    name: Speicherstadt
+    latitude: 53.5437
+    longitude: 9.9929
+    timezone: Europe/Berlin
+  - id: 01a1fdc8-2a80-7fcf-9d37-8cd877411109
+    name: Hotel at the Alster
+    latitude: 53.5584
+    longitude: 10.005
+    timezone: Europe/Berlin
+days:
+  - date: 2027-10-29
+    items:
+      - id: 01a1fdc8-2a80-753e-b061-d0c113e77c91
+        title: Train to Hamburg
+        kind: transport
+        start: 2027-10-29T14:30:00Z
+        end: 2027-10-29T16:15:00Z
+        place: 01a1fdc8-2a80-77ab-94a4-1eb6d8e408fd
+      - id: 01a1fdc8-2a80-74b7-9297-f33d7c4deb42
+        title: Hotel at the Alster
+        kind: accommodation
+        start: 2027-10-29T17:00:00Z
+        end: 2027-10-31T10:00:00Z
+        place: 01a1fdc8-2a80-7fcf-9d37-8cd877411109
+  - date: 2027-10-30
+    items: []
+  - date: 2027-10-31
+    items:
+      - id: 01a1fdc8-2a80-7820-bb28-43add12ebe2a
+        title: Speicherstadt by night
+        kind: sightseeing
+        category: sightseeing
+        start: 2027-10-31T01:30:00Z
+        end: 2027-10-31T02:30:00Z
+        place: 01a1fdc8-2a80-7b78-9e80-71e2d4ef0bca
+      - id: 01a1fdc8-2a80-7974-a6ed-8a278f4d5cd2
+        title: Train back to Berlin
+        kind: transport
+        start: 2027-10-31T14:00:00Z
+        end: 2027-10-31T15:50:00Z
+        place: 01a1fdc8-2a80-7a93-9dc8-54893d28542e
+legs:
+  - id: 01a1fdc8-2a80-753e-b061-d0c113e77c91
+    kind: train
+    from: 01a1fdc8-2a80-7a93-9dc8-54893d28542e
+    to: 01a1fdc8-2a80-77ab-94a4-1eb6d8e408fd
+    start: 2027-10-29T14:30:00Z
+    end: 2027-10-29T16:15:00Z
+  - id: 01a1fdc8-2a80-7974-a6ed-8a278f4d5cd2
+    kind: train
+    from: 01a1fdc8-2a80-77ab-94a4-1eb6d8e408fd
+    to: 01a1fdc8-2a80-7a93-9dc8-54893d28542e
+    start: 2027-10-31T14:00:00Z
+    end: 2027-10-31T15:50:00Z
+stays:
+  - id: 01a1fdc8-2a80-74b7-9297-f33d7c4deb42
+    place: 01a1fdc8-2a80-7fcf-9d37-8cd877411109
+    nights: [2027-10-29, 2027-10-30]

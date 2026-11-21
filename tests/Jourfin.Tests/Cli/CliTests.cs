@@ -92,6 +92,25 @@ public sealed class CliTests : IDisposable
     }
 
     [Fact]
+    public async Task NewFromATripLinksItWithAChapterPerDay()
+    {
+        var trip = Path.Combine(_temp.Path, "Spring in Japan");
+        await Jourfin.Tests.Trips.TripFixtures.SpringInJapanAsync(trip, TestContext.Current.CancellationToken);
+        var (exit, output, error) = Run("new", "japan.jourfin", "--storage", "linked", "--from-trip", trip);
+        Assert.True(exit == 0, error);
+        Assert.StartsWith("Created Spring in Japan at ", output, StringComparison.Ordinal);
+        Assert.Empty(await ProjectFile.ValidateAsync(_temp.File("japan.jourfin"), TestContext.Current.CancellationToken));
+        var info = JsonNode.Parse(Run("info", "japan.jourfin", "--json").Out)!;
+        Assert.Equal(8, info["chapters"]!.GetValue<int>());
+        Assert.Single(info["trips"]!.AsArray());
+
+        var (notATrip, _, notATripError) = Run("new", "other.jourfin", "--storage", "linked", "--from-trip", _temp.Path);
+        Assert.Equal(2, notATrip);
+        Assert.Contains("travel.yaml", notATripError, StringComparison.Ordinal);
+        Assert.False(File.Exists(_temp.File("other.jourfin")));
+    }
+
+    [Fact]
     public void NewWaitsForAnotherWriter()
     {
         using var held = ProjectLock.TryAcquire(_temp.File("busy.jourfin"), SystemClock.Instance.GetCurrentInstant()).Lock;
