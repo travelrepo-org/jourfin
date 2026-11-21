@@ -251,6 +251,74 @@ internal static class Codec
 
     // ---- tracks/<id>.yaml ----
 
+    // ---- document/trip/<id>.yaml ----
+
+    public static UnknownMapping WriteTripSnapshot(TripSnapshot t) => new Writer()
+        .Typed("id", Id(t.Id)).Typed("type", "trip_snapshot").Typed("trip", t.Trip?.ToString("D")).Text("title", t.Title)
+        .Typed("start", t.Start is { } s ? Str(s) : null).Typed("end", t.End is { } e ? Str(e) : null).Text("timezone", t.Zone)
+        .List("people", t.People, p => new Writer().Typed("id", p.Id.ToString("D")).Text("name", p.Name).Build() with { Flow = true })
+        .List("places", t.Places, p => new Writer().Typed("id", p.Id.ToString("D")).Text("name", p.Name).Text("local_name", p.LocalName)
+            .Number("latitude", p.Latitude).Number("longitude", p.Longitude).Text("timezone", p.Zone).Build())
+        .List("days", t.Days, d => new Writer().Typed("date", Str(d.Date)).List("items", d.Items, i => WriteTripItem(i, t.Zone).Build(), keepEmpty: true).Build())
+        .List("unscheduled", t.Unscheduled, i => WriteTripItem(i, t.Zone).Build())
+        .List("legs", t.Legs, l => new Writer().Typed("id", l.Id.ToString("D")).Text("kind", l.Kind).Typed("from", l.From.ToString("D")).Typed("to", l.To.ToString("D"))
+            .Typed("start", l.Start is { } a ? Str(a) : null).Typed("end", l.End is { } b ? Str(b) : null).Build())
+        .List("stays", t.Stays, x => new Writer().Typed("id", x.Id.ToString("D")).Typed("place", x.Place.ToString("D"))
+            .List("nights", x.Nights, n => YamlTree.Typed(Str(n)), flow: true).Build())
+        .Rest(t.Extensions)
+        .Build();
+
+    private static Writer WriteTripItem(TripItem i, string? zone) => new Writer()
+        .Typed("id", i.Id.ToString("D")).Text("title", i.Title).Text("kind", i.Kind).Text("category", i.Category)
+        .Text("precision", i.Precision == "exact" ? null : i.Precision)
+        .Typed("start", i.Start is { } a ? Str(a) : null).Typed("end", i.End is { } b ? Str(b) : null)
+        .Text("timezone", i.Zone == zone ? null : i.Zone)
+        .Typed("place", i.Place?.ToString("D"))
+        .List("people", i.People, g => YamlTree.Typed(g.ToString("D")), flow: true)
+        .List("files", i.Files, f => new Writer().Text("path", f.Path).Text("name", f.Name).Text("media_type", f.MediaType).FlowMap("hash", Hash(f.Hash))
+            .Typed("length", f.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)).Build())
+        .Typed("parent", i.Parent?.ToString("D"));
+
+    public static TripSnapshot ReadTripSnapshot(UnknownMapping root, string path)
+    {
+        var f = new Fields(root, path);
+        f.Node("type");
+        var zone = f.OptText("timezone");
+        return new TripSnapshot
+        {
+            Id = f.Parse("id", ParseId<TripLink>),
+            Trip = f.OptParse("trip", ParseGuid),
+            Title = f.Text("title"),
+            Start = f.OptParse("start", ParseDate),
+            End = f.OptParse("end", ParseDate),
+            Zone = zone,
+            People = f.List("people", p => new TripPerson(p.Parse("id", ParseGuid), p.Text("name"))),
+            Places = f.List("places", p => new TripPlace(p.Parse("id", ParseGuid), p.Text("name"), p.OptText("local_name"),
+                p.OptParse("latitude", ParseDouble), p.OptParse("longitude", ParseDouble), p.OptText("timezone"))),
+            Days = f.List("days", d =>
+            {
+                var date = d.Parse("date", ParseDate);
+                return new TripDay(date, d.List("items", i => ReadTripItem(i, zone) with { Date = date }));
+            }),
+            Unscheduled = f.List("unscheduled", i => ReadTripItem(i, zone)),
+            Legs = f.List("legs", l => new TripLeg(l.Parse("id", ParseGuid), l.Text("kind"), l.Parse("from", ParseGuid), l.Parse("to", ParseGuid),
+                l.OptParse("start", ParseInstant), l.OptParse("end", ParseInstant))),
+            Stays = f.List("stays", x => new TripStay(x.Parse("id", ParseGuid), x.Parse("place", ParseGuid), x.Parsed("nights", ParseDate))),
+            Extensions = f.Rest(),
+        };
+    }
+
+    private static TripItem ReadTripItem(Fields i, string? zone)
+    {
+        var start = i.OptParse("start", ParseInstant);
+        return new TripItem(
+            i.Parse("id", ParseGuid), i.Text("title"), i.Text("kind"), i.OptText("category"), i.OptText("precision") ?? "exact",
+            start, i.OptParse("end", ParseInstant), i.OptText("timezone") ?? (start is null ? null : zone), null,
+            i.OptParse("place", ParseGuid), i.Parsed("people", ParseGuid),
+            i.List("files", x => new TripFile(x.Text("path"), x.Text("name"), x.Text("media_type"), ReadHash(x.Map("hash")), x.OptParse("length", t => long.Parse(t, System.Globalization.CultureInfo.InvariantCulture)) ?? 0)),
+            i.OptParse("parent", ParseGuid));
+    }
+
     public static UnknownMapping WriteTrack(Track t) => new Writer()
         .Typed("id", Id(t.Id)).Typed("type", "track").Text("name", t.Name).Text("device", t.Device).Text("source_name", t.SourceName)
         .FlowMap("original", t.Original is { } o ? Hash(o) : null)

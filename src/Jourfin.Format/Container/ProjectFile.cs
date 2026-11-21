@@ -297,6 +297,7 @@ public static class ProjectFile
             if (docs.TryGetValue(Layout.Storyboard, out var storyboard)) project = project with { Storyboard = Codec.ReadStoryboard(storyboard) };
             project = project with
             {
+                TripSnapshots = docs.Where(d => IsIn(d.Key, Layout.Trips)).Select(d => Codec.ReadTripSnapshot(d.Value, d.Key)).OrderBy(t => t.Id.Value).ToValueList(),
                 Tracks = docs.Where(d => IsIn(d.Key, Layout.Tracks)).Select(d => Codec.ReadTrack(d.Value, d.Key)).OrderBy(t => t.Id).ToValueList(),
                 Productions = docs.Where(d => IsIn(d.Key, Layout.Productions)).Select(d => Codec.ReadProduction(d.Value, d.Key))
                     .OrderBy(x => outputs.IndexOf(x.Id.Value) is var i and >= 0 ? i : int.MaxValue).ThenBy(x => x.Id).ToValueList(),
@@ -330,6 +331,7 @@ public static class ProjectFile
         yield return (Layout.Project, new ProjectSection(p.Id, p.Title, p.Language, p.Trips, p.Sources, p.Clocks, p.Themes, p.Fonts, p.Privacy, p.Extensions, p.Productions.Select(x => x.Id).ToValueList()));
         yield return (Layout.Media, new LibrarySection(p.Library, p.LibraryExtensions));
         yield return (Layout.Storyboard, p.Storyboard);
+        foreach (var trip in p.TripSnapshots) yield return (Layout.Trip(trip.Id), trip);
         foreach (var track in p.Tracks) yield return (Layout.Track(track.Id), track);
         foreach (var production in p.Productions) yield return (Layout.Production(production.Id), production);
     }
@@ -347,6 +349,7 @@ public static class ProjectFile
             Layout.Project => Codec.WriteProject(p),
             Layout.Media => Codec.WriteLibrary(p),
             Layout.Storyboard => Codec.WriteStoryboard(p.Storyboard),
+            _ when IsIn(name, Layout.Trips) => Codec.WriteTripSnapshot(p.TripSnapshots.First(t => Layout.Trip(t.Id) == name)),
             _ when IsIn(name, Layout.Tracks) => Codec.WriteTrack(p.Tracks.First(t => Layout.Track(t.Id) == name)),
             _ => Codec.WriteProduction(p.Productions.First(x => Layout.Production(x.Id) == name)),
         };
@@ -425,7 +428,7 @@ public static class ProjectFile
     }
 
     private static IEnumerable<ZipArchiveEntry> UnknownDocuments(ZipArchive? source, List<(string Name, byte[] Bytes)> written) =>
-        source is null ? [] : source.Entries.Where(e => IsDocument(e.FullName) && written.All(d => d.Name != e.FullName) && !IsIn(e.FullName, Layout.Tracks) && !IsIn(e.FullName, Layout.Productions) && !IsKnownDocument(e.FullName));
+        source is null ? [] : source.Entries.Where(e => IsDocument(e.FullName) && written.All(d => d.Name != e.FullName) && !IsIn(e.FullName, Layout.Trips) && !IsIn(e.FullName, Layout.Tracks) && !IsIn(e.FullName, Layout.Productions) && !IsKnownDocument(e.FullName));
 
     private static bool IsKnownDocument(string name) => name is Layout.Manifest or Layout.Project or Layout.Media or Layout.Storyboard;
 

@@ -27,6 +27,9 @@ public sealed record Project : IEntity
     /// <summary>Linked trips; none, one or several.</summary>
     public ValueList<TripLink> Trips { get; init; } = [];
 
+    /// <summary>The snapshots of the linked trips, one per link with the link's id (PROJECT_FORMAT §3.4).</summary>
+    public ValueList<TripSnapshot> TripSnapshots { get; init; } = [];
+
     /// <summary>Media sources, always including the implicit "Added files" source.</summary>
     public ValueList<MediaSource> Sources { get; init; } = [];
 

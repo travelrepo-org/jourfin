@@ -464,5 +464,8 @@
   "MotionClip": "{0} s clip",
   "Projection360": "360°, equirectangular",
   "MotionBadge": "Motion",
-  "Suggestion.Panorama21": "Twice as wide as high, like a 360° export."
+  "Suggestion.Panorama21": "Twice as wide as high, like a 360° export.",
+  "Command.UpdateFromTrip": "Update from trip",
+  "Command.UpdatedFromTrip": "Updated from trip",
+  "Suggestion.ChapterFromTripDay": "One chapter per trip day, named after its places."
 }
