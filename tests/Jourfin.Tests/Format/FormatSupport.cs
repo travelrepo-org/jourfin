@@ -16,19 +16,21 @@ public sealed class TempFolder : IDisposable
 
     public string File(string name) => System.IO.Path.Combine(Path, name);
 
-    public void Dispose()
+    public void Dispose() => Delete(Path);
+
+    /// <summary>Deletes a folder and everything in it, also the read-only objects Git writes, which Windows keeps otherwise.</summary>
+    public static void Delete(string folder)
     {
         try
         {
-            Directory.Delete(Path, recursive: true);
+            Directory.Delete(folder, recursive: true);
         }
         catch (UnauthorizedAccessException)
         {
-            // Git writes its objects read-only, which Windows will not delete as they are.
             try
             {
-                foreach (var file in Directory.EnumerateFiles(Path, "*", SearchOption.AllDirectories)) System.IO.File.SetAttributes(file, FileAttributes.Normal);
-                Directory.Delete(Path, recursive: true);
+                foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)) System.IO.File.SetAttributes(file, FileAttributes.Normal);
+                Directory.Delete(folder, recursive: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
