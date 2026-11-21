@@ -46,7 +46,17 @@ public sealed class TripReader(IGitBackend? backend = null)
     public async Task<bool> HasUnsavedChangesAsync(string folder, CancellationToken cancellation = default) =>
         await HeadAsync(folder, cancellation) is null
             ? IsTrip(folder)
-            : !string.IsNullOrEmpty(await Git(folder).StatusAsync(cancellation));
+            : await StatusAsync(folder, cancellation) is { Length: > 0 };
+
+    /// <summary>
+    /// The trip's changes not yet in a version, as TravelRepo counts them (its trip paths), read without the optional
+    /// index lock: Jourfin only looks, and must never be the Git process that stops Jourfold from creating a version.
+    /// </summary>
+    private async Task<string> StatusAsync(string folder, CancellationToken cancellation)
+    {
+        var result = await _backend.ExecuteAsync(folder, ["--no-optional-locks", "status", "--porcelain=v1", "-z", "--", .. GitRepository.TripPaths], cancellationToken: cancellation);
+        return result.ExitCode == 0 ? result.Output : "";
+    }
 
     /// <summary>
     /// Reads the trip: at its current version (the head of the current variant), or with its unsaved changes when
