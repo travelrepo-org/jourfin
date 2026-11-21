@@ -26,7 +26,7 @@ tracks, pages and exports come next (docs/ROADMAP.md).
   plus GPX tracks from a watch, phone or bike computer. Other sources can be added.
 - **Tracks the way they should have been recorded.** Join a recording split into many files, cut out the
   lunch break or the bus ride home, retrace a start you missed along your photos, or draw a flight or a ferry
-  that was never recorded. GPX, FIT, TCX, KML, GeoJSON and Google location history; the recordings themselves
+  that was never recorded. GPX, FIT, TCX, KML, GeoJSON, Dawarich, OwnTracks and Google location history; the recordings themselves
   never change.
 - **One timeline.** Photo times, track points and the trip's schedule are merged into one timeline with
   positions. Photos without GPS get a position from the track or the trip, marked as estimated. A camera clock

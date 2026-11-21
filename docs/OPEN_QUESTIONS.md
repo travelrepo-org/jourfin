@@ -50,7 +50,7 @@ the few items still open are at the end.
 | 40 | Recordings and tracks | Imported recordings never change; a track is a recipe of recording ranges, cuts, moved points, drawn parts, photo paths and legs, with joins and filters. Fully made-up tracks (a flight) are ordinary tracks. | TRACKS.md §1–3 |
 | 41 | Track editor in 0.2 | The editor comes with the import in 0.2; the views follow their outputs: route on maps, tilted view and elevation profile in 0.3, animation in 0.4 (slideshow) and 0.5 (video). | TRACKS.md §11, ROADMAP |
 | 42 | Map background | An online background for the editors comes forward from 0.6 to 0.2, opt-in; offline styles remain the default. Which provider: #48. | TRACKS.md §7, GEO.md §8 |
-| 43 | Track formats | GPX, FIT, TCX, KML/KMZ, GeoJSON and Google location history (older Takeout and the newer export from the phone) from 0.2; Google history is cut to the chosen range before anything is stored. | TRACKS.md §2 |
+| 43 | Track formats | GPX, FIT, TCX, KML/KMZ, GeoJSON, the Dawarich export, OwnTracks JSON and Google location history (older Takeout and the newer export from the phone) from 0.2; Google history is cut to the chosen range before anything is stored. | TRACKS.md §2 |
 | 44 | Tilted view | 2.5D first as a tilted map plane with the track lifted by its elevation and a curtain, offline, with a fixed camera in static outputs and orbit, fly-along and reveal in time; real terrain from an elevation model later (1.x). | TRACKS.md §5.3 |
 | 45 | One container | Elevation belongs to the track; the route on a map, the elevation profile (own element, x by time or distance, pauses kept or trimmed) and the tilted view are views of the same track. | TRACKS.md §5 |
 

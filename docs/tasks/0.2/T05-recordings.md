@@ -12,7 +12,7 @@ from Google location history (only a chosen range) and from the trip's attachmen
 ## Scope
 
 1. **Readers.** `IRecordingReader` in `Jourfin.Geo` for GPX 1.0/1.1, FIT (own decoder of the record
-   layout), TCX, KML/KMZ, GeoJSON and Google location history (older Takeout and the phone's export). Points
+   layout), TCX, KML/KMZ, GeoJSON, the Dawarich export (its ZIP with GeoJSON points or GPX), OwnTracks JSON (also Recorder `.rec` lines) and Google location history (older Takeout and the phone's export). The long ones use the range dialog of §2.3. Points
    with time, position, elevation, accuracy where present; segments; waypoints as markers; device names.
 2. **Format 1.1 recordings.** `document/recordings/<id>.yaml` with `origins`, `reference_only`, the
    original as an asset; schema, codec, round trip; the feature flag `tracks` comes with T06.
