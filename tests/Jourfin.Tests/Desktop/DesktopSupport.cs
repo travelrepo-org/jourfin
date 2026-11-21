@@ -50,7 +50,10 @@ public sealed class TestInteraction(Dialogs real) : IInteraction
     public Task<NewProjectDraft?> NewProjectAsync(string folder, string title) => Task.FromResult(NewProjects.Count > 0 ? NewProjects.Dequeue() : null);
     public Task<NewOutputDraft?> NewOutputAsync() => Task.FromResult(NewOutputs.Count > 0 ? NewOutputs.Dequeue() : null);
     public Task<string?> OpenProjectAsync() => Task.FromResult(OpenPath);
-    public Task<string?> FolderAsync(string title) => Task.FromResult<string?>(null);
+    public Queue<IReadOnlyList<string>> PickedMedia { get; } = new();
+    public string? Folder { get; set; }
+    public Task<IReadOnlyList<string>> PickMediaAsync() => Task.FromResult(PickedMedia.Count > 0 ? PickedMedia.Dequeue() : []);
+    public Task<string?> FolderAsync(string title) => Task.FromResult(Folder);
     public Task<string?> PromptAsync(string title, string initial = "") => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
     public Task<bool> ConfirmAsync(string title, string message, string confirm, bool danger = false) => Task.FromResult(Confirms.Count > 0 && Confirms.Dequeue());
     public Task<string?> PaletteAsync(IReadOnlyList<Choice> commands) => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);

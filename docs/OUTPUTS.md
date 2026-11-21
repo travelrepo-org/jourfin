@@ -112,8 +112,11 @@ step (TRACKS.md §5).
 - Audio (v1): one or more audio files from the user, in order, trimmed to the video length, faded in
   and out per preset, loudness-normalized with ffmpeg's `loudnorm`; optional ducking is a later item.
   Jourfin ships no music; the dialog reminds that music needs a license for the intended use.
-- ffmpeg discovery: a compatible system ffmpeg (version ≥ 6, required encoders present) is preferred; a
-  pinned build is bundled as fallback per platform; Advanced settings can pick a path. Never shell
+- ffmpeg discovery (0.2, T03): the path chosen in Settings → Advanced, then `JOURFIN_FFMPEG`, then the
+  pinned build bundled with every package (`ffmpeg/`, from https://github.com/travelrepo-org/ffmpeg, a fork
+  of BtbN/FFmpeg-Builds that publishes each build with its source), then an ffmpeg on the PATH; version 6 or
+  newer. The bundled build comes before the system's so that decoding, HEIC and reference renders are the
+  same everywhere; a system ffmpeg with hardware encoders can be chosen in Settings. Never shell
   strings; argument arrays, timeouts, cancellation that kills the process, stderr parsed only for
   progress lines (`-progress pipe:`), logs redacted of paths.
 - Diagnostics: duration total, pages shorter than a transition, portrait photos in a landscape frame

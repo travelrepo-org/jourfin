@@ -126,6 +126,61 @@ public static class ProjectFile
         return new OpenedProject(project, origin, unknownFeatures.Count > 0, diagnostics.ToValueList());
     }
 
+    /// <summary>
+    /// Opens the bytes of an asset stored in the file, such as a photo of a portable project, or returns null when
+    /// the file does not hold it. The stream reads the archive entry; dispose it to close the file.
+    /// </summary>
+    /// <param name="path">The project file.</param>
+    /// <param name="hash">The asset's hash.</param>
+    public static Stream? OpenAsset(string path, ContentHash hash)
+    {
+        var archive = OpenArchive(path);
+        if (archive.GetEntry(Layout.Asset(hash)) is not { } entry)
+        {
+            archive.Dispose();
+            return null;
+        }
+        return new OwningStream(entry.Open(), archive);
+    }
+
+    /// <summary>A stream that closes its archive with it.</summary>
+    private sealed class OwningStream(Stream inner, IDisposable owner) : Stream
+    {
+        public override bool CanRead => true;
+
+        public override bool CanSeek => false;
+
+        public override bool CanWrite => false;
+
+        public override long Length => inner.Length;
+
+        public override long Position { get => inner.Position; set => throw new NotSupportedException(); }
+
+        public override int Read(byte[] buffer, int offset, int count) => inner.Read(buffer, offset, count);
+
+        public override int Read(Span<byte> buffer) => inner.Read(buffer);
+
+        public override void Flush()
+        {
+        }
+
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                inner.Dispose();
+                owner.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+    }
+
     /// <summary>Features this version understands; a file listing another opens read-only.</summary>
     public static IReadOnlySet<string> KnownFeatures { get; } = new HashSet<string>(StringComparer.Ordinal);
 

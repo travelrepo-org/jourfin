@@ -9,9 +9,9 @@ window next to it. ARM64 packages can be built on x64 machines. macOS packages a
 they are signed ad hoc only when built on a Mac (notarisation comes in 0.6). Linux also gets a .deb when dpkg-deb is
 available; Windows a .zip, from which eng/windows.iss builds the installer.
 
-ffmpeg: from 0.2 on, the pinned ffmpeg fallback is bundled into `ffmpeg/` of every package (docs/OUTPUTS.md §4,
-docs/RELEASES.md §3). Until that milestone FFMPEG below is empty and nothing is bundled; bundle_ffmpeg() is the one
-place to fill in, with the archive name and SHA-256 per runtime, as MinGit is pinned in Jourfold's script.
+ffmpeg: every package bundles the pinned ffmpeg fallback in `ffmpeg/` (docs/OUTPUTS.md §4, ADR-005), from a release of
+https://github.com/travelrepo-org/ffmpeg (a fork of BtbN/FFmpeg-Builds that builds and publishes them with sources,
+licences and checksums). `python3 eng/package.py --fetch-ffmpeg <rid> <folder>` only fetches it, for CI and tests.
 """
 from pathlib import Path
 import argparse, plistlib, re, shutil, subprocess, sys, tarfile
@@ -20,8 +20,16 @@ root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / 'eng'))
 import version as versions  # noqa: E402
 
-# Pinned ffmpeg builds per runtime: {rid: (url, sha256)}. Empty until 0.2.
-FFMPEG = {}
+# The pinned ffmpeg release of travelrepo-org/ffmpeg, and each runtime's archive with its SHA-256.
+FFMPEG_RELEASE = 'n9.0.2-61-gd59078794d-jourfin.2'
+FFMPEG = {
+    'linux-x64': ('ffmpeg-linux64-gpl.tar.xz', 'bbf35dfd5ae09e402e05598c21744a04189b0821148b1d22784eb30bf5170db2'),
+    'linux-arm64': ('ffmpeg-linuxarm64-gpl.tar.xz', 'ad35cae4fb0dff691dbb0664898ff5ef73201b98e9128311961dc325e552f69a'),
+    'win-x64': ('ffmpeg-win64-gpl.zip', '25cf0c16c17eddf7a0afaf9718eb6268fddf179868464847aadce4ac0ff1c337'),
+    'win-arm64': ('ffmpeg-winarm64-gpl.zip', '6ba7ff370975e320ce3c544f393a19212e60dba0b25152d160b566195c9debed'),
+    'osx-arm64': ('ffmpeg-macosarm64-lgpl.tar.xz', 'b1a72d04dfa2166b6f59a08b43aa32e5cc42b2431ecb37436054eac387d14366'),
+    'osx-x64': ('ffmpeg-macos64-lgpl.tar.xz', '96b9d8d3cdba3bc0acf76c1ed813075589009cc00616d749f817d104ca910a90'),
+}
 DEB_ARCH = {'linux-x64': 'amd64', 'linux-arm64': 'arm64'}
 RIDS = ['linux-x64', 'linux-arm64', 'win-x64', 'win-arm64', 'osx-arm64', 'osx-x64']
 
@@ -31,18 +39,57 @@ def publish(dotnet, project, rid, folder):
                     '-r', rid, '--self-contained', 'true', '-o', str(folder)], check=True)
 
 
-def bundle_ffmpeg(rid, folder):
-    """Bundles the pinned ffmpeg fallback for the runtime into folder/ffmpeg. Does nothing until FFMPEG is filled (0.2)."""
+def fetch_ffmpeg(rid, folder):
+    """Downloads the pinned ffmpeg for a runtime, checks its SHA-256 and unpacks ffmpeg, ffprobe and the licence into
+    folder (bin/ffmpeg, bin/ffprobe, LICENSE.txt). Downloads are cached in artifacts/.ffmpeg."""
+    import hashlib, io, urllib.request, zipfile
     if rid not in FFMPEG:
-        return
-    raise SystemExit('ffmpeg bundling is pinned in FFMPEG but not implemented yet; see docs/OUTPUTS.md §4.')
+        raise SystemExit(f'No pinned ffmpeg for {rid}.')
+    name, digest = FFMPEG[rid]
+    cache = root / 'artifacts' / '.ffmpeg'
+    cache.mkdir(parents=True, exist_ok=True)
+    archive = cache / name
+    if not archive.exists() or hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+        url = f'https://github.com/travelrepo-org/ffmpeg/releases/download/{FFMPEG_RELEASE}/{name}'
+        with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Jourfin build'}), timeout=300) as r:
+            archive.write_bytes(r.read())
+    data = archive.read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise SystemExit(f'{name}: SHA-256 does not match the pinned value.')
+    folder = Path(folder)
+    (folder / 'bin').mkdir(parents=True, exist_ok=True)
+    wanted = {'ffmpeg', 'ffmpeg.exe', 'ffprobe', 'ffprobe.exe', 'LICENSE.txt'}
+    if name.endswith('.zip'):
+        with zipfile.ZipFile(io.BytesIO(data)) as z:
+            members = [(m, z.read(m)) for m in z.namelist() if Path(m).name in wanted]
+    else:
+        with tarfile.open(fileobj=io.BytesIO(data), mode='r:xz') as t:
+            members = [(m.name, t.extractfile(m).read()) for m in t.getmembers() if m.isfile() and Path(m.name).name in wanted]
+    for member, content in members:
+        leaf = Path(member).name
+        target = folder / ('LICENSE.txt' if leaf == 'LICENSE.txt' else 'bin/' + leaf)
+        target.write_bytes(content)
+        if leaf.startswith('ff') and not leaf.endswith('.exe'):
+            target.chmod(0o755)
+    (folder / 'SOURCE.txt').write_text(f'ffmpeg {FFMPEG_RELEASE}, built and published with its corresponding source at\n'
+                                       f'https://github.com/travelrepo-org/ffmpeg/releases/tag/{FFMPEG_RELEASE}\n')
+    return folder
+
+
+def bundle_ffmpeg(rid, folder):
+    """Bundles the pinned ffmpeg fallback for the runtime into folder/ffmpeg."""
+    fetch_ffmpeg(rid, Path(folder) / 'ffmpeg')
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--rid', default='linux-x64', choices=RIDS)
     p.add_argument('--dotnet', default='dotnet')
+    p.add_argument('--fetch-ffmpeg', nargs=2, metavar=('RID', 'FOLDER'), help='only fetch the pinned ffmpeg for RID into FOLDER')
     a = p.parse_args()
+    if a.fetch_ffmpeg:
+        print(fetch_ffmpeg(*a.fetch_ffmpeg))
+        return
     version = versions.read()
     windows, mac = a.rid.startswith('win-'), a.rid.startswith('osx-')
     package = root / 'artifacts' / ('jourfin-' + a.rid)

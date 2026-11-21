@@ -134,6 +134,10 @@ public sealed partial class Dialogs
                     logs.Click += (_, _) => { Directory.CreateDirectory(Path.Combine(model.Store.Root, "logs")); Open(Path.Combine(model.Store.Root, "logs")); };
                     Row(s["Setting.logs"], s["Setting.logsHint"], logs);
                     Row(s["Setting.showids"], s["Setting.showidsHint"], Toggle("showids", model.ShowIds));
+                    var tools = model.Ffmpeg;
+                    var choose = Ui.Button(s["ChooseFfmpeg"], "folder-open");
+                    choose.Click += async (_, _) => { if (await FolderAsync(s["ChooseFfmpeg"]) is { } f) { model.SetFfmpeg(f); Render(); } };
+                    Row(s["Setting.ffmpeg"], tools is null ? s["FfmpegMissing"] : s.Format("FfmpegFound", tools.Version, s["FfmpegOrigin." + tools.Origin], tools.Ffmpeg), choose);
                     break;
             }
         }

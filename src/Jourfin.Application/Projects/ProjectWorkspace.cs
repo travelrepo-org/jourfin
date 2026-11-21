@@ -19,6 +19,7 @@ public sealed class ProjectWorkspace : IDisposable
     private ProjectOrigin? origin;
     private Project saved;
     private readonly SemaphoreSlim saving = new(1, 1);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<ContentHash, string> assetFiles = new();
 
     private ProjectWorkspace(string path, Project document, ProjectOrigin? origin, ProjectLock? held, LockOwner? heldBy, bool readOnly, ValueList<Diagnostic> fileDiagnostics, IClock clock)
     {
@@ -138,7 +139,7 @@ public sealed class ProjectWorkspace : IDisposable
             if (ReferenceEquals(document, saved) || document == saved) return;
             Saving = true;
             Changed?.Invoke(this, EventArgs.Empty);
-            var result = await ProjectFile.SaveAsync(document, Path, new SaveOptions { Origin = origin, Now = clock.GetCurrentInstant() }, cancellation);
+            var result = await ProjectFile.SaveAsync(document, Path, new SaveOptions { Origin = origin, Now = clock.GetCurrentInstant(), Assets = new FileAssets(assetFiles) }, cancellation);
             origin = result.Origin;
             saved = document;
             LastSaved = result.Document.Manifest.Modified;
@@ -149,6 +150,34 @@ public sealed class ProjectWorkspace : IDisposable
             saving.Release();
             Changed?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    /// <summary>Tells the next save where the bytes of a new asset are, such as an imported photo's file.</summary>
+    /// <param name="hash">The asset's hash.</param>
+    /// <param name="path">A file with exactly those bytes.</param>
+    public void RegisterAsset(ContentHash hash, string path) => assetFiles[hash] = path;
+
+    /// <summary>
+    /// Opens an item's original wherever it is: a file just imported, the project file (portable), or the source's
+    /// folder (linked). Null when it cannot be found, such as a linked folder that moved.
+    /// </summary>
+    /// <param name="item">The item.</param>
+    /// <param name="cancellation">Stops it.</param>
+    public Task<Stream?> OpenOriginalAsync(MediaItem item, CancellationToken cancellation = default) => Task.Run<Stream?>(() =>
+    {
+        if (assetFiles.TryGetValue(item.Hash, out var file) && File.Exists(file)) return File.OpenRead(file);
+        if (item.Stored == StoredForm.Original && File.Exists(Path) && ProjectFile.OpenAsset(Path, item.Hash) is { } stored) return stored;
+        if (Document.Sources.FirstOrDefault(s => s.Id == item.Source) is { Root: { } root } && item.SourceRef is { } relative)
+        {
+            var path = System.IO.Path.GetFullPath(System.IO.Path.Combine(root, relative));
+            if (File.Exists(path)) return File.OpenRead(path);
+        }
+        return null;
+    }, cancellation);
+
+    private sealed class FileAssets(System.Collections.Concurrent.ConcurrentDictionary<ContentHash, string> files) : IAssetProvider
+    {
+        public Stream? Open(ContentHash hash) => files.TryGetValue(hash, out var path) && File.Exists(path) ? File.OpenRead(path) : null;
     }
 
     /// <summary>Releases the lock. Save first; unsaved changes are lost.</summary>

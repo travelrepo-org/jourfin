@@ -36,6 +36,9 @@ public interface IInteraction
     /// <summary>Picks a project file to open.</summary>
     Task<string?> OpenProjectAsync();
 
+    /// <summary>Picks photos and videos; empty when cancelled.</summary>
+    Task<IReadOnlyList<string>> PickMediaAsync();
+
     /// <summary>Picks a folder.</summary>
     Task<string?> FolderAsync(string title);
 

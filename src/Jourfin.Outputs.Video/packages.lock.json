@@ -11,6 +11,11 @@
           "HarfBuzzSharp.NativeAssets.macOS": "8.3.1.5"
         }
       },
+      "HarfBuzzSharp.NativeAssets.Linux": {
+        "type": "Transitive",
+        "resolved": "8.3.1.3",
+        "contentHash": "RI6A1LgmooU30+4QIyFt5rmBCzP0VzTR+587IJSGvYIsHHWlahFufihYxtraLfsIhW7I8dn6+xX+DZGygOPKWQ=="
+      },
       "HarfBuzzSharp.NativeAssets.macOS": {
         "type": "Transitive",
         "resolved": "8.3.1.5",
@@ -44,6 +49,11 @@
           "SkiaSharp": "3.119.4"
         }
       },
+      "SkiaSharp.NativeAssets.Linux": {
+        "type": "Transitive",
+        "resolved": "3.119.4",
+        "contentHash": "UAyVzbqNfZsZbKbzj68zXLyUyF/SbTKmzTfOO6qDu++dtIUMMTzPBe8oOuzU/DiewpfKoUUlOSsJmqWc6blxBw=="
+      },
       "SkiaSharp.NativeAssets.macOS": {
         "type": "Transitive",
         "resolved": "3.119.4",
@@ -74,11 +84,13 @@
       "jourfin.rendering": {
         "type": "Project",
         "dependencies": {
+          "HarfBuzzSharp.NativeAssets.Linux": "[8.3.1.3, )",
           "Jourfin.Core": "[0.1.0, )",
           "Jourfin.Geo": "[0.1.0, )",
           "Jourfin.Templates": "[0.1.0, )",
           "SkiaSharp": "[3.119.4, )",
-          "SkiaSharp.HarfBuzz": "[3.119.4, )"
+          "SkiaSharp.HarfBuzz": "[3.119.4, )",
+          "SkiaSharp.NativeAssets.Linux": "[3.119.4, )"
         }
       },
       "jourfin.templates": {

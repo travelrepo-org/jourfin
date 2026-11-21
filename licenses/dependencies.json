@@ -155,6 +155,10 @@
     "license": "MIT",
     "project": "https://dot.net/"
   },
+  "Microsoft.Extensions.FileSystemGlobbing/10.0.0": {
+    "license": "MIT",
+    "project": "https://dot.net/"
+  },
   "Microsoft.Extensions.Logging.Abstractions/10.0.10": {
     "license": "MIT",
     "project": "https://dot.net/"

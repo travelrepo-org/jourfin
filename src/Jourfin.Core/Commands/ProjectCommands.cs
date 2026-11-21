@@ -132,6 +132,140 @@ public sealed record RemoveTripLink(Id<TripLink> Id) : DocumentCommand
     }
 }
 
+/// <summary>Adds a media source, such as a folder.</summary>
+/// <param name="Source">The source.</param>
+/// <param name="Before">The source to put it before; null for the end.</param>
+public sealed record AddSource(MediaSource Source, Id<MediaSource>? Before = null) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.AddSource";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        ProjectIds.CheckNew(document, Source.Id.Value) is { Count: > 0 } taken ? taken : Positions.CheckAdd(document.Sources, Source, Before?.Value);
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document) =>
+        Done(document with { Sources = Positions.Insert(document.Sources, Source, Before?.Value) }, new RemoveSource(Source.Id), Source.Id.Value);
+}
+
+/// <summary>Removes a media source. Refused while library items come from it, and for the implicit "Added files".</summary>
+/// <param name="Id">The source.</param>
+public sealed record RemoveSource(Id<MediaSource> Id) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.RemoveSource";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document)
+    {
+        if (!Positions.Has(document.Sources, Id.Value)) return Invalid(DiagnosticCodes.NotFound, Id.Value);
+        var count = document.Library.Count(m => m.Source == Id);
+        return count > 0 || document.Sources.First(s => s.Id == Id).Kind == SourceKind.Added
+            ? Invalid(DiagnosticCodes.SourceInUse, Id.Value, count.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            : Valid;
+    }
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var (sources, removed, next) = Positions.Remove(document.Sources, Id.Value);
+        return Done(document with { Sources = sources }, new AddSource(removed, next is { } n ? new Id<MediaSource>(n) : null), Id.Value);
+    }
+}
+
+/// <summary>Adds many items to the library at the end, as one step: what an import does.</summary>
+/// <param name="Items">The items, in order.</param>
+public sealed record ImportMedia(ValueList<MediaItem> Items) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.ImportMedia";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document)
+    {
+        var ids = document.Library.Select(m => m.Id.Value).ToHashSet();
+        foreach (var item in Items)
+        {
+            if (!ids.Add(item.Id.Value) || ProjectIds.CheckNew(document, item.Id.Value).Count > 0) return Invalid(DiagnosticCodes.DuplicateId, item.Id.Value);
+            if (!Positions.Has(document.Sources, item.Source.Value)) return Invalid(DiagnosticCodes.NotFound, item.Source.Value);
+        }
+        return Valid;
+    }
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document) =>
+        Done(document with { Library = document.Library.Concat(Items).ToValueList() }, new RemoveImportedMedia(Items.Select(i => i.Id).ToValueList()), [.. Items.Select(i => i.Id.Value)]);
+}
+
+/// <summary>Takes items an import added out of the library again (the undo of <see cref="ImportMedia"/>).</summary>
+/// <param name="Ids">The items.</param>
+public sealed record RemoveImportedMedia(ValueList<Id<MediaItem>> Ids) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.ImportMedia";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document)
+    {
+        foreach (var id in Ids)
+        {
+            if (!Positions.Has(document.Library, id.Value)) return Invalid(DiagnosticCodes.NotFound, id.Value);
+            if (document.CannotRemove(id) is { } used) return [used];
+        }
+        return Valid;
+    }
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var gone = Ids.Select(i => i.Value).ToHashSet();
+        var removed = document.Library.Where(m => gone.Contains(m.Id.Value)).ToValueList();
+        return Done(document with { Library = document.Library.Where(m => !gone.Contains(m.Id.Value)).ToValueList() }, new ImportMedia(removed), [.. gone]);
+    }
+}
+
+/// <summary>Says whether a photo or video is 360° (equirectangular) or flat; the answer survives every re-import.</summary>
+/// <param name="Id">The item.</param>
+/// <param name="Projection">The projection.</param>
+public sealed record SetProjection(Id<MediaItem> Id, Projection Projection) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.SetProjection";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        Positions.Has(document.Library, Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var item = document.Library.First(m => m.Id == Id);
+        var updated = item with { Projection = item.Projection.Override(Projection, Origin == CommandOrigin.Rebuild ? CommandOrigin.User : Origin) };
+        return Done(document with { Library = document.Library.Select(m => m.Id == Id ? updated : m).ToValueList() }, new RestoreProjection(Id, item.Projection), Id.Value);
+    }
+}
+
+/// <summary>Puts an item's projection back as it was, suggestion and all (the undo of <see cref="SetProjection"/>).</summary>
+/// <param name="Id">The item.</param>
+/// <param name="Projection">The projection as it was.</param>
+public sealed record RestoreProjection(Id<MediaItem> Id, Suggested<Projection> Projection) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.SetProjection";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        Positions.Has(document.Library, Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var item = document.Library.First(m => m.Id == Id);
+        return Done(document with { Library = document.Library.Select(m => m.Id == Id ? item with { Projection = Projection } : m).ToValueList() }, new RestoreProjection(Id, item.Projection), Id.Value);
+    }
+}
+
 /// <summary>Adds an item to the library.</summary>
 /// <param name="Media">The item.</param>
 /// <param name="Before">The item to put it before; null for the end.</param>

@@ -37,6 +37,15 @@ public partial class MainWindow : Window
         Model.Changed += (_, _) => QueueRender();
         Model.AppearanceChanged += (_, _) => Render();
         KeyDown += OnKeyDown;
+        // Photos, videos and folders dropped anywhere on an open project are imported into "Added files".
+        DragDrop.SetAllowDrop(this, true);
+        AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = Model?.Workspace is { ReadOnly: false } && e.DataTransfer.TryGetFiles() is { Length: > 0 } ? DragDropEffects.Copy : DragDropEffects.None);
+        AddHandler(DragDrop.DropEvent, async (_, e) =>
+        {
+            if (Model.Workspace is not { ReadOnly: false } || e.DataTransfer.TryGetFiles() is not { Length: > 0 } items) return;
+            var paths = items.Select(i => i.TryGetLocalPath()).OfType<string>().ToList();
+            if (paths.Count > 0) await Model.ImportAsync(paths, null);
+        });
         Closing += async (_, e) =>
         {
             if (closing || Model.Workspace is null) return;

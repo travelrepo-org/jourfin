@@ -1,0 +1,16 @@
+# Only the route and its markers on a flat background; no land (docs/GEO.md §8). Offline.
+id: jourfin.maps.minimal
+kind: map-style
+version: 1
+name_key: MapStyle.Minimal
+offline: true
+projections: [mercator, equal-earth]
+background: "@bg"
+layers:
+  track: {stroke: "@track", width_pt: 2.0}
+  path_interpolated: {stroke: "@track", width_pt: 1.6, dash: [1, 2]}
+  path_inferred: {stroke: "@inferred", width_pt: 1.6, dash: [4, 3]}
+  path_manual: {stroke: "@drawn", width_pt: 2.0, dash: [5, 3]}
+  legs: {stroke: "@inferred", width_pt: 1.4, dash: [4, 3]}
+  media_markers: {fill: "@accent", size_pt: 4}
+  attribution: {text: "@muted", size_pt: 6.5}

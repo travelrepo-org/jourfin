@@ -62,6 +62,18 @@ jobs:
       - run: dotnet restore --locked-mode
       - run: dotnet build Jourfin.sln -c Release --no-restore
       - run: dotnet format Jourfin.sln --verify-no-changes --no-restore
+      # The pinned ffmpeg from travelrepo-org/ffmpeg, for the tests that decode videos and HEIC (T03): here they must
+      # run, so a missing ffmpeg fails them instead of skipping them.
+      - uses: actions/cache@v4
+        with:
+          path: jourfin/artifacts/.ffmpeg
+          key: ffmpeg-${{ matrix.rid }}-${{ hashFiles('jourfin/eng/package.py') }}
+      - name: Pinned ffmpeg
+        shell: bash
+        run: |
+          python eng/package.py --fetch-ffmpeg ${{ matrix.rid }} "$RUNNER_TEMP/ffmpeg"
+          echo "JOURFIN_FFMPEG=$RUNNER_TEMP/ffmpeg" >> "$GITHUB_ENV"
+          echo "JOURFIN_REQUIRE_FFMPEG=1" >> "$GITHUB_ENV"
       # Unit, format, CLI and headless tests. Jourfin.RenderTests runs with them; T06 and 0.3 add its reference renders.
       - run: dotnet test Jourfin.sln -c Release --no-build --logger trx --blame-hang-timeout 20m
       # Generated files come only from their sources: regenerate them and fail on any difference.
@@ -77,6 +89,16 @@ jobs:
           git status --porcelain -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses
           git diff --exit-code --stat -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses
           test -z "$(git status --porcelain -- assets src/Jourfin.UI/Theme THIRD_PARTY_NOTICES.md licenses)"
+      # The committed map data is exactly what mapdata/build.py makes from the pinned Natural Earth files. Once, on
+      # Linux; the downloads are cached by the script's hash.
+      - if: runner.os == 'Linux'
+        uses: actions/cache@v4
+        with:
+          path: jourfin/mapdata/.cache
+          key: naturalearth-${{ hashFiles('jourfin/mapdata/build.py') }}
+      - name: Map data is current
+        if: runner.os == 'Linux'
+        run: python mapdata/build.py --check
       # Includes the release notes and CHANGELOG.md (eng/changelog.py --check --unreleased), which need PyYAML.
       - name: Licenses, fonts, release notes and dependency audit
         run: |

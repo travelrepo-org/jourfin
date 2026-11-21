@@ -75,6 +75,9 @@ public static class DiagnosticCodes
     /// <summary>A command creates a project where one exists.</summary>
     public const string ProjectExists = "project.exists";
 
+    /// <summary>A source still has items in the library.</summary>
+    public const string SourceInUse = "source.in-use";
+
     /// <summary>The message key for each code.</summary>
     public static IReadOnlyDictionary<string, string> MessageKeys { get; } = new Dictionary<string, string>
     {
@@ -88,6 +91,7 @@ public static class DiagnosticCodes
         [RebuildCannotOverride] = "Diagnostic.RebuildCannotOverride",
         [EmptyName] = "Diagnostic.EmptyName",
         [ProjectExists] = "Diagnostic.ProjectExists",
+        [SourceInUse] = "Diagnostic.SourceInUse",
     };
 
     /// <summary>An error with the code's message key.</summary>

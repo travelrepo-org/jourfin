@@ -181,10 +181,15 @@ providers used. Natural Earth is public domain and needs none, but the about box
 
 ## 9. Data bundled
 
-`mapdata/` builds from a pinned Natural Earth release: admin-0 countries, admin-1 regions, coastlines,
-lakes, rivers at 1:50m and 1:10m, and populated places for the gazetteer, simplified and stored in a
-compact binary (FlatGeobuf or a custom varint format) at roughly 15–30 MB. The build script records the version and checksums. Time zone boundaries are not
-needed: zones come from the trip or from the user.
+`mapdata/build.py` builds `mapdata/naturalearth.jfmap` (about 7.6 MB, committed) from Natural Earth 5.1.2:
+land at 1:110m, 1:50m and 1:10m; coastlines, land borders, lakes and rivers at 1:50m and 1:10m; admin-1 region
+lines and populated places (with names in English and German, country and time zone, for the later gazetteer)
+at 1:10m; and countries at 1:50m with label points. Every source file is pinned by SHA-256; the output is
+deterministic, and CI checks that the committed file is what the script makes. Polygons are simplified per
+scale and cut into grid cells (5° at 1:10m) and lines into pieces of at most 256 points, so a map of a city
+reads only the cells it shows; cell edges are never stroked, which is why coastlines are a layer of their own.
+The format is a small varint encoding (ADR-004). Time zone boundaries are not needed: zones come from the trip,
+the gazetteer or the user. `Jourfin.Geo.MapData` reads it from an embedded resource on first use.
 
 ## 10. Routing
 
