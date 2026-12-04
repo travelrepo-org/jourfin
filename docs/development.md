@@ -1,7 +1,7 @@
 # Building Jourfin
 
 Install a .NET 10 SDK, Git and Python 3. `global.json` accepts any .NET 10 SDK from 10.0.100 on; CI and
-releases use exactly 10.0.401 from `eng/sdk.json`.
+releases use exactly 10.0.404 from `eng/sdk.json`.
 
 Jourfin builds on its own: a clone of this repository is enough. TravelRepo then comes from nuget.org in the
 version `TravelRepoVersion` in `Directory.Build.props`, and the projects that use it restore against their
