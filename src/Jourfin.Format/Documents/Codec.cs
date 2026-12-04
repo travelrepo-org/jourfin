@@ -260,7 +260,8 @@ internal static class Codec
             .Text("source_format", r.SourceFormat)
             .FlowMap("range", r.Range is { } range ? new Writer().Typed("from", Str(range.From)).Typed("to", Str(range.To)) : null)
             .List("origins", r.Origins, o => new Writer().Text("kind", o.Kind).Text("name", o.Name).Typed("trip", o.Trip is { } t ? Id(t) : null)
-                .Typed("item", o.Item?.ToString("D")).Text("file", o.File).Bool("gone", o.Gone).Build() with { Flow = true })
+                .Typed("item", o.Item?.ToString("D")).Text("file", o.File).Bool("gone", o.Gone).Build() with
+            { Flow = true })
             .Suggestible("reference_only", r.ReferenceOnly, v => YamlTree.Typed(v ? "true" : "false"), false)
             .Typed("same_as", r.SameAs is { } same ? Id(same) : null);
         if (r.JoinGroup.Value is not null || r.JoinGroup.Suggestion is not null || r.JoinGroup.IsOverridden)
@@ -271,7 +272,8 @@ internal static class Codec
             .FlowMap("original", Hash(r.Original))
             .List("segments", r.Segments, g => new Writer().List("points", g.Points, Point, keepEmpty: true).Build())
             .List("markers", r.Markers, m => new Writer().Text("name", m.Name).Number("latitude", m.Latitude).Number("longitude", m.Longitude)
-                .Typed("time", m.Time is { } t ? Str(t) : null).Build() with { Flow = true })
+                .Typed("time", m.Time is { } t ? Str(t) : null).Build() with
+            { Flow = true })
             .List("activities", r.Activities, a => new Writer().Typed("from", Str(a.From)).Typed("to", Str(a.To)).Text("kind", a.Kind).Build() with { Flow = true })
             .Rest(r.Extensions)
             .Build();
