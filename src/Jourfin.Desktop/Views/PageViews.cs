@@ -227,8 +227,11 @@ public static class PageViews
             if (built.Total.Ascent is { } ascent && ascent >= 1) facts.Add("↑ " + ascent.ToString("#,0", s.Culture) + " m");
             if (built.Total.MovingTime is { } moving) facts.Add(s.Format("MovingTime", built.Bindings(s.Culture)["track.moving_time"]));
             var recordingsUsed = track.Recordings.Count();
-            var line = new List<string> { origin, s.Format("TrackParts", track.Parts.Count, recordingsUsed) };
-            if (built.Pauses.Count > 0) line.Add(s.Format("TrackPauses", built.Pauses.Count));
+            var line = new List<string> { origin };
+            line.Add(track.Parts.All(x => x is RecordingPart)
+                ? recordingsUsed == 1 ? s["TrackOneRecording"] : s.Format("TrackRecordings", recordingsUsed)
+                : track.Parts.Count == 1 ? s["TrackOnePart"] : s.Format("TrackPartsCount", track.Parts.Count));
+            if (built.Pauses.Count > 0) line.Add(built.Pauses.Count == 1 ? s["TrackOnePause"] : s.Format("TrackPauses", built.Pauses.Count));
             var delete = Ui.IconButton("trash-2", s.Format("DeleteTrackNamed", track.Name), "small");
             delete.IsEnabled = writable;
             delete.Click += async (_, _) => await m.RemoveTrackAsync(track.Id);

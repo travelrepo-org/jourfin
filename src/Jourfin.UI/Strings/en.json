@@ -598,9 +598,13 @@
   "TrackKind.flight": "Flight",
   "TrackKind.other": "Other",
   "MovingTime": "{0} moving",
-  "TrackParts": "{0} parts, {1} recordings",
   "TrackPauses": "{0} pauses",
   "DeleteTrackNamed": "Delete {0}",
   "DeleteTrackTitle": "Delete this track?",
-  "DeleteTrackBody": "{0} is deleted; its recordings stay. A track Jourfin suggested does not come back on its own. You can undo this."
+  "DeleteTrackBody": "{0} is deleted; its recordings stay. A track Jourfin suggested does not come back on its own. You can undo this.",
+  "TrackOneRecording": "1 recording",
+  "TrackRecordings": "{0} recordings",
+  "TrackOnePart": "1 part",
+  "TrackPartsCount": "{0} parts",
+  "TrackOnePause": "1 pause"
 }

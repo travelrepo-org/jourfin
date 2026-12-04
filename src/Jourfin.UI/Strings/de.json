@@ -598,9 +598,13 @@
   "TrackKind.flight": "Flug",
   "TrackKind.other": "Sonstiges",
   "MovingTime": "{0} in Bewegung",
-  "TrackParts": "{0} Teile, {1} Aufzeichnungen",
   "TrackPauses": "{0} Pausen",
   "DeleteTrackNamed": "{0} löschen",
   "DeleteTrackTitle": "Track löschen?",
-  "DeleteTrackBody": "{0} wird gelöscht; die Aufzeichnungen bleiben. Ein von Jourfin vorgeschlagener Track kommt nicht von selbst wieder. Sie können das rückgängig machen."
+  "DeleteTrackBody": "{0} wird gelöscht; die Aufzeichnungen bleiben. Ein von Jourfin vorgeschlagener Track kommt nicht von selbst wieder. Sie können das rückgängig machen.",
+  "TrackOneRecording": "1 Aufzeichnung",
+  "TrackRecordings": "{0} Aufzeichnungen",
+  "TrackOnePart": "1 Teil",
+  "TrackPartsCount": "{0} Teile",
+  "TrackOnePause": "1 Pause"
 }

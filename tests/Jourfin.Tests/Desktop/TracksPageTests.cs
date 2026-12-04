@@ -30,7 +30,7 @@ public sealed class TracksPageTests
         var texts = Probe.Texts(t.Window).ToList();
         Assert.Contains("Joined 5 recordings into one track", texts);
         Assert.True(texts.Any(x => x.StartsWith("Walk · Thu 8 Apr 2027 · ", StringComparison.Ordinal) && x.Contains("0:24 moving", StringComparison.Ordinal) && x.Contains(" km", StringComparison.Ordinal)), string.Join(" | ", texts.Where(x => x.StartsWith("Walk", StringComparison.Ordinal))));
-        Assert.Contains(texts, x => x.StartsWith("Joined recordings · 5 parts, 5 recordings", StringComparison.Ordinal));
+        Assert.Contains(texts, x => x.StartsWith("Joined recordings · 5 recordings", StringComparison.Ordinal));
         Probe.Click(t.Window, "Keep 5 separate");
         Probe.Layout();
         texts = Probe.Texts(t.Window).ToList();
