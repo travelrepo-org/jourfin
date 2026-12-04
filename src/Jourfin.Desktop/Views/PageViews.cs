@@ -44,6 +44,8 @@ public static class PageViews
                 return Ui.Scroll(Chapters(w), 24);
             case "Trips" when d.Trips.Count > 0:
                 return Ui.Scroll(Trips(w), 24);
+            case "Tracks" when d.Recordings.Count > 0:
+                return Ui.Scroll(Recordings(w), 24);
             case "Photos" when d.Library.Count > 0:
                 return PhotosView.Build(w);
             case "Sources" when d.Sources.Any(x => x.Kind != Jourfin.Core.Model.SourceKind.Added):
@@ -56,7 +58,7 @@ public static class PageViews
             "Trips" => Ui.EmptyState("map-pin", s["TripsEmptyTitle"], s["TripsEmptyBody"], Action("LinkTrip", "plus", m.Workspace.ReadOnly ? null : () => m.LinkTripAsync())),
             "Photos" => Ui.EmptyState("images", s["PhotosEmptyTitle"], s["PhotosEmptyBody"], Action("AddPhotos", "plus", m.AddPhotosAsync), Action("AddSource", "folder-open", m.AddSourceAsync, false)),
             "Sources" => Ui.EmptyState("folder", s["SourcesEmptyTitle"], s["SourcesEmptyBody"], Action("AddSource", "plus", m.AddSourceAsync)),
-            "Tracks" => Ui.EmptyState("route", s["TracksEmptyTitle"], s["TracksEmptyBody"], Action("AddTrack", "plus", null)),
+            "Tracks" => Ui.EmptyState("route", s["TracksEmptyTitle"], s["TracksEmptyBody"], Action("AddRecordings", "plus", m.Workspace.ReadOnly ? null : m.AddRecordingsAsync)),
             "Timeline" => Ui.EmptyState("chart-gantt", s["TimelineEmptyTitle"], s["TimelineEmptyBody"]),
             "Map" => MapPage(w),
             "Storyboard" => Ui.EmptyState("layout-grid", s["StoryboardEmptyTitle"], s["StoryboardEmptyBody"], Action("NewChapter", "plus", m.NewChapterAsync)),
@@ -166,6 +168,103 @@ public static class PageViews
             row.Click += (_, _) => m.Select(new Selection("chapter", c.Id.Value));
             list.Children.Add(row);
         }
+        return list;
+    }
+
+    /// <summary>
+    /// The recordings (T05; mockup Tracks): join suggestions first, then every recording with its format, device, time,
+    /// where it came from and whether it is only a reference next to a more precise duplicate. Tracks made from them
+    /// join this page with T06.
+    /// </summary>
+    private static Control Recordings(MainWindow w)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var d = m.Workspace!.Document;
+        var writable = !m.Workspace.ReadOnly;
+        var list = Ui.V(8);
+        list.MaxWidth = 860;
+        list.HorizontalAlignment = HorizontalAlignment.Left;
+        var recordings = d.Recordings.OrderBy(r => r.Span?.From ?? NodaTime.Instant.MaxValue).ThenBy(r => r.Name, StringComparer.CurrentCulture).ToList();
+        var add = Ui.Button(s["AddRecordings"], "plus", "compact");
+        add.IsEnabled = writable;
+        add.Click += async (_, _) => await m.AddRecordingsAsync();
+        list.Children.Add(Ui.Columns("*,Auto", Ui.Text(s.Format("RecordingsCount", recordings.Count), "muted").Also(t => t.VerticalAlignment = VerticalAlignment.Center), add).Margin(0, 0, 0, 6));
+
+        // "Join 60 recordings into one track?"
+        foreach (var group in recordings.Where(r => r.JoinGroup.Value is not null && !r.JoinGroup.IsOverridden).GroupBy(r => r.JoinGroup.Value!.Value))
+        {
+            var members = group.ToList();
+            var first = members[0];
+            var device = first.Device ?? s["Format." + first.SourceFormat];
+            var body = Ui.V(6,
+                Ui.Text(s.Format("JoinTitle", members.Count), "title"),
+                Ui.Text(s.Format("JoinBody", device, m.RecordingWhen(first).Split(" · ")[0], members.Count), "muted").Also(t => t.TextWrapping = TextWrapping.Wrap),
+                Ui.Text(string.Join(" · ", members.Take(3).Select(r => r.SourceName)) + (members.Count > 3 ? " · " + s.Format("AndMore", members.Count - 3) : ""), "caption").Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
+            var actions = Ui.Flow(6);
+            if (writable)
+            {
+                var separate = Ui.Button(s.Format("KeepSeparate", members.Count), null, "compact");
+                separate.Click += (_, _) => m.KeepRecordingsSeparate(group.Key);
+                actions.Children.Add(separate);
+            }
+            var join = Ui.Button(s["JoinIntoOneTrack"], "route", "primary", "compact");
+            join.IsEnabled = false;
+            ToolTip.SetTip(join, s["JoinComesWithTracks"]);
+            actions.Children.Add(join);
+            var card = Ui.Card(Ui.Columns("Auto,*", Ui.Icon("sparkles", 18, "Accent"), Ui.V(10, body, actions).Margin(12, 0, 0, 0)), 14, "card");
+            AutomationProperties.SetName(card, s.Format("JoinTitle", members.Count));
+            list.Children.Add(card);
+        }
+
+        list.Children.Add(Ui.Text(s["RecordingsNotInATrack"], "label").Margin(0, 10, 0, 2));
+        var names = d.Recordings.ToDictionary(r => r.Id, r => r.Name);
+        var items = d.TripSnapshots.SelectMany(t => t.Items).GroupBy(i => i.Id).ToDictionary(g => g.Key, g => g.First().Title);
+        foreach (var r in recordings)
+        {
+            var facts = new List<string> { s["Format." + r.SourceFormat] };
+            if (r.Device is { } device && !device.Equals(s["Format." + r.SourceFormat], StringComparison.Ordinal)) facts.Add(device);
+            facts.Add(m.RecordingWhen(r));
+            facts.Add(s.Format("PointsCount", r.Points.Count()));
+            if (r.Range is not null) facts.Add(s["RangeOnly"]);
+            var lines = Ui.V(2, Ui.Line(r.Name, "title"), Ui.Text(string.Join(" · ", facts), "caption").Also(t => t.TextWrapping = TextWrapping.Wrap));
+            foreach (var origin in r.Origins.Where(o => o.Kind == "trip"))
+            {
+                var where = origin.Item is { } item && items.TryGetValue(item, out var title) ? s.Format("FromTripItem", title) : s["FromTrip"];
+                lines.Children.Add(Ui.H(5, Ui.Icon(origin.Gone ? "triangle-alert" : "map-pin", 13, origin.Gone ? "Warning" : "Text.Subtle"),
+                    Ui.Text(origin.Gone ? where + " · " + s["NoLongerInTrip"] : where, "caption")));
+            }
+            Control? action = null;
+            if (r.SameAs is { } other && names.TryGetValue(other, out var otherName))
+            {
+                lines.Children.Add(Ui.H(5, Ui.Icon(r.ReferenceOnly.Value ? "eye-off" : "circle-check", 13, "Text.Subtle"),
+                    Ui.Text(r.ReferenceOnly.Value ? s.Format("ReferenceOnly", otherName) : s.Format("UsedInsteadOf", otherName), "caption").Also(t => t.TextWrapping = TextWrapping.Wrap)));
+                if (r.ReferenceOnly.Value && writable)
+                {
+                    var use = Ui.Button(s["UseThisOne"], null, "compact");
+                    use.Click += (_, _) => m.UseRecording(r.Id);
+                    action = use;
+                }
+            }
+            var remove = Ui.IconButton("trash-2", s.Format("RemoveRecordingNamed", r.Name), "small");
+            remove.IsEnabled = writable;
+            remove.Click += async (_, _) => await m.RemoveRecordingAsync(r.Id);
+            var icon = r.ReferenceOnly.Value ? "eye-off" : r.SourceFormat == "google-history" ? "globe" : "route";
+            var row = Ui.Card(Ui.Columns("Auto,*,Auto,Auto", Ui.Icon(icon, 18, r.ReferenceOnly.Value ? "Text.Subtle" : "Accent"), lines.Margin(12, 0), action, remove), 12);
+            if (r.ReferenceOnly.Value) row.Opacity = 0.75;
+            AutomationProperties.SetName(row, r.Name + ", " + string.Join(", ", facts) + (r.ReferenceOnly.Value ? ", " + s["Reference"] : ""));
+            list.Children.Add(row);
+        }
+
+        var drop = new Border
+        {
+            Child = Ui.V(4, Ui.H(8, Ui.Icon("upload", 16, "Text.Muted"), Ui.Text(s["DropRecordingsHere"], "strong")), Ui.Text(s["DropRecordingsFormats"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap)),
+            Padding = new Thickness(16, 14),
+            BorderThickness = new Thickness(1.5),
+            CornerRadius = new CornerRadius(10),
+            Margin = new Thickness(0, 10, 0, 0),
+        }.Res(Border.BorderBrushProperty, "Line.Strong");
+        list.Children.Add(drop);
         return list;
     }
 

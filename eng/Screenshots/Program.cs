@@ -199,6 +199,9 @@ public sealed class ScriptedAnswers(Dialogs real) : IInteraction
     public Task<string?> OpenProjectAsync() => Task.FromResult<string?>(null);
     public Task<string?> FolderAsync(string title) => Task.FromResult<string?>(null);
     public Task<IReadOnlyList<string>> PickMediaAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+    public Task<IReadOnlyList<string>> PickRecordingsAsync() => Task.FromResult<IReadOnlyList<string>>([]);
+    public Task<Jourfin.Core.Model.TimeRange?> HistoryRangeAsync(Jourfin.Application.Recordings.HistoryFile history, IReadOnlyList<(string Label, Jourfin.Core.Model.TimeRange Range)> suggestions, NodaTime.DateTimeZone zone) =>
+        real.HistoryRangeAsync(history, suggestions, zone);
     public Task<string?> PromptAsync(string title, string initial = "") => real.PromptAsync(title, initial);
     public Task<bool> ConfirmAsync(string title, string message, string confirm, bool danger = false) => real.ConfirmAsync(title, message, confirm, danger);
     public Task<string?> PaletteAsync(IReadOnlyList<Choice> commands) => real.PaletteAsync(commands);

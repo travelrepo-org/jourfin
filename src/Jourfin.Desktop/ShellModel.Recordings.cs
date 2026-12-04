@@ -1,0 +1,158 @@
+using Jourfin.Application.Recordings;
+using Jourfin.Core;
+using Jourfin.Core.Commands;
+using Jourfin.Core.Model;
+using Jourfin.Geo.Recordings;
+using NodaTime;
+
+namespace Jourfin.Desktop;
+
+/// <summary>
+/// Recordings coming into the project (docs/tasks/0.2/T05): files picked or dropped, the range of a long history,
+/// duplicates and join suggestions answered on the Tracks page.
+/// </summary>
+public sealed partial class ShellModel
+{
+    /// <summary>Whether a file looks like a recording rather than a photo, by its name and first bytes.</summary>
+    /// <param name="path">The file.</param>
+    public static bool IsRecordingFile(string path)
+    {
+        if (!File.Exists(path)) return false;
+        var name = Path.GetFileName(path);
+        var extension = Path.GetExtension(name).TrimStart('.').ToLowerInvariant();
+        if (extension is "gpx" or "fit" or "tcx" or "kml" or "kmz" or "geojson" or "rec") return true;
+        if (extension is not ("json" or "zip")) return false;
+        try
+        {
+            using var file = File.OpenRead(path);
+            var head = new byte[64 * 1024];
+            var read = file.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            return RecordingReaders.Default.For(name, head.AsSpan(0, read)) is not null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Picks recording files and imports them.</summary>
+    public async Task AddRecordingsAsync()
+    {
+        if (Workspace is not { ReadOnly: false }) return;
+        var files = await Interaction.PickRecordingsAsync();
+        if (files.Count > 0) await ImportRecordingsAsync(files);
+    }
+
+    /// <summary>Imports recordings; long histories ask for their range first.</summary>
+    /// <param name="paths">The files.</param>
+    public async Task ImportRecordingsAsync(IReadOnlyList<string> paths)
+    {
+        if (Workspace is not { ReadOnly: false } w) return;
+        var key = "recordings-" + Guid.NewGuid().ToString("N")[..8];
+        Work.Add(new WorkItem(key, Strings.Format("WorkReadingRecordings", paths.Count), false));
+        Refresh();
+        var import = new RecordingImport(w);
+        RecordingImportResult result;
+        try
+        {
+            result = await import.ImportAsync(paths);
+        }
+        catch (InvalidOperationException e)
+        {
+            Interaction.Toast(Strings.Format("RecordingsFailed", e.Message));
+            return;
+        }
+        finally
+        {
+            Work.RemoveAll(x => x.Key == key);
+            Refresh();
+        }
+        var parts = new List<string>();
+        var added = result.Added;
+        foreach (var history in result.Histories)
+        {
+            var zone = HistoryZone();
+            if (await Interaction.HistoryRangeAsync(history, RangeSuggestions(history, zone), zone) is { } range)
+            {
+                added += import.ImportRange(history, range).Added;
+            }
+        }
+        parts.Add(Strings.Format("RecordingsAdded", added));
+        if (result.KnownAgain > 0) parts.Add(Strings.Format("RecordingsKnownAgain", result.KnownAgain));
+        if (result.Failed.Count > 0) parts.Add(Strings.Format("RecordingsUnreadable", result.Failed.Count, string.Join(", ", result.Failed.Select(f => f.Name).Take(3))));
+        if (result.NotRecordings.Count > 0) parts.Add(Strings.Format("RecordingsNotRecognised", result.NotRecordings.Count));
+        Interaction.Toast(string.Join(" · ", parts));
+        Navigate("Tracks");
+    }
+
+    /// <summary>The zone dates of a history are picked in: the trip's, else this computer's.</summary>
+    public DateTimeZone HistoryZone() =>
+        Workspace?.Document.TripSnapshots.FirstOrDefault()?.Zone is { } id && DateTimeZoneProviders.Tzdb.GetZoneOrNull(id) is { } zone ? zone : DateTimeZoneProviders.Tzdb.GetSystemDefault();
+
+    /// <summary>
+    /// The ranges the dialog suggests (TRACKS.md §2.3): each linked trip's dates, and the span of the selected photos,
+    /// where the history covers them.
+    /// </summary>
+    /// <param name="history">The history.</param>
+    /// <param name="zone">The zone of the dates.</param>
+    public IReadOnlyList<(string Label, TimeRange Range)> RangeSuggestions(HistoryFile history, DateTimeZone zone)
+    {
+        var list = new List<(string, TimeRange)>();
+        if (Workspace is not { } w || history.Span is not { } span) return list;
+        foreach (var trip in w.Document.TripSnapshots)
+        {
+            if (trip.Start is not { } first || trip.End is not { } last) continue;
+            var tripZone = trip.Zone is { } id && DateTimeZoneProviders.Tzdb.GetZoneOrNull(id) is { } z ? z : zone;
+            var range = new TimeRange(tripZone.AtStartOfDay(first).ToInstant(), tripZone.AtStartOfDay(last.PlusDays(1)).ToInstant());
+            if (range.To > span.From && range.From < span.To) list.Add((w.Document.TripSnapshots.Count == 1 ? Strings["TripDates"] : trip.Title, range));
+        }
+        var selected = w.Document.Library.Where(m => SelectedMedia.Contains(m.Id.Value)).Select(m => m.Taken?.Instant).OfType<Instant>().ToList();
+        if (selected.Count > 0)
+        {
+            var range = new TimeRange(zone.AtStartOfDay(selected.Min().InZone(zone).Date).ToInstant(), zone.AtStartOfDay(selected.Max().InZone(zone).Date.PlusDays(1)).ToInstant());
+            if (range.To > span.From && range.From < span.To) list.Add((Strings["SelectedPhotos"], range));
+        }
+        return list;
+    }
+
+    /// <summary>Uses one recording of a duplicate pair and keeps the other as a reference.</summary>
+    /// <param name="keep">The recording to use.</param>
+    public void UseRecording(Id<Recording> keep)
+    {
+        if (Workspace is not { ReadOnly: false } w || w.Document.Recordings.FirstOrDefault(r => r.Id == keep)?.SameAs is not { } other) return;
+        var result = w.Execute(new ResolveDuplicate(keep, other));
+        if (!result.Succeeded) Interaction.Toast(Message(result.Diagnostics[0]));
+    }
+
+    /// <summary>Declines a join suggestion.</summary>
+    /// <param name="group">The suggested group.</param>
+    public void KeepRecordingsSeparate(Guid group)
+    {
+        if (Workspace is not { ReadOnly: false } w) return;
+        w.Execute(new Jourfin.Core.Commands.KeepRecordingsSeparate(group));
+    }
+
+    /// <summary>Removes a recording after asking.</summary>
+    /// <param name="id">The recording.</param>
+    public async Task RemoveRecordingAsync(Id<Recording> id)
+    {
+        if (Workspace is not { ReadOnly: false } w || w.Document.Recordings.FirstOrDefault(r => r.Id == id) is not { } recording) return;
+        if (!await Interaction.ConfirmAsync(Strings["RemoveRecordingTitle"], Strings.Format("RemoveRecordingBody", recording.Name), Strings["Remove"], danger: true)) return;
+        var result = w.Execute(new RemoveRecording(id));
+        if (!result.Succeeded) Interaction.Toast(Message(result.Diagnostics[0]));
+    }
+
+    /// <summary>When a recording was made, in the zone the project shows times in: "Thu 8 Apr 2027 · 10:00–10:29".</summary>
+    /// <param name="recording">The recording.</param>
+    public string RecordingWhen(Recording recording)
+    {
+        if (recording.Span is not { } span) return Strings["NoTimes"];
+        var zone = HistoryZone();
+        var a = span.From.InZone(zone);
+        var b = span.To.InZone(zone);
+        var day = a.Date.ToString("ddd d MMM yyyy", Strings.Culture);
+        return a.Date == b.Date
+            ? $"{day} · {a.TimeOfDay.ToString("HH:mm", Strings.Culture)}–{b.TimeOfDay.ToString("HH:mm", Strings.Culture)}"
+            : $"{day} {a.TimeOfDay.ToString("HH:mm", Strings.Culture)} – {b.Date.ToString("ddd d MMM", Strings.Culture)} {b.TimeOfDay.ToString("HH:mm", Strings.Culture)}";
+    }
+}
