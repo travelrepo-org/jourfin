@@ -1,0 +1,15 @@
+# OpenStreetMap's standard raster tiles, behind the editors only (OPEN_QUESTIONS #48), requested exactly as
+# Jourfold requests them: opt-in, an identifying User-Agent, two requests at once, cached as the server allows.
+# The server can be changed in Settings, so Jourfin and Jourfold can move to another one together.
+id: openstreetmap
+kind: map-tiles
+version: 1
+tiles: raster
+url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+attribution: "© OpenStreetMap contributors"
+attribution_url: "https://www.openstreetmap.org/copyright"
+terms_url: "https://operations.osmfoundation.org/policies/tiles/"
+max_zoom: 19
+printable: false
+editors: true
+outputs: false

@@ -166,6 +166,12 @@ public interface IMapStyle
     /// <summary>Whether it draws from bundled data only. Online styles are opt-in and say what they send.</summary>
     bool Offline { get; }
 
+    /// <summary>The tile provider it draws under its overlays, for online styles; null for offline ones.</summary>
+    string? Tiles { get; }
+
+    /// <summary>Whether outputs may use it; the editors' online background may not.</summary>
+    bool ForOutputs { get; }
+
     /// <summary>The attribution baked into every map drawn with it, or null when none is needed.</summary>
     string? Attribution { get; }
 }

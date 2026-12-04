@@ -1,0 +1,14 @@
+# OpenFreeMap's vector tiles, drawn by Jourfin, for the `street` style of outputs (from 0.3; OPEN_QUESTIONS #48).
+# Listed so the outputs' provider is known; not requested in 0.2.
+id: openfreemap
+kind: map-tiles
+version: 1
+tiles: vector
+url: "https://tiles.openfreemap.org/planet"
+attribution: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+attribution_url: "https://openfreemap.org"
+terms_url: "https://openfreemap.org/tos/"
+max_zoom: 14
+printable: true
+editors: false
+outputs: true

@@ -1,0 +1,20 @@
+# The editors' detailed background: OpenStreetMap tiles under the same overlays as the offline styles, with the
+# credit always visible. Online and opt-in (GEO.md §8). Never offered in a page's map element and never drawn
+# into an output.
+id: jourfin.maps.editing
+kind: map-style
+version: 1
+name_key: MapStyle.Editing
+offline: false
+tiles: openstreetmap
+outputs: false
+projections: [mercator]
+background: "@map-land"
+layers:
+  track: {stroke: "@track", width_pt: 2.2}
+  path_interpolated: {stroke: "@track", width_pt: 1.8, dash: [1, 2]}
+  path_inferred: {stroke: "@inferred", width_pt: 1.8, dash: [4, 3]}
+  path_manual: {stroke: "@drawn", width_pt: 2.2, dash: [5, 3]}
+  legs: {stroke: "@inferred", width_pt: 1.6, dash: [4, 3]}
+  media_markers: {fill: "@accent", size_pt: 4.5}
+  attribution: {text: "@map-label", size_pt: 7}

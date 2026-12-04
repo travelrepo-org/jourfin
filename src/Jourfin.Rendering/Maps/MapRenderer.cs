@@ -100,12 +100,21 @@ public static class MapRenderer
         canvas.Clear(Color(scene, scene.Style.Background) ?? SKColors.White);
         var data = MapData.Default;
         var scale = ScaleAt(scene.Camera.Zoom);
-        foreach (var name in AreaLayers) DrawLayer(canvas, view, data, name, scale);
-        foreach (var name in LineLayers) DrawLayer(canvas, view, data, name, scale);
+        var online = scene.Style.Tiles is not null;
+        if (online)
+        {
+            // The tiles carry land, water, roads and names; only the overlays are drawn on top.
+            if (scene.Tiles is { } tiles) DrawTiles(canvas, view, tiles);
+        }
+        else
+        {
+            foreach (var name in AreaLayers) DrawLayer(canvas, view, data, name, scale);
+            foreach (var name in LineLayers) DrawLayer(canvas, view, data, name, scale);
+        }
         foreach (var line in scene.Lines) DrawLine(canvas, view, line);
         foreach (var marker in scene.Markers) DrawMarker(canvas, view, marker);
-        if (scene.Labels) DrawLabels(canvas, view, data, scale);
-        DrawAttribution(canvas, view);
+        if (scene.Labels && !online) DrawLabels(canvas, view, data, scale);
+        DrawAttribution(canvas, view, online ? scene.Tiles?.Attribution : scene.Style.Attribution);
         canvas.Restore();
     }
 
@@ -262,12 +271,63 @@ public static class MapRenderer
         canvas.DrawText(text, x, y, font, paint);
     }
 
-    private static void DrawAttribution(SKCanvas canvas, View view)
+    private static void DrawAttribution(SKCanvas canvas, View view, string? text)
     {
-        if (view.Scene.Style.Attribution is not { Length: > 0 } text || !view.Scene.Style.Layers.TryGetValue("attribution", out var style) || Color(view.Scene, style.Text) is not { } color) return;
+        if (text is not { Length: > 0 } || !view.Scene.Style.Layers.TryGetValue("attribution", out var style) || Color(view.Scene, style.Text) is not { } color) return;
         using var font = new SKFont(Fonts.Regular, Points(view.Scene, style.SizePt));
+        var width = font.MeasureText(text);
+        var x = view.Scene.Width - width - 6;
+        var y = view.Scene.Height - 6;
+        if (view.Scene.Style.Tiles is not null)
+        {
+            // On tiles the credit sits on a plate, so it is always readable.
+            using var plate = new SKPaint { Color = new SKColor(255, 255, 255, 200), IsAntialias = true };
+            canvas.DrawRect(new SKRect(x - 4, y - font.Size, view.Scene.Width, view.Scene.Height), plate);
+            color = new SKColor(40, 40, 40);
+        }
         using var paint = new SKPaint { Color = color, IsAntialias = true };
-        canvas.DrawText(text, view.Scene.Width - font.MeasureText(text) - 6, view.Scene.Height - 6, font, paint);
+        canvas.DrawText(text, x, y, font, paint);
+    }
+
+    /// <summary>
+    /// Draws the raster tiles that cover the view, at the zoom nearest the camera's. A tile not at hand yet is drawn from
+    /// a parent tile, scaled up, while it loads.
+    /// </summary>
+    private static void DrawTiles(SKCanvas canvas, View view, IMapTileSource tiles)
+    {
+        if (view.Scene.Projection != Projections.Mercator) return;
+        var zoom = Math.Clamp((int)Math.Round(view.Scene.Camera.Zoom), 0, tiles.MaxZoom);
+        var count = 1 << zoom;
+        var size = view.World / count;
+        var x0 = (int)Math.Floor(view.OriginX / size);
+        var x1 = (int)Math.Floor((view.OriginX + view.Scene.Width) / size);
+        var y0 = Math.Max(0, (int)Math.Floor(view.OriginY / size));
+        var y1 = Math.Min(count - 1, (int)Math.Floor((view.OriginY + view.Scene.Height) / size));
+        using var paint = new SKPaint { IsAntialias = false };
+        var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.None);
+        for (var ty = y0; ty <= y1; ty++)
+        {
+            for (var tx = x0; tx <= x1; tx++)
+            {
+                var wrapped = ((tx % count) + count) % count;
+                var target = SKRect.Create((float)(tx * size - view.OriginX), (float)(ty * size - view.OriginY), (float)size, (float)size);
+                if (tiles.Tile(zoom, wrapped, ty) is { } image)
+                {
+                    canvas.DrawImage(image, target, sampling, paint);
+                    continue;
+                }
+                // A coarser tile stands in, cut to this one's part, until it arrives.
+                for (var up = 1; up <= 3 && zoom - up >= 0; up++)
+                {
+                    var factor = 1 << up;
+                    if (tiles.Tile(zoom - up, wrapped / factor, ty / factor) is not { } parent) continue;
+                    var part = (float)parent.Width / factor;
+                    var source = SKRect.Create(wrapped % factor * part, ty % factor * part, part, part);
+                    canvas.DrawImage(parent, source, target, sampling, paint);
+                    break;
+                }
+            }
+        }
     }
 
     /// <summary>The projected view: world pixel origin and the world copies a scene shows.</summary>
@@ -294,6 +354,12 @@ public static class MapRenderer
         public MapScene Scene { get; }
 
         public IReadOnlyList<int> Copies { get; }
+
+        public double World => world;
+
+        public double OriginX => originX;
+
+        public double OriginY => originY;
 
         private double Left { get; }
 
