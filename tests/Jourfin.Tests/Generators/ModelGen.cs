@@ -199,16 +199,10 @@ public static class ModelGen
                         Sources = [MediaSource.Added(sources[0]), new MediaSource { Id = sources[1], Kind = SourceKind.Folder, Name = "Camera", Root = "/home/alex/Pictures/Japan 2027", Include = ["*.jpg"] }],
                         Library = items.ToValueList(),
                         LibraryExtensions = ext,
-                        Tracks = tracks.Select(t => new Track
-                        {
-                            Id = new Id<Track>(t.Item1),
-                            Name = t.Item2,
-                            Segments = [new TrackSegment([new TrackPoint(t.Item3, 35.0116, 135.7681, 54.2), new TrackPoint(t.Item3.Plus(NodaTime.Duration.FromSeconds(5)), 35.0118, 135.7683, null)])],
-                        }).DistinctBy(t => t.Id).OrderBy(t => t.Id).ToValueList(),
                         // Recordings: one per generated track time, with every optional field in turn.
-                        Recordings = tracks.Select((t, i) => new Recording
+                        Recordings = tracks.DistinctBy(t => t.Item1).Select((t, i) => new Recording
                         {
-                            Id = new Id<Recording>(Guid.CreateVersion7()),
+                            Id = new Id<Recording>(RecordingId(t.Item1)),
                             Name = t.Item2,
                             Device = i % 2 == 0 ? "Forerunner 265" : null,
                             SourceName = "nara.gpx",
@@ -224,6 +218,35 @@ public static class ModelGen
                             Activities = i % 2 == 0 ? [] : [new RecordingActivity(t.Item3, t.Item3.Plus(NodaTime.Duration.FromMinutes(20)), "walk")],
                             Extensions = ext,
                         }).OrderBy(r => r.Id).ToValueList(),
+                        // Tracks: one per recording, with every kind of part, join and filter in turn.
+                        Tracks = tracks.DistinctBy(t => t.Item1).Select((t, i) => new Track
+                        {
+                            Id = new Id<Track>(t.Item1),
+                            Name = t.Item2,
+                            Kind = i % 2 == 0 ? "hike" : "walk",
+                            Chapter = chapterIds.Count > 0 && i % 2 == 0 ? chapterIds[0] : null,
+                            Source = i % 2 == 0 ? new TrackSource("join", Group: t.Item1) : null,
+                            Edited = i % 2 == 0,
+                            Parts =
+                            [
+                                new RecordingPart
+                                {
+                                    Id = Guid.CreateVersion7(), Recording = new Id<Recording>(RecordingId(t.Item1)),
+                                    Keep = i % 2 == 0 ? new TimeRange(t.Item3, t.Item3.Plus(NodaTime.Duration.FromHours(2))) : null,
+                                    Cuts = i % 2 == 0 ? [new TimeRange(t.Item3.Plus(NodaTime.Duration.FromMinutes(30)), t.Item3.Plus(NodaTime.Duration.FromMinutes(45)))] : [],
+                                    Edits = i % 2 == 0 ? [new PointEdit(t.Item3, null, new GeoPosition(34.6852, 135.8431)), new PointEdit(null, 120.5, null, Remove: true)] : [],
+                                    Segments = i % 2 == 0 ? [0] : null,
+                                    Reversed = i % 2 == 1,
+                                    Extensions = ext,
+                                },
+                                new DrawnPart { Id = Guid.CreateVersion7(), Join = TrackJoin.Line, Waypoints = [new Waypoint(new GeoPosition(34.6853, 135.8429), t.Item3, 101.5), new Waypoint(new GeoPosition(34.686, 135.842), null, null, ids.Count > 0 ? ids[0] : null)] },
+                                new PhotosPart { Id = Guid.CreateVersion7(), Kind = "walk", Select = new MediaSelect(chapterIds.Count > 0 ? chapterIds[0] : null, new TimeRange(t.Item3, t.Item3.Plus(NodaTime.Duration.FromHours(1))), "SONY ILCE-7M4", ids.Count > 0 ? [ids[0]] : null) },
+                                new LegPart { Id = Guid.CreateVersion7(), Join = TrackJoin.Gap, Kind = "flight", From = new LegEnd(Point: new GeoPosition(34.432, 135.2304)), To = new LegEnd(Place: t.Item1), Shape = i % 2 == 0 ? LegShape.Arc : LegShape.GreatCircle, Start = t.Item3, End = t.Item3.Plus(NodaTime.Duration.FromHours(12)) },
+                            ],
+                            Filters = i % 2 == 0 ? TrackFilters.Default : TrackFilters.Default with { Smooth = SmoothStrength.Strong, Simplify = true, Decisions = [new PauseDecision(t.Item3, PauseAction.Trim)], Offsets = [new ElevationOffset(t.Item1, -4)] },
+                            Extensions = ext,
+                        }).OrderBy(t => t.Id).ToValueList(),
+                        DeclinedTracks = portable ? [] : ["join:" + projectId.ToString("D")],
                         Storyboard = new Storyboard(chapters.DistinctBy(c => c.Id).ToValueList()),
                         Productions = productions.DistinctBy(p => p.Id).ToValueList(),
                         Privacy = portable ? PrivacySettings.Default : new PrivacySettings([], 100),
@@ -233,9 +256,17 @@ public static class ModelGen
             });
         }).Where(UniqueIds);
 
+    /// <summary>The id of the recording a generated track uses.</summary>
+    private static Guid RecordingId(Guid track)
+    {
+        var bytes = track.ToByteArray();
+        bytes[0] ^= 0x5A;
+        return new Guid(bytes);
+    }
+
     private static bool UniqueIds(Project p)
     {
-        var ids = p.Library.Select(e => e.Id.Value).Concat(p.Storyboard.Chapters.Select(e => e.Id.Value)).Concat(p.Tracks.Select(e => e.Id.Value))
+        var ids = p.Library.Select(e => e.Id.Value).Concat(p.Storyboard.Chapters.Select(e => e.Id.Value)).Concat(p.Tracks.Select(e => e.Id.Value)).Concat(p.Recordings.Select(e => e.Id.Value))
             .Concat(p.Productions.SelectMany(x => x.Pages.SelectMany(pg => pg.Elements.Select(e => e.Id.Value).Prepend(pg.Id.Value)).Prepend(x.Id.Value)))
             .Concat(p.Sources.Select(s => s.Id.Value)).Append(p.Id.Value).ToList();
         return ids.Count == ids.Distinct().Count();

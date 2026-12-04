@@ -32,6 +32,25 @@ public sealed class CommandTests
 
     private static Project WithWalks() => new ImportRecordings([Walk(910, "nara.gpx"), Walk(911, "nara.fit")]).Apply(Start).Document;
 
+    private static readonly Instant WalkStart = Instant.FromUtc(2027, 4, 8, 1, 0);
+
+    private static Track NaraTrack() => new()
+    {
+        Id = IdOf<Track>(920),
+        Name = "Nara Park",
+        Source = new TrackSource("recording", Recording: IdOf<Recording>(910)),
+        Parts =
+        [
+            new RecordingPart { Id = IdOf<Track>(921).Value, Recording = IdOf<Recording>(910) },
+            new DrawnPart { Id = IdOf<Track>(922).Value, Join = TrackJoin.Line, Waypoints = [new Waypoint(new GeoPosition(34.689, 135.8398))] },
+            new LegPart { Id = IdOf<Track>(923).Value, Join = TrackJoin.Gap, Kind = "train", From = new LegEnd(Point: new GeoPosition(34.6851, 135.843)), To = new LegEnd(Point: new GeoPosition(34.9858, 135.7588)), Start = WalkStart.Plus(Duration.FromHours(2)), End = WalkStart.Plus(Duration.FromHours(3)) },
+        ],
+    };
+
+    private static Project WithTrack() => new CreateTrack(NaraTrack()).Apply(WithWalks()).Document;
+
+    private static Project WithTwoTracks() => new CreateTrack(NaraTrack() with { Id = IdOf<Track>(930), Name = "Back to Kyoto", Source = null, Parts = [new RecordingPart { Id = IdOf<Track>(931).Value, Recording = IdOf<Recording>(911) }] }).Apply(WithTrack()).Document;
+
     private static Dictionary<string, (Project Before, DocumentCommand Command)> ExampleCommands()
     {
         var kyoto = IdOf<Chapter>(20);
@@ -65,6 +84,33 @@ public sealed class CommandTests
             (WithWalks(), new KeepRecordingsSeparate(IdOf<Recording>(912).Value)),
             (WithWalks(), new SetRecordingOrigins(IdOf<Recording>(910), [RecordingOrigin.Import("nara.gpx"), RecordingOrigin.FromTrip(IdOf<TripLink>(4), IdOf<TripLink>(904).Value, "assets/sha256/aa/aa", "nara.gpx")])),
             (WithWalks(), new RestoreRecordings([Walk(910, "nara.gpx") with { Name = "Walk in Nara Park" }])),
+            (WithWalks(), new CreateTrack(NaraTrack())),
+            (WithTrack(), new RemoveTrack(IdOf<Track>(920))),
+            (new RemoveTrack(IdOf<Track>(920)).Apply(WithTrack()).Document, new RestoreTrack(NaraTrack(), null, "recording:" + IdOf<Recording>(910))),
+            (WithTrack(), new RemoveSuggestedTrack(IdOf<Track>(920))),
+            (WithTrack(), new ReplaceTrack(NaraTrack() with { Name = "Nara Park and Todai-ji" })),
+            (WithTrack(), new RenameTrack(IdOf<Track>(920), "Deer park")),
+            (WithTrack(), new SetTrackKind(IdOf<Track>(920), "hike")),
+            (WithTrack(), new SetTrackChapter(IdOf<Track>(920), IdOf<Chapter>(20))),
+            (WithTrack(), new AddPart(IdOf<Track>(920), new RecordingPart { Id = IdOf<Track>(924).Value, Recording = IdOf<Recording>(911) }, IdOf<Track>(922).Value)),
+            (WithTrack(), new RemovePart(IdOf<Track>(920), IdOf<Track>(922).Value)),
+            (WithTrack(), new MovePart(IdOf<Track>(920), IdOf<Track>(923).Value, IdOf<Track>(921).Value)),
+            (WithTrack(), new SetPartRange(IdOf<Track>(920), IdOf<Track>(921).Value, new TimeRange(WalkStart, WalkStart.Plus(Duration.FromMinutes(30))))),
+            (WithTrack(), new CutRange(IdOf<Track>(920), IdOf<Track>(921).Value, new TimeRange(WalkStart.Plus(Duration.FromMinutes(10)), WalkStart.Plus(Duration.FromMinutes(20))))),
+            (new CutRange(IdOf<Track>(920), IdOf<Track>(921).Value, new TimeRange(WalkStart.Plus(Duration.FromMinutes(10)), WalkStart.Plus(Duration.FromMinutes(20)))).Apply(WithTrack()).Document,
+                new RestoreRange(IdOf<Track>(920), IdOf<Track>(921).Value, new TimeRange(WalkStart.Plus(Duration.FromMinutes(12)), WalkStart.Plus(Duration.FromMinutes(15))))),
+            (WithTrack(), new MovePoint(IdOf<Track>(920), IdOf<Track>(921).Value, WalkStart, null, new GeoPosition(34.6852, 135.8431))),
+            (WithTrack(), new RemovePoint(IdOf<Track>(920), IdOf<Track>(921).Value, WalkStart.Plus(Duration.FromMinutes(1)), null)),
+            (WithTrack(), new SetWaypoints(IdOf<Track>(920), IdOf<Track>(922).Value, [new Waypoint(new GeoPosition(34.689, 135.8398), WalkStart.Plus(Duration.FromMinutes(40)), 110)])),
+            (WithTrack(), new SetLeg(IdOf<Track>(920), IdOf<Track>(923).Value, new LegEnd(Point: new GeoPosition(34.6851, 135.843)), new LegEnd(Point: new GeoPosition(34.9858, 135.7588)), LegShape.Straight, null, null)),
+            (WithTrack(), new ReversePart(IdOf<Track>(920), IdOf<Track>(921).Value)),
+            (WithTrack(), new SetJoin(IdOf<Track>(920), IdOf<Track>(922).Value, TrackJoin.Gap)),
+            (WithTrack(), new SortPartsByTime(IdOf<Track>(920))),
+            (WithTrack(), new SetFilter(IdOf<Track>(920), TrackFilters.Default with { Smooth = SmoothStrength.Strong })),
+            (WithTrack(), new DecidePause(IdOf<Track>(920), WalkStart.Plus(Duration.FromMinutes(5)), PauseAction.Trim)),
+            (WithTrack(), new SetElevationOffset(IdOf<Track>(920), IdOf<Track>(921).Value, -4)),
+            (WithTrack(), new SplitTrack(IdOf<Track>(920), WalkStart.Plus(Duration.FromSeconds(30)), IdOf<Track>(925), IdOf<Track>(926).Value)),
+            (WithTwoTracks(), new JoinTracks(IdOf<Track>(920), IdOf<Track>(930))),
             (Start, new UpdateTripLink(new TripLink { Id = IdOf<TripLink>(4), Path = "/trips/Spring in Japan", Commit = "3f9c1e0", Variant = "main", Follow = TripFollow.Changes })),
             (Start, new SetTripSnapshot(IdOf<TripLink>(4), new TripSnapshot
             {

@@ -207,7 +207,7 @@ public sealed class ProjectFileTests
         await SaveJapan(path);
         var info = await ProjectFile.InfoAsync(path, TestContext.Current.CancellationToken);
         Assert.Equal("Spring in Japan", info.Title);
-        Assert.Equal("jourfin/1.0", info.Format);
+        Assert.Equal("jourfin/1.1", info.Format);
         Assert.Equal(StorageMode.Portable, info.Mode);
         Assert.Equal(4, info.Photos);
         Assert.Equal(1, info.Videos);

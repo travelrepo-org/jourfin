@@ -133,7 +133,7 @@ packages for the runner's system, with the Windows installer on Windows (uploade
 released). A second job installs those packages with `install.sh` and `install.ps1` from a local mirror on all
 three systems, runs `jourfin --version`, installs again, creates a project and uninstalls, checking that the
 project stays. It runs on Ubuntu, Windows and macOS against the TravelRepo branch
-with the same name as the current branch when it exists, otherwise the TravelRepo release Jourfin is pinned to (`v` plus `TravelRepoVersion`), so TravelRepo moving on to a new SDK or version does not break Jourfin's checks. The
+with the same name as the current branch when it exists (never for `main`), otherwise the TravelRepo release Jourfin is pinned to (`v` plus `TravelRepoVersion`), so TravelRepo moving on to a new SDK or version does not break Jourfin's checks. The
 repository variable `TRAVELREPO_REPOSITORY` can point it at a fork; it defaults to `travelrepo-org/travelrepo`.
 The `standalone` job builds and tests a checkout of Jourfin alone, with TravelRepo from nuget.org and the
 `packages.nuget.lock.json` files in locked mode, so that path keeps working. No job needs credentials,

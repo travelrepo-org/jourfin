@@ -1,40 +1,40 @@
-id: 01a24024-40d0-75bf-9b13-a3f6f60fc2b8
+id: 01a241be-f16b-773a-a241-6d6ebee4096a
 type: trip_snapshot
-trip: 01a24024-3d91-7e7e-b1a2-873559c77c3e
+trip: 01a241be-ef07-74d5-8d9b-e7a10f2e35a4
 title: Summer in New Zealand
 start: 2028-01-18
 end: 2028-01-20
 timezone: Pacific/Auckland
 places:
-  - id: 01a24024-3e9b-7251-997f-02fedbed2a9c
-    name: Auckland Airport
-    latitude: -37.0082
-    longitude: 174.785
-    timezone: Pacific/Auckland
-  - id: 01a24024-3e9b-7740-8361-2dbd3fca3058
+  - id: 01a241be-eff9-710b-92ac-338e2582b83e
     name: Vancouver International Airport
     latitude: 49.1967
     longitude: -123.1815
     timezone: America/Vancouver
-  - id: 01a24024-3e9b-79a3-b963-eac6e9857543
-    name: Wellington Ferry Terminal
-    latitude: -41.273
-    longitude: 174.784
-    timezone: Pacific/Auckland
-  - id: 01a24024-3e9b-7bc3-9aa2-22a275f136bf
+  - id: 01a241be-eff9-735f-8c66-0a30e64979f3
     name: Picton Ferry Terminal
     latitude: -41.2906
     longitude: 174.001
     timezone: Pacific/Auckland
+  - id: 01a241be-eff9-7600-b031-7e86997bac74
+    name: Wellington Ferry Terminal
+    latitude: -41.273
+    longitude: 174.784
+    timezone: Pacific/Auckland
+  - id: 01a241be-eff9-7a9b-9964-e51cfd7b7249
+    name: Auckland Airport
+    latitude: -37.0082
+    longitude: 174.785
+    timezone: Pacific/Auckland
 days:
   - date: 2028-01-18
     items:
-      - id: 01a24024-3e9c-73dc-8061-76f5aad4b713
+      - id: 01a241be-effa-7608-aae2-653a7a46a332
         title: Ferry to Wellington
         kind: transport
         start: 2028-01-17T20:00:00Z
         end: 2028-01-17T23:30:00Z
-        place: 01a24024-3e9b-79a3-b963-eac6e9857543
+        place: 01a241be-eff9-7600-b031-7e86997bac74
         files:
           - path: assets/sha256/6b/6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0
             name: ferry-ticket.png
@@ -43,36 +43,36 @@ days:
             length: 70
   - date: 2028-01-19
     items:
-      - id: 01a24024-3ed0-77e2-a2c4-7c885f675283
+      - id: 01a241be-f007-7abd-a0d8-a80086a7a42f
         title: Flight to Auckland
         kind: transport
         start: 2028-01-18T21:00:00Z
         end: 2028-01-18T22:05:00Z
-        place: 01a24024-3e9b-7251-997f-02fedbed2a9c
+        place: 01a241be-eff9-7a9b-9964-e51cfd7b7249
   - date: 2028-01-20
     items:
-      - id: 01a24024-3ed0-7b85-ac8c-8c46b791e133
+      - id: 01a241be-f007-71dd-ad3e-6fd8229d0a50
         title: Flight to Vancouver
         kind: transport
         start: 2028-01-20T06:30:00Z
         end: 2028-01-20T19:30:00Z
-        place: 01a24024-3e9b-7740-8361-2dbd3fca3058
+        place: 01a241be-eff9-710b-92ac-338e2582b83e
 legs:
-  - id: 01a24024-3e9c-73dc-8061-76f5aad4b713
+  - id: 01a241be-effa-7608-aae2-653a7a46a332
     kind: ferry
-    from: 01a24024-3e9b-7bc3-9aa2-22a275f136bf
-    to: 01a24024-3e9b-79a3-b963-eac6e9857543
+    from: 01a241be-eff9-735f-8c66-0a30e64979f3
+    to: 01a241be-eff9-7600-b031-7e86997bac74
     start: 2028-01-17T20:00:00Z
     end: 2028-01-17T23:30:00Z
-  - id: 01a24024-3ed0-77e2-a2c4-7c885f675283
+  - id: 01a241be-f007-7abd-a0d8-a80086a7a42f
     kind: flight
-    from: 01a24024-3e9b-79a3-b963-eac6e9857543
-    to: 01a24024-3e9b-7251-997f-02fedbed2a9c
+    from: 01a241be-eff9-7600-b031-7e86997bac74
+    to: 01a241be-eff9-7a9b-9964-e51cfd7b7249
     start: 2028-01-18T21:00:00Z
     end: 2028-01-18T22:05:00Z
-  - id: 01a24024-3ed0-7b85-ac8c-8c46b791e133
+  - id: 01a241be-f007-71dd-ad3e-6fd8229d0a50
     kind: flight
-    from: 01a24024-3e9b-7251-997f-02fedbed2a9c
-    to: 01a24024-3e9b-7740-8361-2dbd3fca3058
+    from: 01a241be-eff9-7a9b-9964-e51cfd7b7249
+    to: 01a241be-eff9-710b-92ac-338e2582b83e
     start: 2028-01-20T06:30:00Z
     end: 2028-01-20T19:30:00Z

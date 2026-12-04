@@ -51,9 +51,16 @@ public static class Semantics
         {
             if (clock.Anchor is { } anchor) Ref(library.Contains(anchor.Media), clock.Id.Value, "anchor.media", anchor.Media.Value);
         }
+        foreach (var recording in project.Recordings)
+        {
+            if (recording.Original is { } original && !assets.Contains(original)) Error(FormatCodes.AssetMissing, recording.Id.Value, recording.Name, original.Value);
+        }
+        var recordings = project.Recordings.Select(r => r.Id).ToHashSet();
+        var chapterIds = project.Storyboard.Chapters.Select(c => c.Id).ToHashSet();
         foreach (var track in project.Tracks)
         {
-            if (track.Original is { } original && !assets.Contains(original)) Error(FormatCodes.AssetMissing, track.Id.Value, track.Name, original.Value);
+            foreach (var part in track.Parts.OfType<RecordingPart>()) Ref(recordings.Contains(part.Recording), track.Id.Value, "recording", part.Recording.Value);
+            if (track.Chapter is { } chapter) Ref(chapterIds.Contains(chapter), track.Id.Value, "chapter", chapter.Value);
         }
         foreach (var font in project.Fonts)
         {

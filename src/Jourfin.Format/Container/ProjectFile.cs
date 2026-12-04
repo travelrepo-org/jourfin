@@ -182,7 +182,14 @@ public static class ProjectFile
     }
 
     /// <summary>Features this version understands; a file listing another opens read-only.</summary>
-    public static IReadOnlySet<string> KnownFeatures { get; } = new HashSet<string>(StringComparer.Ordinal);
+    public static IReadOnlySet<string> KnownFeatures { get; } = new HashSet<string>([Feature.Tracks], StringComparer.Ordinal);
+
+    /// <summary>The features this version writes.</summary>
+    public static class Feature
+    {
+        /// <summary>Tracks as recipes of parts (format 1.1); a version that does not know them must not write over them.</summary>
+        public const string Tracks = "tracks";
+    }
 
     /// <summary>Saves a project atomically.</summary>
     /// <param name="project">The project.</param>
@@ -329,7 +336,7 @@ public static class ProjectFile
     /// <summary>Each document's part of the model, which decides whether the document changed.</summary>
     private static IEnumerable<(string Name, object Section)> SectionsOf(Project p)
     {
-        yield return (Layout.Project, new ProjectSection(p.Id, p.Title, p.Language, p.Trips, p.Sources, p.Clocks, p.Themes, p.Fonts, p.Privacy, p.Extensions, p.Productions.Select(x => x.Id).ToValueList()));
+        yield return (Layout.Project, new ProjectSection(p.Id, p.Title, p.Language, p.Trips, p.Sources, p.Clocks, p.Themes, p.Fonts, p.Privacy, p.Extensions, p.Productions.Select(x => x.Id).ToValueList(), p.DeclinedTracks));
         yield return (Layout.Media, new LibrarySection(p.Library, p.LibraryExtensions));
         yield return (Layout.Storyboard, p.Storyboard);
         foreach (var trip in p.TripSnapshots) yield return (Layout.Trip(trip.Id), trip);
@@ -339,7 +346,7 @@ public static class ProjectFile
     }
 
     private sealed record ProjectSection(Id<Project> Id, string Title, string Language, ValueList<TripLink> Trips, ValueList<MediaSource> Sources,
-        ValueList<ClockOffset> Clocks, ValueList<Theme> Themes, ValueList<FontFile> Fonts, PrivacySettings Privacy, Extensions Extensions, ValueList<Id<Production>> Outputs);
+        ValueList<ClockOffset> Clocks, ValueList<Theme> Themes, ValueList<FontFile> Fonts, PrivacySettings Privacy, Extensions Extensions, ValueList<Id<Production>> Outputs, ValueList<string> DeclinedTracks);
 
     private sealed record LibrarySection(ValueList<MediaItem> Library, Extensions Extensions);
 
@@ -364,7 +371,9 @@ public static class ProjectFile
         var now = options.Now ?? SystemClock.Instance.GetCurrentInstant();
         var origin = options.Origin;
         var version = origin is { } o && o.Version > FormatVersion.Current && o.Version.Major == FormatVersion.Current.Major ? o.Version : FormatVersion.Current;
-        project = project with { Manifest = project.Manifest with { Modified = now, Format = version.ToString() } };
+        // Track recipes are a feature: Jourfin 0.1 opens a file that uses them read-only and says why.
+        var features = project.Manifest.Features.Where(f => f != Feature.Tracks).Concat(project.Tracks.Count > 0 ? [Feature.Tracks] : []).ToValueList();
+        project = project with { Manifest = project.Manifest with { Modified = now, Format = version.ToString(), Features = features } };
 
         var documents = new List<(string Name, byte[] Bytes)> { (Layout.Manifest, Render(Layout.Manifest, project)) };
         var sections = new Dictionary<string, (byte[], object)>(StringComparer.Ordinal);
@@ -451,8 +460,7 @@ public static class ProjectFile
     {
         var required = project.Library.Where(m => m.Stored == StoredForm.Original).Select(m => m.Hash)
             .Concat(project.Library.Where(m => m.Stored == StoredForm.Original && m.Motion is not null).Select(m => m.Motion!.Hash))
-            .Concat(project.Tracks.Where(t => t.Original is not null).Select(t => t.Original!))
-            .Concat(project.Recordings.Select(r => r.Original))
+            .Concat(project.Recordings.Where(r => r.Original is not null).Select(r => r.Original!))
             .Concat(project.Fonts.Select(f => f.File))
             .Distinct().ToList();
         var existing = new Dictionary<ContentHash, ZipArchiveEntry>();

@@ -157,7 +157,9 @@ default line style and the symbol in animations, and the speed limit of the spik
 Parts are in the order the person gives. "Sort by time" is a one-click suggestion and the default for imported
 recordings. Between two parts the **join** is one of:
 
-- `direct`: the next part starts where this one ends (gaps up to the threshold);
+- `direct`: the next part starts where this one ends. A gap in time longer than three times the recording's own
+  interval between points (at least 30 seconds, at most 2 minutes) is drawn as interpolated, so a missing
+  one-minute file shows as a dotted connector while a file that starts a few seconds late joins without a seam;
 - `line`: a straight connecting line, provenance `interpolated`;
 - `gap`: nothing is drawn in between. The track has two sections; an animation jumps or fades.
 

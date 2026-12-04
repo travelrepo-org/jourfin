@@ -1,0 +1,12 @@
+id: 0195f36c-4d2c-7000-8000-0000000a0003
+type: track
+name: Flight home
+kind: flight
+parts:
+  - id: 0195f36c-4d2c-7000-8000-0000000a0004
+    type: leg
+    from: {point: [34.432, 135.2304]}
+    to: {point: [50.0379, 8.5622]}
+    shape: arc
+    start: 2027-04-09T02:15:00Z
+    end: 2027-04-09T15:05:00Z

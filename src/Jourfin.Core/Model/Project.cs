@@ -45,6 +45,12 @@ public sealed record Project : IEntity
     /// <summary>The imported recordings, unchanged (TRACKS.md §2; PROJECT_FORMAT §3.3).</summary>
     public ValueList<Recording> Recordings { get; init; } = [];
 
+    /// <summary>
+    /// Keys of suggested tracks someone deleted (<see cref="TrackSource.Key"/>): updates and imports do not bring
+    /// them back (TRACKS.md §2.4).
+    /// </summary>
+    public ValueList<string> DeclinedTracks { get; init; } = [];
+
     /// <summary>Clock offsets per camera or device.</summary>
     public ValueList<ClockOffset> Clocks { get; init; } = [];
 
@@ -102,7 +108,7 @@ public enum StorageMode
 public sealed record Manifest
 {
     /// <summary>The format this version writes.</summary>
-    public const string CurrentFormat = "jourfin/1.0";
+    public const string CurrentFormat = "jourfin/1.1";
 
     /// <summary>The format and version, such as <c>jourfin/1.0</c>.</summary>
     public required string Format { get; init; }

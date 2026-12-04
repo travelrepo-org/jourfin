@@ -1,15 +1,15 @@
-id: 01a24024-4464-7e39-9898-7f114bfd07ff
+id: 01a241be-f5a9-763f-82cb-56881a20e7b2
 type: project
 title: Autumn in Hamburg
 language: en
 trips:
-  - id: 01a24024-4467-793d-9ff2-4dd9e3940b77
+  - id: 01a241be-f5ac-7df8-82f6-4a9460c65435
     type: trip
     path: "/home/alex/Trips/Autumn in Hamburg"
-    commit: dcc0dc992fae391e342331d491c1fd1722dc34c9
+    commit: "4eedd33f67c07d8fe3c3f7f1d6606ef24d2399ab"
     variant: main
     imported: 2027-04-20T18:00:00Z
 sources:
-  - id: 01a24024-4464-768a-b93f-f643e39bbe04
+  - id: 01a241be-f5a9-7dc5-a446-d1c0660730b8
     type: source
     kind: added

@@ -62,10 +62,12 @@ public static class ConformanceSuite
             if (reopened.Document != saved.Document) failures.Add("round trip: the project read back differs from the one written");
             if (saved.Document with { Manifest = opened.Document.Manifest } != opened.Document) failures.Add("round trip: saving changed more than the manifest");
 
-            // 3. Untouched documents keep their bytes; unknown entries survive.
+            // 3. Untouched documents keep their bytes; unknown entries survive. A file of an older version is migrated
+            //    when it is opened, so its documents are written anew; only the current version keeps bytes.
             var before = FormatSupport.Entries(file);
             var after = FormatSupport.Entries(copy);
-            foreach (var (name, bytes) in before.Where(e => e.Key != Layout.Manifest && !e.Key.StartsWith(Layout.Cache, StringComparison.Ordinal)))
+            var current = FormatVersion.Parse(System.Text.RegularExpressions.Regex.Match(before.Text(Layout.Manifest), "format: (\\S+)").Groups[1].Value) == FormatVersion.Current;
+            foreach (var (name, bytes) in before.Where(e => current && e.Key != Layout.Manifest && !e.Key.StartsWith(Layout.Cache, StringComparison.Ordinal)))
             {
                 if (!after.TryGetValue(name, out var written)) failures.Add($"bytes: {name} was dropped");
                 else if (!bytes.AsSpan().SequenceEqual(written)) failures.Add($"bytes: {name} changed although nothing in it changed");
@@ -77,12 +79,12 @@ public static class ConformanceSuite
                 failures.Add("written file: " + string.Join(", ", again));
             }
 
-            // 5. The migration pipeline runs: a test step to 1.1 applies to the file and the result still reads.
-            var migrated = ProjectFile.Open(file, new Migrations(new FormatVersion(1, 1), [new MarksMigration()]), cancellation);
-            if (migrated.Origin.Version != new FormatVersion(1, 1) || migrated.Document.Language.Length == 0
+            // 5. The migration pipeline runs: the real steps and a test step to 1.2 apply to the file and the result still reads.
+            var migrated = ProjectFile.Open(file, MarksMigration.Pipeline, cancellation);
+            if (migrated.Origin.Version != new FormatVersion(1, 2) || migrated.Document.Language.Length == 0
                 || migrated.Document.Extensions.Namespaces.All(n => n.Key != "conformance"))
             {
-                failures.Add("migration: the test step to 1.1 did not apply");
+                failures.Add("migration: the test step to 1.2 did not apply");
             }
         }
         catch (ProjectFileException e)
@@ -96,12 +98,15 @@ public static class ConformanceSuite
         return failures;
     }
 
-    /// <summary>A stand-in for a 1.0 → 1.1 step: adds the language where it is missing and marks the project.</summary>
+    /// <summary>A stand-in for a future 1.1 → 1.2 step: adds the language where it is missing and marks the project.</summary>
     public sealed class MarksMigration : IMigration
     {
-        public FormatVersion From => new(1, 0);
+        /// <summary>The real steps and this one, up to 1.2.</summary>
+        public static Migrations Pipeline { get; } = new(new FormatVersion(1, 2), [.. Migrations.Default.Steps, new MarksMigration()]);
 
-        public FormatVersion To => new(1, 1);
+        public FormatVersion From => new(1, 1);
+
+        public FormatVersion To => new(1, 2);
 
         public void Apply(IDictionary<string, UnknownMapping> documents)
         {
@@ -109,7 +114,7 @@ public static class ConformanceSuite
             var fields = project.Fields.ToList();
             if (fields.All(f => f.Key != "language")) fields.Insert(3, new UnknownField("language", new UnknownScalar("en")));
             var extensions = fields.FindIndex(f => f.Key == "extensions");
-            var mark = new UnknownField("conformance", new UnknownMapping([new UnknownField("migrated", new UnknownScalar("1.1"))]));
+            var mark = new UnknownField("conformance", new UnknownMapping([new UnknownField("migrated", new UnknownScalar("1.2"))]));
             if (extensions < 0) fields.Add(new UnknownField("extensions", new UnknownMapping([mark])));
             else fields[extensions] = fields[extensions] with { Value = ((UnknownMapping)fields[extensions].Value) with { Fields = ((UnknownMapping)fields[extensions].Value).Fields.Add(mark) } };
             documents[Layout.Project] = project with { Fields = fields.ToValueList() };

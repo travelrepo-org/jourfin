@@ -2,35 +2,114 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/travelrepo-org/jourfin/schemas/jourfin/1.0/track.schema.json",
   "title": "document/tracks/<id>.yaml",
+  "description": "A track: a recipe of parts, joins and filters (format 1.1; PROJECT_FORMAT.md §3.3, TRACKS.md §3).",
   "type": "object",
-  "required": ["id", "type", "name"],
+  "required": ["id", "type", "name", "parts"],
   "properties": {
     "id": { "$ref": "common.schema.json#/$defs/id" },
     "type": { "const": "track" },
     "name": { "type": "string" },
-    "device": { "type": "string" },
-    "source_name": { "type": "string" },
-    "original": { "$ref": "common.schema.json#/$defs/hash" },
-    "segments": {
-      "type": "array",
-      "items": {
-        "type": "object", "required": ["points"],
-        "properties": {
-          "points": {
-            "type": "array",
-            "items": {
-              "type": "array", "minItems": 3, "maxItems": 4,
-              "prefixItems": [
-                { "$ref": "common.schema.json#/$defs/instant" },
-                { "type": "number", "minimum": -90, "maximum": 90 },
-                { "type": "number", "minimum": -180, "maximum": 180 },
-                { "type": "number" }
-              ]
+    "kind": { "type": "string" },
+    "chapter": { "$ref": "common.schema.json#/$defs/id" },
+    "source": {
+      "type": "object", "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["trip", "join", "recording"] },
+        "trip": { "$ref": "common.schema.json#/$defs/id" },
+        "item": { "$ref": "common.schema.json#/$defs/id" },
+        "group": { "$ref": "common.schema.json#/$defs/id" },
+        "recording": { "$ref": "common.schema.json#/$defs/id" }
+      }
+    },
+    "edited": { "type": "boolean" },
+    "parts": { "type": "array", "items": { "$ref": "#/$defs/part" } },
+    "filters": {
+      "type": "object",
+      "properties": {
+        "spikes": { "type": "object", "properties": { "on": { "type": "boolean" } } },
+        "smooth": { "type": "object", "properties": { "strength": { "enum": ["off", "light", "medium", "strong"] } } },
+        "simplify": { "type": "object", "properties": { "on": { "type": "boolean" }, "tolerance_m": { "type": "number", "minimum": 0 } } },
+        "pauses": {
+          "type": "object",
+          "properties": {
+            "on": { "type": "boolean" },
+            "min": { "$ref": "common.schema.json#/$defs/duration" },
+            "radius_m": { "type": "number", "minimum": 0 },
+            "decisions": {
+              "type": "array",
+              "items": { "type": "object", "required": ["at", "action"], "properties": { "at": { "$ref": "common.schema.json#/$defs/instant" }, "action": { "enum": ["keep", "collapse", "trim"] } } }
+            }
+          }
+        },
+        "elevation": {
+          "type": "object",
+          "properties": {
+            "smooth": { "enum": ["off", "light", "medium", "strong"] },
+            "fill_gaps": { "type": "boolean" },
+            "offsets": {
+              "type": "array",
+              "items": { "type": "object", "required": ["part", "metres"], "properties": { "part": { "$ref": "common.schema.json#/$defs/id" }, "metres": { "type": "number" } } }
             }
           }
         }
       }
     },
     "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  },
+  "$defs": {
+    "position": { "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [{ "type": "number", "minimum": -90, "maximum": 90 }, { "type": "number", "minimum": -180, "maximum": 180 }] },
+    "range": { "type": "object", "required": ["from", "to"], "properties": { "from": { "$ref": "common.schema.json#/$defs/instant" }, "to": { "$ref": "common.schema.json#/$defs/instant" } } },
+    "end": {
+      "type": "object",
+      "properties": { "place": { "$ref": "common.schema.json#/$defs/id" }, "media": { "$ref": "common.schema.json#/$defs/id" }, "point": { "$ref": "#/$defs/position" } }
+    },
+    "part": {
+      "type": "object", "required": ["id", "type"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "type": { "enum": ["recording", "drawn", "photos", "leg"] },
+        "join": { "enum": ["direct", "line", "gap"] },
+        "kind": { "type": "string" },
+        "recording": { "$ref": "common.schema.json#/$defs/id" },
+        "keep": { "$ref": "#/$defs/range" },
+        "cut": { "type": "array", "items": { "$ref": "#/$defs/range" } },
+        "points": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "time": { "$ref": "common.schema.json#/$defs/instant" }, "at_m": { "type": "number", "minimum": 0 }, "move_to": { "$ref": "#/$defs/position" }, "remove": { "type": "boolean" } }
+          }
+        },
+        "segments": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+        "reversed": { "type": "boolean" },
+        "waypoints": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["at"],
+            "properties": { "at": { "$ref": "#/$defs/position" }, "time": { "$ref": "common.schema.json#/$defs/instant" }, "elevation": { "type": "number" }, "media": { "$ref": "common.schema.json#/$defs/id" } }
+          }
+        },
+        "select": {
+          "type": "object",
+          "properties": {
+            "chapter": { "$ref": "common.schema.json#/$defs/id" },
+            "from": { "$ref": "common.schema.json#/$defs/instant" },
+            "to": { "$ref": "common.schema.json#/$defs/instant" },
+            "camera": { "type": "string" },
+            "media": { "$ref": "common.schema.json#/$defs/ids" }
+          }
+        },
+        "from": { "$ref": "#/$defs/end" },
+        "to": { "$ref": "#/$defs/end" },
+        "shape": { "enum": ["great_circle", "arc", "straight"] },
+        "start": { "$ref": "common.schema.json#/$defs/instant" },
+        "end": { "$ref": "common.schema.json#/$defs/instant" }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "recording" } } }, "then": { "required": ["recording"] } },
+        { "if": { "properties": { "type": { "const": "photos" } } }, "then": { "required": ["select"] } },
+        { "if": { "properties": { "type": { "const": "leg" } } }, "then": { "required": ["from", "to"] } }
+      ]
+    }
   }
 }

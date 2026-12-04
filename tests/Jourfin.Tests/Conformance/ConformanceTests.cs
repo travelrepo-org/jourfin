@@ -22,7 +22,7 @@ public sealed class ConformanceTests
     [Fact]
     public void TheSuiteCoversTheFixturesTheFormatDocumentNames()
     {
-        Assert.Equal(["hamburg", "linked", "minimal", "new-zealand", "no-times", "no-trip", "older-version", "tokyo", "two-outputs", "unknown-extensions"], ConformanceSuite.Names());
+        Assert.Equal(["hamburg", "linked", "minimal", "new-zealand", "no-times", "no-trip", "older-version", "tokyo", "tracks", "two-outputs", "unknown-extensions"], ConformanceSuite.Names());
         var format = File.ReadAllText(Path.Combine(FormatSupport.Root, "docs", "PROJECT_FORMAT.md"));
         Assert.All(ConformanceSuite.Names(), name => Assert.Contains($"`{name}`", format, StringComparison.Ordinal));
     }
@@ -84,8 +84,8 @@ public sealed class ConformanceTests
         FormatSupport.Pack(Path.Combine(ConformanceSuite.Fixtures, "older-version"), file);
         var plain = await ProjectFile.OpenAsync(file, TestContext.Current.CancellationToken);
         Assert.Equal("en", plain.Document.Language);
-        var migrated = ProjectFile.Open(file, new Migrations(new FormatVersion(1, 1), [new ConformanceSuite.MarksMigration()]), TestContext.Current.CancellationToken);
-        Assert.Equal("1.1", ((UnknownScalar)((UnknownMapping)migrated.Document.Extensions.Namespaces.Single(n => n.Key == "conformance").Value).Fields[0].Value).Value);
+        var migrated = ProjectFile.Open(file, ConformanceSuite.MarksMigration.Pipeline, TestContext.Current.CancellationToken);
+        Assert.Equal("1.2", ((UnknownScalar)((UnknownMapping)migrated.Document.Extensions.Namespaces.Single(n => n.Key == "conformance").Value).Fields[0].Value).Value);
     }
 
     [Fact]

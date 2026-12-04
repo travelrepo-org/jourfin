@@ -1,15 +1,15 @@
-id: 01a24024-431a-79d4-a111-1d37319dbf72
+id: 01a241be-f462-755c-ac2a-b199d66402fb
 type: project
 title: Spring in Japan
 language: en
 trips:
-  - id: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+  - id: 01a241be-f465-722c-b87b-70548d27cedf
     type: trip
     path: "/home/alex/Trips/Spring in Japan"
-    commit: "1c6af3ff640e8b65010d1a10ebc1c164104c8b62"
+    commit: "48e93d9319c75feddf46e754afec8459f342fe44"
     variant: main
     imported: 2027-04-20T18:00:00Z
 sources:
-  - id: 01a24024-431a-701f-9ed0-9bbc2568944c
+  - id: 01a241be-f462-76a9-bc74-fd4abc08c5b0
     type: source
     kind: added

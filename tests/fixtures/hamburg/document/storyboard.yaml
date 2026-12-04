@@ -1,6 +1,6 @@
 type: storyboard
 chapters:
-  - id: 01a24024-4486-7f58-ad67-42adab3c1f1c
+  - id: 01a241be-f5cb-7d9e-87c8-1ce91f732365
     type: chapter
     title: "Berlin Hauptbahnhof → Hamburg Hauptbahnhof"
     title_suggestion:
@@ -16,8 +16,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a24024-4467-793d-9ff2-4dd9e3940b77
-  - id: 01a24024-4487-7254-bdc2-152b05b2bf7e
+    trip: 01a241be-f5ac-7df8-82f6-4a9460c65435
+  - id: 01a241be-f5cc-7056-9258-23866960ed3e
     type: chapter
     title: Hotel at the Alster
     title_suggestion:
@@ -33,8 +33,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a24024-4467-793d-9ff2-4dd9e3940b77
-  - id: 01a24024-4487-7c4b-ba0d-aa577159f391
+    trip: 01a241be-f5ac-7df8-82f6-4a9460c65435
+  - id: 01a241be-f5cc-71b4-a49b-1069bf893c81
     type: chapter
     title: "Hamburg Hauptbahnhof → Berlin Hauptbahnhof"
     title_suggestion:
@@ -50,4 +50,4 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a24024-4467-793d-9ff2-4dd9e3940b77
+    trip: 01a241be-f5ac-7df8-82f6-4a9460c65435

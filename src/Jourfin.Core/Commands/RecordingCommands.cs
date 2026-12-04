@@ -13,12 +13,12 @@ public sealed record ImportRecordings(ValueList<Recording> Recordings) : Documen
     public override ValueList<Diagnostic> Validate(Project document)
     {
         var ids = document.Recordings.Select(r => r.Id.Value).ToHashSet();
-        var hashes = document.Recordings.Select(r => r.Original).ToHashSet();
+        var hashes = document.Recordings.Select(r => r.Original).OfType<ContentHash>().ToHashSet();
         foreach (var recording in Recordings)
         {
             if (!ids.Add(recording.Id.Value) || ProjectIds.CheckNew(document, recording.Id.Value).Count > 0) return Invalid(DiagnosticCodes.DuplicateId, recording.Id.Value);
             // The same bytes are one recording with several origins, never two recordings.
-            if (!hashes.Add(recording.Original)) return Invalid(DiagnosticCodes.DuplicateId, recording.Id.Value, recording.Original.Value);
+            if (recording.Original is { } original && !hashes.Add(original)) return Invalid(DiagnosticCodes.DuplicateId, recording.Id.Value, original.Value);
         }
         return Valid;
     }
@@ -56,8 +56,8 @@ public sealed record RemoveImportedRecordings(ValueList<Id<Recording>> Ids) : Do
 }
 
 /// <summary>
-/// Removes one recording. Tracks are made of recordings from T06 on; while a track uses this one, it is refused. The
-/// recording's original asset goes with the next save unless something else mentions it.
+/// Removes one recording; refused while a track uses it. The recording's original asset goes with the next save unless
+/// something else mentions it.
 /// </summary>
 /// <param name="Id">The recording.</param>
 public sealed record RemoveRecording(Id<Recording> Id) : DocumentCommand
@@ -66,8 +66,12 @@ public sealed record RemoveRecording(Id<Recording> Id) : DocumentCommand
     public override string LabelKey => "Command.RemoveRecording";
 
     /// <inheritdoc />
-    public override ValueList<Diagnostic> Validate(Project document) =>
-        Positions.Has(document.Recordings, Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
+    public override ValueList<Diagnostic> Validate(Project document)
+    {
+        if (!Positions.Has(document.Recordings, Id.Value)) return Invalid(DiagnosticCodes.NotFound, Id.Value);
+        var users = document.Tracks.Where(t => t.Recordings.Contains(Id)).Select(t => t.Name).ToList();
+        return users.Count > 0 ? Invalid(DiagnosticCodes.RecordingInUse, Id.Value, string.Join(", ", users)) : Valid;
+    }
 
     /// <inheritdoc />
     public override Applied Apply(Project document)
