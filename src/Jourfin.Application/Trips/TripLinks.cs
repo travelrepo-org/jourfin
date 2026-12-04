@@ -1,4 +1,6 @@
 using Jourfin.Application.Projects;
+using Jourfin.Application.Recordings;
+using Jourfin.Geo.Recordings;
 using Jourfin.Core;
 using Jourfin.Core.Commands;
 using Jourfin.Core.Model;
@@ -78,11 +80,12 @@ public sealed class TripLinks(ProjectWorkspace workspace, IClock clock, TripRead
         var full = Path.GetFullPath(folder);
         if (workspace.Document.Trips.FirstOrDefault(t => SamePath(t.Path, full)) is { } existing) return await UpdateAsync(existing.Id, cancellation: cancellation);
         var id = Id<TripLink>.New();
-        var read = await _reader.ReadAsync(full, id, cancellation: cancellation);
+        var read = await _reader.ReadAsync(full, id, cancellation: cancellation, attachments: IsTrackFile);
         var link = new TripLink { Id = id, Path = full, Remote = read.Remote, Commit = read.Commit, Variant = read.Variant, Imported = clock.GetCurrentInstant(), Unsaved = read.Unsaved };
         var withLink = workspace.Document with { Trips = workspace.Document.Trips.Add(link) };
         var commands = new List<DocumentCommand> { new AddTripLink(link), new SetTripSnapshot(id, read.Snapshot) };
         commands.AddRange(TripChapters.Follow(withLink, read.Snapshot));
+        commands.AddRange(new RecordingImport(workspace).FromTrip(withLink, id, read.Attachments));
         var result = workspace.Execute(new CommandGroup("Command.LinkTrip", commands.ToValueList()));
         return new TripUpdate(link, TripChanges.Between(null, read.Snapshot), result.Succeeded, result.Diagnostics);
     }
@@ -97,7 +100,7 @@ public sealed class TripLinks(ProjectWorkspace workspace, IClock clock, TripRead
     public async Task<TripUpdate> UpdateAsync(Id<TripLink> id, bool unsaved = false, CancellationToken cancellation = default)
     {
         var link = workspace.Document.Trips.FirstOrDefault(t => t.Id == id) ?? throw new ArgumentException("No such trip link.", nameof(id));
-        var read = await _reader.ReadAsync(link.Path, id, unsaved, cancellation);
+        var read = await _reader.ReadAsync(link.Path, id, unsaved, cancellation, IsTrackFile);
         // The document may have changed while the trip was read; work on what it is now.
         var document = workspace.Document;
         link = document.Trips.FirstOrDefault(t => t.Id == id) ?? link;
@@ -108,6 +111,7 @@ public sealed class TripLinks(ProjectWorkspace workspace, IClock clock, TripRead
         if (before != read.Snapshot) commands.Add(new SetTripSnapshot(id, read.Snapshot));
         if (updated with { Imported = null } != link with { Imported = null } || commands.Count > 0) commands.Insert(0, new UpdateTripLink(updated with { Imported = clock.GetCurrentInstant() }));
         commands.AddRange(TripChapters.Follow(document, read.Snapshot));
+        commands.AddRange(new RecordingImport(workspace).FromTrip(document, id, read.Attachments));
         if (commands.Count == 0) return new TripUpdate(link, TripChanges.None, false, []);
         var result = workspace.Execute(new CommandGroup("Command.UpdatedFromTrip", commands.ToValueList()));
         return new TripUpdate(workspace.Document.Trips.FirstOrDefault(t => t.Id == id) ?? link, changes, result.Succeeded, result.Diagnostics);
@@ -136,6 +140,13 @@ public sealed class TripLinks(ProjectWorkspace workspace, IClock clock, TripRead
     /// <param name="follow">Versions, every change, or off.</param>
     public CommandResult SetFollow(Id<TripLink> id, TripFollow follow) =>
         workspace.Execute(new UpdateTripLink(workspace.Document.Trips.First(t => t.Id == id) with { Follow = follow }));
+
+    /// <summary>Whether a trip attachment may be a recording: by its name or media type (TRACKS.md §2.4).</summary>
+    /// <param name="file">The attachment.</param>
+    public static bool IsTrackFile(TripFile file) =>
+        RecordingReaders.Extensions.Any(e => file.Name.EndsWith("." + e, StringComparison.OrdinalIgnoreCase))
+        || file.MediaType is "application/gpx+xml" or "application/vnd.ant.fit" or "application/vnd.garmin.tcx+xml" or "application/vnd.google-earth.kml+xml"
+            or "application/vnd.google-earth.kmz" or "application/geo+json";
 
     private static bool SamePath(string a, string b) =>
         string.Equals(Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar), b.TrimEnd(Path.DirectorySeparatorChar), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);

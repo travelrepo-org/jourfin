@@ -1,6 +1,6 @@
 type: storyboard
 chapters:
-  - id: 01a1fdc8-2a5d-777f-90fe-b3b62cb03b2f
+  - id: 01a24024-4388-7b43-900d-3b6b5153f8d5
     type: chapter
     title: "Frankfurt Airport → Tokyo Haneda Airport"
     title_suggestion:
@@ -16,8 +16,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-29d6-7c89-9ebc-207bdcc6873d
-  - id: 01a1fdc8-2a5e-79cd-bb27-7bb62583ad62
+    trip: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+  - id: 01a24024-4389-7698-838a-9ab51e29c129
     type: chapter
     title: Hotel Gracery Shinjuku · Omoide Yokocho
     title_suggestion:
@@ -33,8 +33,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-29d6-7c89-9ebc-207bdcc6873d
-  - id: 01a1fdc8-2a5e-7c72-8661-dfd72ebb4e91
+    trip: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+  - id: 01a24024-4389-7c16-bab0-875c2f3f2fc3
     type: chapter
     title: Tsukiji Outer Market · Senso-ji
     title_suggestion:
@@ -50,8 +50,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-29d6-7c89-9ebc-207bdcc6873d
-  - id: 01a1fdc8-2a5f-728c-9bb1-47df34a9a83b
+    trip: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+  - id: 01a24024-438a-7fca-823e-dd2c777744ca
     type: chapter
     title: Nikko Toshogu · Kegon Falls
     title_suggestion:
@@ -67,8 +67,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-29d6-7c89-9ebc-207bdcc6873d
-  - id: 01a1fdc8-2a5f-7427-b5f8-c2c3f9faa038
+    trip: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+  - id: 01a24024-438a-74fe-886f-e796292f80e7
     type: chapter
     title: "Tokyo Station → Kyoto Station"
     title_suggestion:
@@ -84,8 +84,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-29d6-7c89-9ebc-207bdcc6873d
-  - id: 01a1fdc8-2a5f-73ba-a8d0-dfa759a59326
+    trip: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+  - id: 01a24024-438a-70dd-9c6a-36c9bd18a263
     type: chapter
     title: Arashiyama Bamboo Grove · Nishiki Market
     title_suggestion:
@@ -101,8 +101,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-29d6-7c89-9ebc-207bdcc6873d
-  - id: 01a1fdc8-2a5f-7b34-81d5-8f524c5c9784
+    trip: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+  - id: 01a24024-438a-7d29-8b44-026249c5aa65
     type: chapter
     title: Nara Park
     title_suggestion:
@@ -118,8 +118,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-29d6-7c89-9ebc-207bdcc6873d
-  - id: 01a1fdc8-2a5f-7ed2-ac26-316213e7cc53
+    trip: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+  - id: 01a24024-438a-7ab9-8648-b226cdb6d511
     type: chapter
     title: "Kansai Airport → Frankfurt Airport"
     title_suggestion:
@@ -135,4 +135,4 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-29d6-7c89-9ebc-207bdcc6873d
+    trip: 01a24024-431d-7d1d-a03a-776f50dbfc8c

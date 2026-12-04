@@ -383,6 +383,7 @@ internal static class ProjectIds
         foreach (var e in project.Sources) yield return e.Id.Value;
         foreach (var e in project.Library) yield return e.Id.Value;
         foreach (var e in project.Tracks) yield return e.Id.Value;
+        foreach (var e in project.Recordings) yield return e.Id.Value;
         foreach (var e in project.Clocks) yield return e.Id.Value;
         foreach (var e in project.Storyboard.Chapters) yield return e.Id.Value;
         foreach (var e in project.Themes) yield return e.Id.Value;

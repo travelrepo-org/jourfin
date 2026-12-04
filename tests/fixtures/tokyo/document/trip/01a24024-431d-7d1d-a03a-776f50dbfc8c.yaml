@@ -1,0 +1,355 @@
+id: 01a24024-431d-7d1d-a03a-776f50dbfc8c
+type: trip_snapshot
+trip: 01a24024-417f-7210-a336-0d541fb121f2
+title: Spring in Japan
+start: 2027-04-02
+end: 2027-04-09
+timezone: Asia/Tokyo
+people:
+  - {id: 01a24024-4184-73a2-b3e7-8f93a2f10b01, name: Alex}
+  - {id: 01a24024-4184-7aab-a943-9589c3c0d87d, name: Sam}
+places:
+  - id: 01a24024-4184-7013-b9be-0fe0b97adc52
+    name: Arashiyama Bamboo Grove
+    latitude: 35.017
+    longitude: 135.6713
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-7039-b386-c638156f2af5
+    name: Hotel Gracery Shinjuku
+    local_name: ホテルグレイスリー新宿
+    latitude: 35.695
+    longitude: 139.702
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-7146-a133-e40ea65c8e3f
+    name: Kegon Falls
+    latitude: 36.7383
+    longitude: 139.5014
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-728a-9d1c-ea3d3ec6e088
+    name: Senso-ji
+    latitude: 35.7148
+    longitude: 139.7967
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-73a8-81c2-57b1dfccadb0
+    name: Kyoto Station
+    latitude: 34.9858
+    longitude: 135.7588
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-748e-a992-d771c085608e
+    name: Ginza
+    latitude: 35.6717
+    longitude: 139.765
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-75b4-9b19-fd6e921cf1b9
+    name: teamLab Planets
+    latitude: 35.6491
+    longitude: 139.7898
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-7609-bc63-f24ec5eb688c
+    name: Ryokan in Gion
+    latitude: 35.0037
+    longitude: 135.7788
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-763f-828e-725a6457e9df
+    name: Nishiki Market
+    latitude: 35.005
+    longitude: 135.7649
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-77ca-8133-9a101a9c5a20
+    name: Tokyo Haneda Airport
+    latitude: 35.5494
+    longitude: 139.7798
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-790d-99c4-f9e98b1d0f94
+    name: Fushimi Inari Taisha
+    latitude: 34.9671
+    longitude: 135.7727
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-79b3-9f4b-002cad6d3d9f
+    name: Tsukiji Outer Market
+    latitude: 35.6654
+    longitude: 139.7707
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-7a1f-94d5-e677e99160a5
+    name: Tokyo Station
+    latitude: 35.6812
+    longitude: 139.7671
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-7a62-bf05-9c0ed7a4160c
+    name: Nara Park
+    latitude: 34.6851
+    longitude: 135.843
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-7c07-a2b2-96e774d4c369
+    name: Omoide Yokocho
+    latitude: 35.6929
+    longitude: 139.6996
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-7c5a-a9d3-d76facb4881f
+    name: Nikko Toshogu
+    latitude: 36.7581
+    longitude: 139.5989
+    timezone: Asia/Tokyo
+  - id: 01a24024-4184-7c8a-830c-81683d372c96
+    name: Frankfurt Airport
+    latitude: 50.0379
+    longitude: 8.5622
+    timezone: Europe/Berlin
+  - id: 01a24024-4184-7d47-b6af-22ab4f588ddb
+    name: Kansai Airport
+    latitude: 34.432
+    longitude: 135.2304
+    timezone: Asia/Tokyo
+days:
+  - date: 2027-04-02
+    items:
+      - id: 01a24024-4185-7c04-8be1-b67c79622b1c
+        title: Flight to Tokyo
+        kind: transport
+        start: 2027-04-02T11:20:00Z
+        end: 2027-04-02T23:35:00Z
+        timezone: Europe/Berlin
+        place: 01a24024-4184-77ca-8133-9a101a9c5a20
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+  - date: 2027-04-03
+    items:
+      - id: 01a24024-4185-7c43-a4cd-d482e4ec1f00
+        title: Hotel Gracery Shinjuku
+        kind: accommodation
+        start: 2027-04-03T06:00:00Z
+        end: 2027-04-06T02:00:00Z
+        place: 01a24024-4184-7039-b386-c638156f2af5
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4185-74d8-b7e4-e035973ca535
+        title: Explore Shinjuku
+        kind: sightseeing
+        category: sightseeing
+        start: 2027-04-03T07:00:00Z
+        end: 2027-04-03T09:00:00Z
+        place: 01a24024-4184-7039-b386-c638156f2af5
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4185-7559-b98d-effd8efb4826
+        title: Dinner at Omoide Yokocho
+        kind: food
+        category: food
+        start: 2027-04-03T10:30:00Z
+        end: 2027-04-03T12:00:00Z
+        place: 01a24024-4184-7c07-a2b2-96e774d4c369
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+  - date: 2027-04-04
+    items:
+      - id: 01a24024-4185-785f-883c-a28f630a7727
+        title: Breakfast at Tsukiji
+        kind: food
+        category: food
+        start: 2027-04-03T23:30:00Z
+        end: 2027-04-04T01:00:00Z
+        place: 01a24024-4184-79b3-9f4b-002cad6d3d9f
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4185-7575-9e00-dcc8327195e6
+        title: Senso-ji and Asakusa
+        kind: culture
+        category: culture
+        start: 2027-04-04T02:00:00Z
+        end: 2027-04-04T04:00:00Z
+        place: 01a24024-4184-728a-9d1c-ea3d3ec6e088
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4185-7fea-b90e-8f9188828f91
+        title: teamLab Planets
+        kind: culture
+        category: culture
+        start: 2027-04-04T06:30:00Z
+        end: 2027-04-04T08:30:00Z
+        place: 01a24024-4184-75b4-9b19-fd6e921cf1b9
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+        files:
+          - path: assets/sha256/6b/6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0
+            name: teamlab-ticket.png
+            media_type: image/png
+            hash: {algorithm: sha256, value: 6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0}
+            length: 70
+      - id: 01a24024-4186-7e7e-b3d2-262e32c3a193
+        title: Dinner in Ginza
+        kind: food
+        category: food
+        precision: approximate
+        start: 2027-04-04T10:00:00Z
+        end: 2027-04-04T12:00:00Z
+        place: 01a24024-4184-748e-a992-d771c085608e
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+  - date: 2027-04-05
+    items:
+      - id: 01a24024-4186-72cf-8076-6fce723eaf62
+        title: Day trip to Nikko
+        kind: nature
+        category: nature
+        precision: group
+        start: 2027-04-04T23:10:00Z
+        end: 2027-04-05T09:20:00Z
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4186-70b6-aee4-d6bacead0981
+        title: Train to Nikko
+        kind: transport
+        start: 2027-04-04T23:10:00Z
+        end: 2027-04-05T01:00:00Z
+        place: 01a24024-4184-7c5a-a9d3-d76facb4881f
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+        parent: 01a24024-4186-72cf-8076-6fce723eaf62
+      - id: 01a24024-4186-7604-a554-1a8540ac5cf4
+        title: Toshogu Shrine
+        kind: culture
+        category: culture
+        start: 2027-04-05T01:30:00Z
+        end: 2027-04-05T03:30:00Z
+        place: 01a24024-4184-7c5a-a9d3-d76facb4881f
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+        parent: 01a24024-4186-72cf-8076-6fce723eaf62
+      - id: 01a24024-4186-7477-ab47-d88ba5c98059
+        title: Kegon Falls
+        kind: nature
+        category: nature
+        start: 2027-04-05T04:30:00Z
+        end: 2027-04-05T06:00:00Z
+        place: 01a24024-4184-7146-a133-e40ea65c8e3f
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+        files:
+          - path: assets/sha256/b9/b9235b1f015de4f590dfaf2edf601b666846abff7437508882393b0eddfda5a2
+            name: kegon-falls.gpx
+            media_type: application/gpx+xml
+            hash: {algorithm: sha256, value: b9235b1f015de4f590dfaf2edf601b666846abff7437508882393b0eddfda5a2}
+            length: 480
+        parent: 01a24024-4186-72cf-8076-6fce723eaf62
+      - id: 01a24024-4186-7da5-8429-20cb508e4614
+        title: Train back to Tokyo
+        kind: transport
+        start: 2027-04-05T07:30:00Z
+        end: 2027-04-05T09:20:00Z
+        place: 01a24024-4184-7a1f-94d5-e677e99160a5
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+        parent: 01a24024-4186-72cf-8076-6fce723eaf62
+  - date: 2027-04-06
+    items:
+      - id: 01a24024-4186-7eb8-8193-49040d60078f
+        title: Shinkansen to Kyoto
+        kind: transport
+        start: 2027-04-05T23:30:00Z
+        end: 2027-04-06T01:45:00Z
+        place: 01a24024-4184-73a8-81c2-57b1dfccadb0
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4186-709f-80e2-e01e527eb3f8
+        title: Fushimi Inari gates
+        kind: sightseeing
+        category: sightseeing
+        precision: day_part
+        start: 2027-04-06T03:00:00Z
+        end: 2027-04-06T08:00:00Z
+        place: 01a24024-4184-790d-99c4-f9e98b1d0f94
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4186-7eb8-8846-1115b51e9af6
+        title: Ryokan in Gion
+        kind: accommodation
+        start: 2027-04-06T06:00:00Z
+        end: 2027-04-09T02:00:00Z
+        place: 01a24024-4184-7609-bc63-f24ec5eb688c
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4186-7c7b-a793-c2bfb0742df3
+        title: Kaiseki dinner
+        kind: food
+        category: food
+        start: 2027-04-06T10:00:00Z
+        end: 2027-04-06T12:00:00Z
+        place: 01a24024-4184-7609-bc63-f24ec5eb688c
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+  - date: 2027-04-07
+    items:
+      - id: 01a24024-4186-7d2e-a0a5-5bedfd93f030
+        title: Arashiyama bamboo grove
+        kind: nature
+        category: nature
+        precision: day_part
+        start: 2027-04-06T23:00:00Z
+        end: 2027-04-07T03:00:00Z
+        place: 01a24024-4184-7013-b9be-0fe0b97adc52
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4186-7581-86c2-166e7fa3acdd
+        title: Lunch at Nishiki Market
+        kind: food
+        category: food
+        precision: approximate
+        start: 2027-04-07T03:30:00Z
+        end: 2027-04-07T04:30:00Z
+        place: 01a24024-4184-763f-828e-725a6457e9df
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+      - id: 01a24024-4186-7a53-ac8b-b871225a18ea
+        title: Tea ceremony
+        kind: culture
+        category: culture
+        start: 2027-04-07T06:00:00Z
+        end: 2027-04-07T07:00:00Z
+        place: 01a24024-4184-7609-bc63-f24ec5eb688c
+        people: [01a24024-4184-7aab-a943-9589c3c0d87d]
+  - date: 2027-04-08
+    items:
+      - id: 01a24024-4186-73b7-bd4d-4c0d1f39067f
+        title: Nara deer park
+        kind: nature
+        category: nature
+        precision: all_day
+        start: 2027-04-07T15:00:00Z
+        end: 2027-04-08T15:00:00Z
+        place: 01a24024-4184-7a62-bf05-9c0ed7a4160c
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+  - date: 2027-04-09
+    items:
+      - id: 01a24024-4186-7578-b8dc-7c928e97439d
+        title: Flight home
+        kind: transport
+        start: 2027-04-09T02:15:00Z
+        end: 2027-04-09T15:05:00Z
+        place: 01a24024-4184-7c8a-830c-81683d372c96
+        people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+unscheduled:
+  - id: 01a24024-4186-7988-aa06-f9d03f94801f
+    title: "Onsen evening?"
+    kind: free_time
+    category: free_time
+    precision: unscheduled
+    people: [01a24024-4184-73a2-b3e7-8f93a2f10b01, 01a24024-4184-7aab-a943-9589c3c0d87d]
+legs:
+  - id: 01a24024-4185-7c04-8be1-b67c79622b1c
+    kind: flight
+    from: 01a24024-4184-7c8a-830c-81683d372c96
+    to: 01a24024-4184-77ca-8133-9a101a9c5a20
+    start: 2027-04-02T11:20:00Z
+    end: 2027-04-02T23:35:00Z
+  - id: 01a24024-4186-70b6-aee4-d6bacead0981
+    kind: train
+    from: 01a24024-4184-7a1f-94d5-e677e99160a5
+    to: 01a24024-4184-7c5a-a9d3-d76facb4881f
+    start: 2027-04-04T23:10:00Z
+    end: 2027-04-05T01:00:00Z
+  - id: 01a24024-4186-7da5-8429-20cb508e4614
+    kind: train
+    from: 01a24024-4184-7c5a-a9d3-d76facb4881f
+    to: 01a24024-4184-7a1f-94d5-e677e99160a5
+    start: 2027-04-05T07:30:00Z
+    end: 2027-04-05T09:20:00Z
+  - id: 01a24024-4186-7eb8-8193-49040d60078f
+    kind: train
+    from: 01a24024-4184-7a1f-94d5-e677e99160a5
+    to: 01a24024-4184-73a8-81c2-57b1dfccadb0
+    start: 2027-04-05T23:30:00Z
+    end: 2027-04-06T01:45:00Z
+  - id: 01a24024-4186-7578-b8dc-7c928e97439d
+    kind: flight
+    from: 01a24024-4184-7d47-b6af-22ab4f588ddb
+    to: 01a24024-4184-7c8a-830c-81683d372c96
+    start: 2027-04-09T02:15:00Z
+    end: 2027-04-09T15:05:00Z
+stays:
+  - id: 01a24024-4185-7c43-a4cd-d482e4ec1f00
+    place: 01a24024-4184-7039-b386-c638156f2af5
+    nights: [2027-04-03, 2027-04-04, 2027-04-05]
+  - id: 01a24024-4186-7eb8-8846-1115b51e9af6
+    place: 01a24024-4184-7609-bc63-f24ec5eb688c
+    nights: [2027-04-06, 2027-04-07, 2027-04-08]

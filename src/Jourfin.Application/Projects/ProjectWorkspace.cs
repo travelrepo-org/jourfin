@@ -20,6 +20,7 @@ public sealed class ProjectWorkspace : IDisposable
     private Project saved;
     private readonly SemaphoreSlim saving = new(1, 1);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<ContentHash, string> assetFiles = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<ContentHash, byte[]> assetBytes = new();
 
     private ProjectWorkspace(string path, Project document, ProjectOrigin? origin, ProjectLock? held, LockOwner? heldBy, bool readOnly, ValueList<Diagnostic> fileDiagnostics, IClock clock)
     {
@@ -139,7 +140,7 @@ public sealed class ProjectWorkspace : IDisposable
             if (ReferenceEquals(document, saved) || document == saved) return;
             Saving = true;
             Changed?.Invoke(this, EventArgs.Empty);
-            var result = await ProjectFile.SaveAsync(document, Path, new SaveOptions { Origin = origin, Now = clock.GetCurrentInstant(), Assets = new FileAssets(assetFiles) }, cancellation);
+            var result = await ProjectFile.SaveAsync(document, Path, new SaveOptions { Origin = origin, Now = clock.GetCurrentInstant(), Assets = new FileAssets(assetFiles, assetBytes) }, cancellation);
             origin = result.Origin;
             saved = document;
             LastSaved = result.Document.Manifest.Modified;
@@ -156,6 +157,14 @@ public sealed class ProjectWorkspace : IDisposable
     /// <param name="hash">The asset's hash.</param>
     /// <param name="path">A file with exactly those bytes.</param>
     public void RegisterAsset(ContentHash hash, string path) => assetFiles[hash] = path;
+
+    /// <summary>
+    /// Tells the next save the bytes of a new asset that exists only in memory, such as the GPX written for the range
+    /// taken from a long history. Kept until the project is closed.
+    /// </summary>
+    /// <param name="hash">The asset's hash.</param>
+    /// <param name="bytes">Exactly those bytes.</param>
+    public void RegisterAsset(ContentHash hash, byte[] bytes) => assetBytes[hash] = bytes;
 
     /// <summary>
     /// Opens an item's original wherever it is: a file just imported, the project file (portable), or the source's
@@ -175,9 +184,11 @@ public sealed class ProjectWorkspace : IDisposable
         return null;
     }, cancellation);
 
-    private sealed class FileAssets(System.Collections.Concurrent.ConcurrentDictionary<ContentHash, string> files) : IAssetProvider
+    private sealed class FileAssets(System.Collections.Concurrent.ConcurrentDictionary<ContentHash, string> files, System.Collections.Concurrent.ConcurrentDictionary<ContentHash, byte[]> bytes) : IAssetProvider
     {
-        public Stream? Open(ContentHash hash) => files.TryGetValue(hash, out var path) && File.Exists(path) ? File.OpenRead(path) : null;
+        public Stream? Open(ContentHash hash) =>
+            bytes.TryGetValue(hash, out var b) ? new MemoryStream(b, writable: false)
+            : files.TryGetValue(hash, out var path) && File.Exists(path) ? File.OpenRead(path) : null;
     }
 
     /// <summary>Releases the lock. Save first; unsaved changes are lost.</summary>

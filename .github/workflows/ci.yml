@@ -30,7 +30,8 @@ jobs:
         with:
           path: jourfin
       # Changes that span repositories use the same branch name in each. Build against that TravelRepo
-      # branch when it exists, otherwise against its default branch.
+      # branch when it exists, otherwise against the release Jourfin is pinned to (TravelRepoVersion), so
+      # TravelRepo moving on (a new SDK, a new version) does not break Jourfin's checks.
       - id: travelrepo
         shell: bash
         working-directory: .
@@ -41,7 +42,8 @@ jobs:
           if git ls-remote --exit-code --heads "https://github.com/$REPO.git" "$BRANCH" > /dev/null; then
             echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
           else
-            echo "ref=" >> "$GITHUB_OUTPUT"
+            version=$(sed -n 's:.*<TravelRepoVersion>\(.*\)</TravelRepoVersion>.*:\1:p' jourfin/Directory.Build.props)
+            echo "ref=v$version" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@v4
         with:

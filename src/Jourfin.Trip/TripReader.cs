@@ -15,7 +15,8 @@ namespace Jourfin.Trip;
 /// <param name="Variant">The Git branch, shown to users as the variant; null on a detached head.</param>
 /// <param name="Remote">The address of <c>origin</c> without any user name or password, when the trip has one.</param>
 /// <param name="Unsaved">Whether the snapshot was read from changes not yet in a version.</param>
-public sealed record TripRead(Model.TripSnapshot Snapshot, string? Commit, string? Variant, string? Remote, bool Unsaved);
+/// <param name="Attachments">The bytes of the attachments the caller asked for, with the item each is attached to (null for the trip itself).</param>
+public sealed record TripRead(Model.TripSnapshot Snapshot, string? Commit, string? Variant, string? Remote, bool Unsaved, IReadOnlyList<(Guid? Item, TripFile File, byte[] Bytes)> Attachments);
 
 /// <summary>
 /// Reads a local TravelRepo trip through TravelRepo's public libraries and maps it to a Jourfin
@@ -66,7 +67,8 @@ public sealed class TripReader(IGitBackend? backend = null)
     /// <param name="link">The id of the link the snapshot belongs to.</param>
     /// <param name="unsaved">Read the working files, with changes not yet in a version.</param>
     /// <param name="cancellation">Cancels the read.</param>
-    public async Task<TripRead> ReadAsync(string folder, Id<TripLink> link, bool unsaved = false, CancellationToken cancellation = default)
+    /// <param name="attachments">Which attachments to hand over with their bytes, by name and media type, such as track files; none by default.</param>
+    public async Task<TripRead> ReadAsync(string folder, Id<TripLink> link, bool unsaved = false, CancellationToken cancellation = default, Func<TripFile, bool>? attachments = null)
     {
         if (!IsTrip(folder)) throw new DomainException("trip.missing", "This folder holds no trip.");
         var head = await HeadAsync(folder, cancellation);
@@ -88,7 +90,17 @@ public sealed class TripReader(IGitBackend? backend = null)
             var origin = await _backend.ExecuteAsync(folder, ["remote", "get-url", "origin"], cancellationToken: cancellation);
             remote = origin.ExitCode == 0 ? WithoutCredentials(origin.Output.Trim()) : null;
         }
-        return new TripRead(Map(trip, link), head, variant, remote, unsaved || head is null);
+        var snapshot = Map(trip, link);
+        var files = new List<(Guid?, TripFile, byte[])>();
+        if (attachments is not null)
+        {
+            var onTrip = TripCommands.AttachedDocuments(trip, trip.Manifest).Select(d => Attachment(trip, d)).OfType<TripFile>().Select(f => ((Guid?)null, f));
+            foreach (var (item, file) in snapshot.Items.SelectMany(i => i.Files.Select(f => ((Guid?)i.Id, f))).Concat(onTrip))
+            {
+                if (attachments(file) && trip.Resources.TryGetValue(file.Path, out var bytes)) files.Add((item, file, bytes));
+            }
+        }
+        return new TripRead(snapshot, head, variant, remote, unsaved || head is null, files);
     }
 
     private GitRepository Git(string folder) => new(new TravelRepository(folder), _backend);

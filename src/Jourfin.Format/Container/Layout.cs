@@ -28,6 +28,9 @@ public static partial class Layout
     /// <summary>The folder of trip snapshots, one per linked trip.</summary>
     public const string Trips = "document/trip/";
 
+    /// <summary>The folder of recordings, one document per recording.</summary>
+    public const string Recordings = "document/recordings/";
+
     /// <summary>The folder of track documents.</summary>
     public const string Tracks = "document/tracks/";
 
@@ -43,6 +46,10 @@ public static partial class Layout
     /// <summary>The entry of a trip snapshot.</summary>
     /// <param name="id">The trip link.</param>
     public static string Trip(Id<TripLink> id) => $"{Trips}{id}.yaml";
+
+    /// <summary>The entry of a recording.</summary>
+    /// <param name="id">The recording.</param>
+    public static string Recording(Id<Recording> id) => $"{Recordings}{id}.yaml";
 
     /// <summary>The entry of a track.</summary>
     /// <param name="id">The track.</param>

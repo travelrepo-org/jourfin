@@ -204,31 +204,43 @@ provenance treats it as `manual` and reports a warning.
 
 ### 3.3 Recordings and tracks
 
-A **recording** is an imported file's points, unchanged (TRACKS.md §2). From format 1.1 it lives in
-`document/recordings/<id>.yaml`:
+A **recording** is an imported file's points, unchanged (TRACKS.md §2). It lives in
+`document/recordings/<id>.yaml` (schema `recording.schema.json`):
 
 ```yaml
 id: ...
 type: recording
 name: Kegon Falls walk
-device: Garmin Fenix 7
+device: Garmin 4315
 source_name: 2027-04-05-hike.fit
-source_format: fit            # gpx | fit | tcx | kml | geojson | google-history
-range: null                   # google-history: the imported range {from, to}; the source file is not stored
-origins:                      # where it came from; a second import of the same file adds an origin
-  - {kind: trip, trip: <trip id>, item: <schedule item id>, file: tracks/kegon.gpx}
+source_format: fit            # gpx | fit | tcx | kml | kmz | geojson | dawarich | owntracks | google-history
+range: {from: ..., to: ...}   # long histories only: the imported range; the source file is not stored
+origins:                      # where it came from; a second import of the same bytes adds an origin
+  - {kind: trip, name: kegon-falls.gpx, trip: <trip link id>, item: <schedule item id>, file: assets/sha256/ab/ab…}
   - {kind: import, name: 2027-04-05-hike.fit}
-reference_only: false         # true when it is kept as a reference to a more precise duplicate (TRACKS.md §2.5)
-original: {algorithm: sha256, value: ...}   # the file as imported; for google-history the range written as GPX
+  - {kind: trip, name: ferry.gpx, trip: ..., file: ..., gone: true}   # no longer in the trip; the recording stays
+reference_only: true          # suggested (TRACKS.md §2.5): kept as a reference to a more precise duplicate
+reference_only_suggestion: {value: true, basis: content, confidence: 0.8, reason: Suggestion.SameWay}
+same_as: <recording id>       # the duplicate it was compared with
+join_group: <group id>        # suggested (§2.2): consecutive recordings of one device to join; null when declined
+join_group_suggestion: {value: <group id>, basis: content, confidence: 0.7, reason: Suggestion.JoinRecordings}
+accuracy_m: 5                 # the median recorded accuracy, when the file records one
+original: {algorithm: sha256, value: ...}   # the file as imported; for a long history the range written as GPX
 segments:
   - points:
-      - [2027-04-05T00:12:03Z, 36.73801, 139.50192, 1268.4]   # time, lat, lon, ele? as compact lists
-      - ...
+      - ['2027-04-05T04:30:00Z', 36.73801, 139.50192, 1268.4]   # time, lat, lon, ele? as compact lists
+      - [null, 36.73811, 139.50171]                              # a point without time
+markers:                      # waypoints and placemarks
+  - {name: Kegon Falls, latitude: 36.7383, longitude: 139.5014}
+activities:                   # what a history says was done: suggested parts (TRACKS.md §2.3)
+  - {from: ..., to: ..., kind: walk}
 extensions: {}
 ```
 
 Points use compact flow sequences; this is the one place where flow style is allowed, because recordings
-have thousands of points. A point without time starts with `null`.
+have thousands of points. Suggested values follow the rule at the start of §3: the value, `<key>_suggestion` and `<key>_by`.
+A recording's original is always stored in the file, also in a linked project, because the file it came from
+may be a history that must not stay referenced or a trip attachment that may change.
 
 A **track** is a recipe of parts, joins and filters (TRACKS.md §3), in `document/tracks/<id>.yaml`:
 
@@ -525,7 +537,7 @@ their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 | `older-version` | An early 1.0 file without the language and the order of the outputs; the suite's test migration to 1.1 adds the language, so the migration pipeline is proven to run. |
 | `unknown-extensions` | Unknown fields at every level (manifest, entities, nested values such as a frame or a 360° keyframe, list items), vendor extensions, an element type this version does not know, an unknown source kind, a document (`document/acme-notes.yaml`), a trip snapshot and an embedded template. Everything survives opening and saving, also when its document is rewritten. |
 
-| `tokyo` | The sample trip "Spring in Japan" linked: its snapshot (eight days, a day trip with its parts, a day part and an all-day item, two flights across zones, three trains, two stays, a GPX and a ticket photo attached), one chapter per day. |
+| `tokyo` | The sample trip "Spring in Japan" linked: its snapshot (eight days, a day trip with its parts, a day part and an all-day item, two flights across zones, three trains, two stays, a GPX and a ticket photo attached), one chapter per day, and the GPX of the walk to Kegon Falls as a recording with its trip origin and its original. |
 | `hamburg` | "Autumn in Hamburg" linked: a night walk in the hour that happens twice when summer time ends, a day without plans that still gets a chapter. |
 | `new-zealand` | "Summer in New Zealand" linked: the Picton–Wellington ferry and a flight from Auckland across the date line that lands on the same date it left. |
 
@@ -551,7 +563,9 @@ code.
   (points) to `recordings/` and creates a track with one recording part for it. Files that use track recipes
   list the feature `tracks` in `features`, so Jourfin 0.1 opens them read-only instead of misreading them.
   Fixture pair `older-version-track` (before, after) and fixture `tracks`.
-  Also in 1.1, with no migration and no feature flag: `document/trip/<id>.yaml` is read and written with its
+  Also in 1.1, with no migration and no feature flag: `document/recordings/<id>.yaml` is read and written from
+  0.2 on (T05) with `recording.schema.json`, before tracks are recipes (T06). Jourfin 0.1 carries these documents
+  over unchanged. Also: `document/trip/<id>.yaml` is read and written with its
   schema (`trip.schema.json`, §3.4). Jourfin 0.1 already carried these documents over unchanged, so an older
   version keeps them and only does not show them. Fixtures `tokyo`, `hamburg`, `new-zealand`.
 

@@ -42,6 +42,18 @@ public interface IInteraction
     /// <summary>Picks a folder.</summary>
     Task<string?> FolderAsync(string title);
 
+    /// <summary>Picks recording files: GPX, FIT, TCX, KML/KMZ, GeoJSON, Dawarich, OwnTracks, Google history.</summary>
+    Task<IReadOnlyList<string>> PickRecordingsAsync();
+
+    /// <summary>
+    /// Asks which range of a long history to import (TRACKS.md §2.3): suggested ranges, a preview of what lies in the
+    /// range, and the promise that the file is not copied. Null when cancelled.
+    /// </summary>
+    /// <param name="history">The history read from the file.</param>
+    /// <param name="suggestions">Suggested ranges, such as the trip's dates, with their labels.</param>
+    /// <param name="zone">The zone the dates are shown and picked in.</param>
+    Task<Jourfin.Core.Model.TimeRange?> HistoryRangeAsync(Jourfin.Application.Recordings.HistoryFile history, IReadOnlyList<(string Label, Jourfin.Core.Model.TimeRange Range)> suggestions, NodaTime.DateTimeZone zone);
+
     /// <summary>Asks for a line of text.</summary>
     Task<string?> PromptAsync(string title, string initial = "");
 

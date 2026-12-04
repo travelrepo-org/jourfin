@@ -336,6 +336,7 @@ public static class ShellViews
         }
         menu.Items.Add(Item(s["AddPhotos"], "images", null, m.Workspace is { ReadOnly: false } ? m.AddPhotosAsync : null));
         menu.Items.Add(Item(s["AddSource"], "folder-open", null, m.Workspace is { ReadOnly: false } ? m.AddSourceAsync : null));
+        menu.Items.Add(Item(s["AddRecordings"], "route", s["AddRecordingsHint"], m.Workspace is { ReadOnly: false } ? m.AddRecordingsAsync : null));
         menu.Items.Add(Item(s["AddPage"], "file", s["ComesIn03"], null));
         menu.Items.Add(Item(s["NewChapter"], "layout-grid", null, m.NewChapterAsync));
         menu.Items.Add(Item(s["NewOutput"], "layers", null, m.NewOutputAsync));

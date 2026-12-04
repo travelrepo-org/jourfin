@@ -42,6 +42,9 @@ public sealed record Project : IEntity
     /// <summary>GPS tracks.</summary>
     public ValueList<Track> Tracks { get; init; } = [];
 
+    /// <summary>The imported recordings, unchanged (TRACKS.md §2; PROJECT_FORMAT §3.3).</summary>
+    public ValueList<Recording> Recordings { get; init; } = [];
+
     /// <summary>Clock offsets per camera or device.</summary>
     public ValueList<ClockOffset> Clocks { get; init; } = [];
 

@@ -42,5 +42,5 @@ in the original.
 
 ## Assumptions while questions wait
 
-FIT is decoded by Jourfin's own reader for `file_id`, `record`, `session` and `lap` messages (little and big
+FIT is decoded by Jourfin's own reader for `file_id` and `record` messages (little and big
 endian, compressed timestamps); other messages are skipped and stay in the original.

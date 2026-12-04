@@ -27,6 +27,9 @@ internal sealed class Fields
 
     public string Where { get; }
 
+    /// <summary>Whether the key is written, also with an explicit null.</summary>
+    public bool Has(string key) => _map.Fields.Any(f => f.Key == key);
+
     public UnknownNode? Node(string key)
     {
         _read.Add(key);
