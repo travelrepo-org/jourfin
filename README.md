@@ -8,8 +8,9 @@ and Linux. GPL-3.0-or-later.
 
 Jourfin is at an early stage (milestone 0.2 under way): the window, the project file and the command line
 work, photos come in from folders and by dropping them, an offline map shows where they were taken, and a
-trip from Jourfold links in with its days, places and journeys and follows new versions within seconds;
-tracks, pages and exports come next (docs/ROADMAP.md).
+trip from Jourfold links in with its days, places and journeys and follows new versions within seconds, and
+recordings come in from GPX, FIT, TCX, KML, GeoJSON, Dawarich, OwnTracks and Google location history; tracks made
+from them, pages and exports come next (docs/ROADMAP.md).
 
 ![The start screen with three projects](docs/screenshots/start.png)
 
@@ -18,6 +19,8 @@ tracks, pages and exports come next (docs/ROADMAP.md).
 ![The Map page: the sample photos with a place as markers between Tokyo, Nikko, Kyoto and Nara on the offline map](docs/screenshots/map.png)
 
 ![The Trips page: the sample trip Spring in Japan linked, with its dates, time zone, eight days, 18 places and five journeys, up to date](docs/screenshots/trips.png)
+
+![The Tracks page: a suggestion to join five recordings of a phone logger, a watch recording used instead of the phone's duplicate, and a GPX attached to Kegon Falls in the trip](docs/screenshots/tracks.png)
 
 ![A project with four outputs: photo book, video, slideshow and calendar](docs/screenshots/shell-light.png)
 

@@ -28,7 +28,7 @@ in the editor.
 | Format | Read | Notes |
 | --- | --- | --- |
 | GPX 1.0 / 1.1 | tracks, segments, routes (`rte`), waypoints | Waypoints become optional markers. Garmin and Cluetrust extensions give heart rate and temperature, kept as point extras. |
-| FIT | `record` messages (time, position, altitude or enhanced altitude, speed), `session` and `lap` for names and sport | A managed decoder of our own for the documented record layout. It covers what Jourfin uses and leaves the FIT SDK's licence out of the package. |
+| FIT | `file_id` for the device, `record` messages (time, position, altitude or enhanced altitude) | A managed decoder of our own for the documented record layout. It covers what Jourfin uses and leaves the FIT SDK's licence out of the package. |
 | TCX | `Trackpoint` (time, position, altitude) per lap | |
 | KML / KMZ | `gx:Track` (with times), `LineString` (without), placemarks as markers | KMZ is a ZIP holding a KML. |
 | GeoJSON | `LineString` and `MultiLineString` features; times from a `coordTimes` property when present | Usually drawn routes without time. |

@@ -11,7 +11,7 @@ namespace Jourfin.Application.Recordings;
 /// </summary>
 public static class RecordingSuggestions
 {
-    /// <summary>Two recordings overlapping in time by at least this share of the shorter one may be the same way.</summary>
+    /// <summary>Two recordings overlapping in time by at least this share of each may be the same way.</summary>
     public const double SameWayOverlap = 0.8;
 
     /// <summary>…when their positions at the same moments lie within this many metres (median).</summary>
@@ -100,8 +100,9 @@ public static class RecordingSuggestions
         if (a.Span is not { } sa || b.Span is not { } sb) return false;
         var from = Instant.Max(sa.From, sb.From);
         var to = Instant.Min(sa.To, sb.To);
-        var shorter = Duration.Min(sa.To - sa.From, sb.To - sb.From);
-        if (to <= from || shorter <= Duration.Zero || (to - from) / shorter < SameWayOverlap) return false;
+        // Both recordings lie at least 80 % in the shared time: a short piece inside a long recording is a part, not a duplicate.
+        var longer = Duration.Max(sa.To - sa.From, sb.To - sb.From);
+        if (to <= from || longer <= Duration.Zero || (to - from) / longer < SameWayOverlap) return false;
         var pa = Timed(a);
         var pb = Timed(b);
         var samples = pa.Where(p => p.Time >= from && p.Time <= to).ToList();

@@ -5,7 +5,7 @@ namespace Jourfin.Geo.Recordings;
 
 /// <summary>
 /// FIT, decoded by Jourfin itself from the documented record layout (no FIT SDK): <c>file_id</c> for the device,
-/// <c>record</c> for time, position and altitude, <c>session</c> for the sport. Little and big endian definitions and
+/// <c>record</c> for time, position and altitude. Little and big endian definitions and
 /// compressed timestamp headers are read; developer fields and every other message are skipped and stay in the
 /// original file.
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class FitReader : IRecordingReader
 
         var definitions = new Definition?[16];
         var points = new List<GeoSample>();
-        string? device = null, sport = null;
+        string? device = null;
         uint lastTimestamp = 0;
         var at = 0;
         while (at < data.Length)
@@ -50,7 +50,7 @@ public sealed class FitReader : IRecordingReader
                 if (offset < (lastTimestamp & 0x1F)) time += 0x20;
                 lastTimestamp = time;
                 var definition = definitions[local] ?? throw new RecordingFormatException("A message without definition.");
-                at += Message(data[at..], definition, time, points, ref device, ref sport, ref lastTimestamp);
+                at += Message(data[at..], definition, time, points, ref device, ref lastTimestamp);
                 continue;
             }
             var type = header & 0x0F;
@@ -75,10 +75,11 @@ public sealed class FitReader : IRecordingReader
             else
             {
                 var definition = definitions[type] ?? throw new RecordingFormatException("A message without definition.");
-                at += Message(data[at..], definition, null, points, ref device, ref sport, ref lastTimestamp);
+                at += Message(data[at..], definition, null, points, ref device, ref lastTimestamp);
             }
         }
-        return new RecordingData(Format, sport, device, points.Count == 0 ? [] : [points], [], []);
+        // A FIT file has no name of its own: the recording is named after its file.
+        return new RecordingData(Format, null, device, points.Count == 0 ? [] : [points], [], []);
     }
 
     private sealed record Definition(ushort Global, bool BigEndian, List<(byte Number, byte Size, byte Type)> Fields, int DeveloperSize)
@@ -86,7 +87,7 @@ public sealed class FitReader : IRecordingReader
         public int Size => Fields.Sum(f => f.Size) + DeveloperSize;
     }
 
-    private static int Message(ReadOnlySpan<byte> data, Definition d, uint? compressedTime, List<GeoSample> points, ref string? device, ref string? sport, ref uint lastTimestamp)
+    private static int Message(ReadOnlySpan<byte> data, Definition d, uint? compressedTime, List<GeoSample> points, ref string? device, ref uint lastTimestamp)
     {
         if (d.Size > data.Length) return data.Length;
         var values = new Dictionary<byte, long>();
@@ -101,9 +102,6 @@ public sealed class FitReader : IRecordingReader
         {
             case 0: // file_id
                 if (values.TryGetValue(1, out var manufacturer)) device = Manufacturer(manufacturer) + (values.TryGetValue(2, out var product) ? " " + product : "");
-                break;
-            case 18: // session
-                if (values.TryGetValue(5, out var s)) sport = Sport(s);
                 break;
             case 20: // record
                 uint time;
@@ -149,15 +147,5 @@ public sealed class FitReader : IRecordingReader
         265 => "Strava",
         294 => "Coros",
         _ => "FIT device " + id,
-    };
-
-    private static string? Sport(long id) => id switch
-    {
-        1 => "running",
-        2 => "cycling",
-        5 => "swimming",
-        11 => "walking",
-        17 => "hiking",
-        _ => null,
     };
 }

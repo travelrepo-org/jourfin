@@ -222,7 +222,9 @@ public static class PageViews
         var items = d.TripSnapshots.SelectMany(t => t.Items).GroupBy(i => i.Id).ToDictionary(g => g.Key, g => g.First().Title);
         foreach (var r in recordings)
         {
-            var facts = new List<string> { s["Format." + r.SourceFormat] };
+            var facts = new List<string>();
+            if (r.SourceName is { } file && !Path.GetFileNameWithoutExtension(file).Equals(r.Name, StringComparison.Ordinal)) facts.Add(file);
+            facts.Add(s["Format." + r.SourceFormat]);
             if (r.Device is { } device && !device.Equals(s["Format." + r.SourceFormat], StringComparison.Ordinal)) facts.Add(device);
             facts.Add(m.RecordingWhen(r));
             facts.Add(s.Format("PointsCount", r.Points.Count()));

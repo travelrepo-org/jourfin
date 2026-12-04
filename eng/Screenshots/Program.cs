@@ -123,6 +123,32 @@ try
             m.Navigate("Trips");
             await Settle(300);
             await Capture("trips");
+
+            // Recordings: the walk in Nara Park from a phone in five files and from a watch, synthetic like the tests'.
+            var tracks = Path.Combine(temporary, "Recordings");
+            Directory.CreateDirectory(tracks);
+            var phone = Enumerable.Range(0, 5).Select(i =>
+            {
+                var path = Path.Combine(tracks, $"2027-04-08-10{6 * i:00}.gpx");
+                File.WriteAllBytes(path, Jourfin.Tests.Geo.RecordingSamples.Gpx(Jourfin.Tests.Geo.RecordingSamples.Walk(6, Jourfin.Tests.Geo.RecordingSamples.Start + NodaTime.Duration.FromMinutes(6 * i)).Select((p, k) => p with { Latitude = p.Latitude + 0.00078 * i, Longitude = p.Longitude - 0.00066 * i }).ToList(), "GPSLogger"));
+                return path;
+            }).ToList();
+            var watch = Path.Combine(tracks, "Nara Park.fit");
+            File.WriteAllBytes(watch, Jourfin.Tests.Geo.RecordingSamples.Fit(Enumerable.Range(0, 175).Select(i => new Jourfin.Geo.Recordings.GeoSample(Jourfin.Tests.Geo.RecordingSamples.Start + NodaTime.Duration.FromSeconds(i * 10), 34.6851 + 0.00013 * i / 6.0, 135.8430 - 0.00011 * i / 6.0, 100 + 0.4 * i / 6.0)).ToList()));
+            // The same walk logged by the phone as one file: a duplicate of the watch's, which is more precise.
+            var whole = Path.Combine(tracks, "Nara walk (phone).gpx");
+            File.WriteAllBytes(whole, Jourfin.Tests.Geo.RecordingSamples.Gpx(Jourfin.Tests.Geo.RecordingSamples.Walk(), "Pixel GPS"));
+            await m.ImportRecordingsAsync([.. phone, watch, whole]);
+            m.Navigate("Tracks");
+            await m.SaveAsync();
+            await Settle(300);
+            await Capture("tracks");
+            if (all)
+            {
+                var history = new Jourfin.Application.Recordings.HistoryFile("Records.json", Jourfin.Geo.Recordings.RecordingReaders.Default.Read("Records.json", Jourfin.Tests.Geo.RecordingSamples.GoogleRecords(Jourfin.Tests.Geo.RecordingSamples.Walk()))!);
+                var zone = m.HistoryZone();
+                await Sheet("history-range", () => window.Dialogs.HistoryRangeAsync(history, m.RangeSuggestions(history, zone), zone));
+            }
             m.Navigate("Outputs");
             m.Select(new Selection("output", m.Workspace!.Document.Productions[0].Id.Value));
             await Capture("shell-light");
