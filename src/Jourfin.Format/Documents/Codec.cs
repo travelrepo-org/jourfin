@@ -251,6 +251,91 @@ internal static class Codec
 
     // ---- tracks/<id>.yaml ----
 
+    // ---- document/recordings/<id>.yaml ----
+
+    public static UnknownMapping WriteRecording(Recording r)
+    {
+        var w = new Writer()
+            .Typed("id", Id(r.Id)).Typed("type", "recording").Text("name", r.Name).Text("device", r.Device).Text("source_name", r.SourceName)
+            .Text("source_format", r.SourceFormat)
+            .FlowMap("range", r.Range is { } range ? new Writer().Typed("from", Str(range.From)).Typed("to", Str(range.To)) : null)
+            .List("origins", r.Origins, o => new Writer().Text("kind", o.Kind).Text("name", o.Name).Typed("trip", o.Trip is { } t ? Id(t) : null)
+                .Typed("item", o.Item?.ToString("D")).Text("file", o.File).Bool("gone", o.Gone).Build() with { Flow = true })
+            .Suggestible("reference_only", r.ReferenceOnly, v => YamlTree.Typed(v ? "true" : "false"), false)
+            .Typed("same_as", r.SameAs is { } same ? Id(same) : null);
+        if (r.JoinGroup.Value is not null || r.JoinGroup.Suggestion is not null || r.JoinGroup.IsOverridden)
+        {
+            w.Suggestible("join_group", r.JoinGroup, v => v is { } g ? YamlTree.Typed(g.ToString("D")) : new UnknownScalar(null), null);
+        }
+        return w.Number("accuracy_m", r.Accuracy)
+            .FlowMap("original", Hash(r.Original))
+            .List("segments", r.Segments, g => new Writer().List("points", g.Points, Point, keepEmpty: true).Build())
+            .List("markers", r.Markers, m => new Writer().Text("name", m.Name).Number("latitude", m.Latitude).Number("longitude", m.Longitude)
+                .Typed("time", m.Time is { } t ? Str(t) : null).Build() with { Flow = true })
+            .List("activities", r.Activities, a => new Writer().Typed("from", Str(a.From)).Typed("to", Str(a.To)).Text("kind", a.Kind).Build() with { Flow = true })
+            .Rest(r.Extensions)
+            .Build();
+    }
+
+    public static Recording ReadRecording(UnknownMapping root, string path)
+    {
+        var f = new Fields(root, path);
+        f.Node("type");
+        var range = f.OptMap("range");
+        return new Recording
+        {
+            Id = f.Parse("id", ParseId<Recording>),
+            Name = f.Text("name"),
+            Device = f.OptText("device"),
+            SourceName = f.OptText("source_name"),
+            SourceFormat = f.Text("source_format"),
+            Range = range is null ? null : new TimeRange(range.Parse("from", ParseInstant), range.Parse("to", ParseInstant)),
+            Origins = f.List("origins", o => new RecordingOrigin(o.Text("kind"), o.OptText("name"), o.OptParse("trip", ParseId<TripLink>),
+                o.OptParse("item", ParseGuid), o.OptText("file"), o.Bool("gone", false))),
+            ReferenceOnly = f.Suggestible("reference_only", (_, _, n) => ParseBool(Scalar(n)), false)!,
+            SameAs = f.OptParse("same_as", ParseId<Recording>),
+            JoinGroup = JoinGroup(f),
+            Accuracy = f.OptParse("accuracy_m", ParseDouble),
+            Original = ReadHash(f.Map("original")),
+            Segments = f.List("segments", g => new RecordingSegment(g.Values("points", ReadRecordedPoint))),
+            Markers = f.List("markers", m => new RecordingMarker(m.OptText("name"), m.Parse("latitude", ParseDouble), m.Parse("longitude", ParseDouble), m.OptParse("time", ParseInstant))),
+            Activities = f.List("activities", a => new RecordingActivity(a.Parse("from", ParseInstant), a.Parse("to", ParseInstant), a.Text("kind"))),
+            Extensions = f.Rest(),
+        };
+    }
+
+    /// <summary>The join group; an explicit <c>join_group: null</c> is a declined suggestion, not a missing value.</summary>
+    private static Suggested<Guid?> JoinGroup(Fields f)
+    {
+        var declined = f.Has("join_group") && f.Node("join_group") is null;
+        var read = f.Suggestible<Guid?>("join_group", (_, _, n) => n is UnknownScalar { Value: { } v } ? ParseGuid(v) : null, null) ?? new Suggested<Guid?>(null);
+        return declined ? read with { Value = null } : read;
+    }
+
+    private static UnknownNode Point(RecordedPoint p)
+    {
+        var values = new List<UnknownNode> { p.Time is { } t ? YamlTree.Typed(Str(t)) : new UnknownScalar(null), YamlTree.Typed(Str(p.Latitude)), YamlTree.Typed(Str(p.Longitude)) };
+        if (p.Elevation is { } e) values.Add(YamlTree.Typed(Str(e)));
+        return new UnknownSequence(values.ToValueList(), Flow: true);
+    }
+
+    private static RecordedPoint ReadRecordedPoint(UnknownNode node, string at)
+    {
+        if (node is not UnknownSequence { Items.Count: 3 or 4 } s || s.Items.Skip(1).Any(i => i is not UnknownScalar { Value: not null }) || s.Items[0] is not UnknownScalar first)
+        {
+            throw new ProjectFormatException("schema.shape", $"{at}: a point is [time, latitude, longitude] or [time, latitude, longitude, elevation]; the time may be null.");
+        }
+        var v = s.Items.Skip(1).Select(i => ((UnknownScalar)i).Value!).ToArray();
+        try
+        {
+            return new RecordedPoint(first.Value is { } t ? ParseInstant(t) : null, ParseDouble(v[0]), ParseDouble(v[1]), v.Length == 3 ? ParseDouble(v[2]) : null);
+        }
+        catch (Exception e) when (e is System.FormatException or NodaTime.Text.UnparsableValueException)
+        {
+            throw new ProjectFormatException("schema.value", $"{at}: [{first.Value}, {string.Join(", ", v)}] is not a valid point.");
+        }
+    }
+
     // ---- document/trip/<id>.yaml ----
 
     public static UnknownMapping WriteTripSnapshot(TripSnapshot t) => new Writer()

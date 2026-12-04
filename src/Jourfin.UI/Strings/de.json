@@ -505,5 +505,11 @@
   "Cli.Help.FromTrip": "--from-trip: einen Jourfold-Reiseordner verknüpfen; der Name ist sonst der des Ordners.",
   "Cli.New.NotATrip": "{0} enthält keine Reise (keine travel.yaml).",
   "Cli.New.TripUnreadable": "Die Reise konnte nicht gelesen werden: {0}",
-  "StoryboardIntroTrip": "Ein Kapitel pro Reisetag, benannt nach seinen Orten. Benennen Sie sie um, wie Sie mögen; Ihre Titel bleiben, wenn sich die Reise ändert."
+  "StoryboardIntroTrip": "Ein Kapitel pro Reisetag, benannt nach seinen Orten. Benennen Sie sie um, wie Sie mögen; Ihre Titel bleiben, wenn sich die Reise ändert.",
+  "Command.ImportRecordings": "Aufzeichnungen importieren",
+  "Command.RemoveRecording": "Aufzeichnung entfernen",
+  "Command.ResolveDuplicate": "Eine Aufzeichnung behalten",
+  "Command.KeepRecordingsSeparate": "Aufzeichnungen getrennt lassen",
+  "Suggestion.SameWay": "Sieht aus wie derselbe Weg wie eine andere Aufzeichnung; die genauere wird verwendet.",
+  "Suggestion.JoinRecordings": "Aufzeichnungen eines Geräts, die zeitlich aufeinander folgen."
 }

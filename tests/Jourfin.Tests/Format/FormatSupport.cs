@@ -78,7 +78,8 @@ public static class FormatSupport
             var item = m with { Hash = assets.Add(Encoding.UTF8.GetBytes($"pixels of {m.Name} {m.Id}")) };
             return item.Motion is { } clip ? item with { Motion = clip with { Hash = assets.Add(Encoding.UTF8.GetBytes($"clip of {m.Id}")) } } : item;
         }).ToValueList();
-        return (project with { Library = library }, assets);
+        var recordings = project.Recordings.Select(r => r with { Original = assets.Add(Encoding.UTF8.GetBytes($"<gpx>{r.Id}</gpx>")) }).ToValueList();
+        return (project with { Library = library, Recordings = recordings }, assets);
     }
 
     /// <summary>Packs a fixture source folder into a <c>.jourfin</c> file the way the format lays it out.</summary>

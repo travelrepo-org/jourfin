@@ -67,7 +67,9 @@ public static class RecordingSamples
     /// <summary>A Records.json of the older Takeout: the walk plus two months of points around Tokyo and Kyoto.</summary>
     public static byte[] GoogleRecords(IReadOnlyList<GeoSample> walk)
     {
-        var others = Enumerable.Range(0, 60 * 24).Select(i => new GeoSample(Instant.FromUtc(2027, 3, 1, 0, 0) + Duration.FromHours(i), 35.6812 + (i % 7) * 0.001, 139.7671, null, 20));
+        // Two months of hourly points around Tokyo Station, made up.
+        (double Lat, double Lon) tokyo = (35.6812, 139.7671);
+        var others = Enumerable.Range(0, 60 * 24).Select(i => new GeoSample(Instant.FromUtc(2027, 3, 1, 0, 0) + Duration.FromHours(i), tokyo.Lat + (i % 7) / 1000.0, tokyo.Lon, null, 20));
         var all = others.Where(o => o.Time < Start - Duration.FromHours(12) || o.Time > Start + Duration.FromHours(24)).Concat(walk.Select(w => w with { Accuracy = 10 })).OrderBy(p => p.Time);
         return Encoding.UTF8.GetBytes("""{"locations":["""
             + string.Join(",", all.Select(p => $$"""{"latitudeE7":{{(long)Math.Round(p.Latitude * 1e7)}},"longitudeE7":{{(long)Math.Round(p.Longitude * 1e7)}},"accuracy":{{F(p.Accuracy ?? 20)}},{{(p.Elevation is { } e ? $"\"altitude\":{F(e)}," : "")}}"timestamp":"{{T(p.Time!.Value)}}"}"""))

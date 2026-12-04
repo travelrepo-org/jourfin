@@ -297,6 +297,7 @@ public static class ProjectFile
             if (docs.TryGetValue(Layout.Storyboard, out var storyboard)) project = project with { Storyboard = Codec.ReadStoryboard(storyboard) };
             project = project with
             {
+                Recordings = docs.Where(d => IsIn(d.Key, Layout.Recordings)).Select(d => Codec.ReadRecording(d.Value, d.Key)).OrderBy(r => r.Id).ToValueList(),
                 TripSnapshots = docs.Where(d => IsIn(d.Key, Layout.Trips)).Select(d => Codec.ReadTripSnapshot(d.Value, d.Key)).OrderBy(t => t.Id.Value).ToValueList(),
                 Tracks = docs.Where(d => IsIn(d.Key, Layout.Tracks)).Select(d => Codec.ReadTrack(d.Value, d.Key)).OrderBy(t => t.Id).ToValueList(),
                 Productions = docs.Where(d => IsIn(d.Key, Layout.Productions)).Select(d => Codec.ReadProduction(d.Value, d.Key))
@@ -332,6 +333,7 @@ public static class ProjectFile
         yield return (Layout.Media, new LibrarySection(p.Library, p.LibraryExtensions));
         yield return (Layout.Storyboard, p.Storyboard);
         foreach (var trip in p.TripSnapshots) yield return (Layout.Trip(trip.Id), trip);
+        foreach (var recording in p.Recordings) yield return (Layout.Recording(recording.Id), recording);
         foreach (var track in p.Tracks) yield return (Layout.Track(track.Id), track);
         foreach (var production in p.Productions) yield return (Layout.Production(production.Id), production);
     }
@@ -349,6 +351,7 @@ public static class ProjectFile
             Layout.Project => Codec.WriteProject(p),
             Layout.Media => Codec.WriteLibrary(p),
             Layout.Storyboard => Codec.WriteStoryboard(p.Storyboard),
+            _ when IsIn(name, Layout.Recordings) => Codec.WriteRecording(p.Recordings.First(r => Layout.Recording(r.Id) == name)),
             _ when IsIn(name, Layout.Trips) => Codec.WriteTripSnapshot(p.TripSnapshots.First(t => Layout.Trip(t.Id) == name)),
             _ when IsIn(name, Layout.Tracks) => Codec.WriteTrack(p.Tracks.First(t => Layout.Track(t.Id) == name)),
             _ => Codec.WriteProduction(p.Productions.First(x => Layout.Production(x.Id) == name)),
@@ -428,7 +431,7 @@ public static class ProjectFile
     }
 
     private static IEnumerable<ZipArchiveEntry> UnknownDocuments(ZipArchive? source, List<(string Name, byte[] Bytes)> written) =>
-        source is null ? [] : source.Entries.Where(e => IsDocument(e.FullName) && written.All(d => d.Name != e.FullName) && !IsIn(e.FullName, Layout.Trips) && !IsIn(e.FullName, Layout.Tracks) && !IsIn(e.FullName, Layout.Productions) && !IsKnownDocument(e.FullName));
+        source is null ? [] : source.Entries.Where(e => IsDocument(e.FullName) && written.All(d => d.Name != e.FullName) && !IsIn(e.FullName, Layout.Trips) && !IsIn(e.FullName, Layout.Recordings) && !IsIn(e.FullName, Layout.Tracks) && !IsIn(e.FullName, Layout.Productions) && !IsKnownDocument(e.FullName));
 
     private static bool IsKnownDocument(string name) => name is Layout.Manifest or Layout.Project or Layout.Media or Layout.Storyboard;
 
@@ -449,6 +452,7 @@ public static class ProjectFile
         var required = project.Library.Where(m => m.Stored == StoredForm.Original).Select(m => m.Hash)
             .Concat(project.Library.Where(m => m.Stored == StoredForm.Original && m.Motion is not null).Select(m => m.Motion!.Hash))
             .Concat(project.Tracks.Where(t => t.Original is not null).Select(t => t.Original!))
+            .Concat(project.Recordings.Select(r => r.Original))
             .Concat(project.Fonts.Select(f => f.File))
             .Distinct().ToList();
         var existing = new Dictionary<ContentHash, ZipArchiveEntry>();

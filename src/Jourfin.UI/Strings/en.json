@@ -505,5 +505,11 @@
   "Cli.Help.FromTrip": "--from-trip: link a Jourfold trip folder; the name defaults to the folder's.",
   "Cli.New.NotATrip": "{0} holds no trip (no travel.yaml).",
   "Cli.New.TripUnreadable": "The trip could not be read: {0}",
-  "StoryboardIntroTrip": "One chapter per trip day, named after its places. Rename them as you like; your titles stay when the trip changes."
+  "StoryboardIntroTrip": "One chapter per trip day, named after its places. Rename them as you like; your titles stay when the trip changes.",
+  "Command.ImportRecordings": "Import recordings",
+  "Command.RemoveRecording": "Remove recording",
+  "Command.ResolveDuplicate": "Keep one recording",
+  "Command.KeepRecordingsSeparate": "Keep recordings separate",
+  "Suggestion.SameWay": "Looks like the same way as another recording; the more precise one is used.",
+  "Suggestion.JoinRecordings": "Recordings of one device that follow each other in time."
 }

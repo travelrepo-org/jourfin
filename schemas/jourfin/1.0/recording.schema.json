@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/travelrepo-org/jourfin/schemas/jourfin/1.0/recording.schema.json",
+  "title": "document/recordings/<id>.yaml",
+  "description": "An imported recording, unchanged (PROJECT_FORMAT.md §3.3, TRACKS.md §2). The original file is an asset.",
+  "type": "object",
+  "required": ["id", "type", "name", "source_format", "original"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "type": { "const": "recording" },
+    "name": { "type": "string" },
+    "device": { "type": "string" },
+    "source_name": { "type": "string" },
+    "source_format": { "type": "string" },
+    "range": {
+      "type": "object", "required": ["from", "to"],
+      "properties": { "from": { "$ref": "common.schema.json#/$defs/instant" }, "to": { "$ref": "common.schema.json#/$defs/instant" } }
+    },
+    "origins": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["kind"],
+        "properties": {
+          "kind": { "type": "string" },
+          "name": { "type": "string" },
+          "trip": { "$ref": "common.schema.json#/$defs/id" },
+          "item": { "$ref": "common.schema.json#/$defs/id" },
+          "file": { "type": "string" },
+          "gone": { "type": "boolean" }
+        }
+      }
+    },
+    "reference_only": { "type": "boolean" },
+    "reference_only_suggestion": { "$ref": "common.schema.json#/$defs/suggestion" },
+    "reference_only_by": { "$ref": "common.schema.json#/$defs/by" },
+    "same_as": { "$ref": "common.schema.json#/$defs/id" },
+    "join_group": { "oneOf": [{ "$ref": "common.schema.json#/$defs/id" }, { "type": "null" }] },
+    "join_group_suggestion": { "$ref": "common.schema.json#/$defs/suggestion" },
+    "join_group_by": { "$ref": "common.schema.json#/$defs/by" },
+    "accuracy_m": { "type": "number", "minimum": 0 },
+    "original": { "$ref": "common.schema.json#/$defs/hash" },
+    "segments": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["points"],
+        "properties": {
+          "points": {
+            "type": "array",
+            "items": {
+              "type": "array", "minItems": 3, "maxItems": 4,
+              "prefixItems": [
+                { "oneOf": [{ "$ref": "common.schema.json#/$defs/instant" }, { "type": "null" }] },
+                { "type": "number", "minimum": -90, "maximum": 90 },
+                { "type": "number", "minimum": -180, "maximum": 180 },
+                { "type": "number" }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "markers": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["latitude", "longitude"],
+        "properties": {
+          "name": { "type": "string" },
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+          "time": { "$ref": "common.schema.json#/$defs/instant" }
+        }
+      }
+    },
+    "activities": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["from", "to", "kind"],
+        "properties": { "from": { "$ref": "common.schema.json#/$defs/instant" }, "to": { "$ref": "common.schema.json#/$defs/instant" }, "kind": { "type": "string" } }
+      }
+    },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  }
+}

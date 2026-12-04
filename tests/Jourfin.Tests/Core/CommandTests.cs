@@ -18,6 +18,20 @@ public sealed class CommandTests
     /// <summary>One valid example of every command type, applied to <see cref="Start"/> (or the blank document).</summary>
     public static TheoryData<string> Examples => [.. ExampleCommands().Keys];
 
+    private static Recording Walk(int id, string name) => new()
+    {
+        Id = IdOf<Recording>(id),
+        Name = "Nara Park",
+        SourceName = name,
+        SourceFormat = name[(name.LastIndexOf('.') + 1)..],
+        Origins = [RecordingOrigin.Import(name)],
+        JoinGroup = Suggested<Guid?>.Of(new Suggestion<Guid?>(IdOf<Recording>(912).Value, SuggestionBasis.Content, 0.7, "Suggestion.JoinRecordings")),
+        Original = new ContentHash("sha256", new string((char)('a' + id % 6), 64)),
+        Segments = [new RecordingSegment([new RecordedPoint(Instant.FromUtc(2027, 4, 8, 1, 0), 34.6851, 135.843, 100), new RecordedPoint(Instant.FromUtc(2027, 4, 8, 1, 1), 34.68523, 135.84289, 100.4)])],
+    };
+
+    private static Project WithWalks() => new ImportRecordings([Walk(910, "nara.gpx"), Walk(911, "nara.fit")]).Apply(Start).Document;
+
     private static Dictionary<string, (Project Before, DocumentCommand Command)> ExampleCommands()
     {
         var kyoto = IdOf<Chapter>(20);
@@ -43,6 +57,14 @@ public sealed class CommandTests
             (Start, new SetStorageMode(StorageMode.Linked)),
             (Start, new AddTripLink(new TripLink { Id = IdOf<TripLink>(5), Path = "/trips/Autumn in Hamburg", Follow = TripFollow.Off }, IdOf<TripLink>(4))),
             (new AddTripLink(new TripLink { Id = IdOf<TripLink>(5), Path = "/trips/Autumn in Hamburg" }).Apply(Start).Document, new RemoveTripLink(IdOf<TripLink>(5))),
+            (Start, new ImportRecordings([Walk(910, "nara.gpx"), Walk(911, "nara.fit")])),
+            (WithWalks(), new RemoveImportedRecordings([IdOf<Recording>(910)])),
+            (WithWalks(), new RemoveRecording(IdOf<Recording>(910))),
+            (Start, new RestoreRecording(Walk(910, "nara.gpx"), null)),
+            (WithWalks(), new ResolveDuplicate(IdOf<Recording>(911), IdOf<Recording>(910))),
+            (WithWalks(), new KeepRecordingsSeparate(IdOf<Recording>(912).Value)),
+            (WithWalks(), new SetRecordingOrigins(IdOf<Recording>(910), [RecordingOrigin.Import("nara.gpx"), RecordingOrigin.FromTrip(IdOf<TripLink>(4), IdOf<TripLink>(904).Value, "assets/sha256/aa/aa", "nara.gpx")])),
+            (WithWalks(), new RestoreRecordings([Walk(910, "nara.gpx") with { Name = "Walk in Nara Park" }])),
             (Start, new UpdateTripLink(new TripLink { Id = IdOf<TripLink>(4), Path = "/trips/Spring in Japan", Commit = "3f9c1e0", Variant = "main", Follow = TripFollow.Changes })),
             (Start, new SetTripSnapshot(IdOf<TripLink>(4), new TripSnapshot
             {
