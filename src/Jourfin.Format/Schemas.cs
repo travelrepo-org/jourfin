@@ -29,6 +29,7 @@ public static partial class Schemas
         Layout.Project => "project",
         Layout.Media => "media",
         Layout.Storyboard => "storyboard",
+        _ when entry.StartsWith(Layout.Trips, StringComparison.Ordinal) => "trip",
         _ when entry.StartsWith(Layout.Tracks, StringComparison.Ordinal) => "track",
         _ when entry.StartsWith(Layout.Productions, StringComparison.Ordinal) => "production",
         _ => null,

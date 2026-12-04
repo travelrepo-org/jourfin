@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Jourfin.Core;
 using Jourfin.Core.Model;
+using TripStatusKind = Jourfin.Application.Trips.TripStatus;
 using Jourfin.UI;
 
 namespace Jourfin.Desktop;
@@ -52,7 +53,7 @@ public static class PageViews
         }
         return m.Page switch
         {
-            "Trips" => Ui.EmptyState("map-pin", s["TripsEmptyTitle"], s["TripsEmptyBody"], Action("LinkTrip", "plus", null)),
+            "Trips" => Ui.EmptyState("map-pin", s["TripsEmptyTitle"], s["TripsEmptyBody"], Action("LinkTrip", "plus", m.Workspace.ReadOnly ? null : () => m.LinkTripAsync())),
             "Photos" => Ui.EmptyState("images", s["PhotosEmptyTitle"], s["PhotosEmptyBody"], Action("AddPhotos", "plus", m.AddPhotosAsync), Action("AddSource", "folder-open", m.AddSourceAsync, false)),
             "Sources" => Ui.EmptyState("folder", s["SourcesEmptyTitle"], s["SourcesEmptyBody"], Action("AddSource", "plus", m.AddSourceAsync)),
             "Tracks" => Ui.EmptyState("route", s["TracksEmptyTitle"], s["TracksEmptyBody"], Action("AddTrack", "plus", null)),
@@ -144,13 +145,21 @@ public static class PageViews
         var list = Ui.V(6);
         list.MaxWidth = 760;
         list.HorizontalAlignment = HorizontalAlignment.Left;
-        list.Children.Add(Ui.Text(s["StoryboardIntro"], "muted").Also(t => t.TextWrapping = TextWrapping.Wrap).Margin(0, 0, 0, 8));
-        foreach (var c in m.Workspace!.Document.Storyboard.Chapters)
+        var d = m.Workspace!.Document;
+        list.Children.Add(Ui.Text(d.Trips.Count > 0 ? s["StoryboardIntroTrip"] : s["StoryboardIntro"], "muted").Also(t => t.TextWrapping = TextWrapping.Wrap).Margin(0, 0, 0, 8));
+        foreach (var c in d.Storyboard.Chapters)
         {
             var origin = c.Title.IsOverridden || c.Title.Suggestion is null ? s["ByHand"] : s["Suggested"];
+            var line = s.Format("ChapterLine", c.Media.Value.Count, origin);
+            var days = c.Span.Value.Days;
+            if (days.Count > 0)
+            {
+                var when = days.Count == 1 ? days[0].ToString("ddd d MMM", s.Culture) : days.Min().ToString("d MMM", s.Culture) + " – " + days.Max().ToString("d MMM", s.Culture);
+                line = when + " · " + line;
+            }
             var row = new Button
             {
-                Content = Ui.Columns("Auto,*,Auto", Ui.Icon("layout-grid", 17, "Accent"), Ui.V(1, Ui.Line(c.Title.Value, "title"), Ui.Text(s.Format("ChapterLine", c.Media.Value.Count, origin), "caption")).Margin(12, 0), Ui.Icon("chevron-right", 14, "Text.Subtle")),
+                Content = Ui.Columns("Auto,*,Auto", Ui.Icon("layout-grid", 17, "Accent"), Ui.V(1, Ui.Line(c.Title.Value, "title"), Ui.Text(line, "caption")).Margin(12, 0), Ui.Icon("chevron-right", 14, "Text.Subtle")),
                 Tag = c.Id.Value,
             }.Classed("row").Named(c.Title.Value);
             if (m.Selection?.Id == c.Id.Value) row.Classes.Add("selected");
@@ -160,20 +169,99 @@ public static class PageViews
         return list;
     }
 
+    /// <summary>
+    /// The linked trips (T04 §6): each with its dates, zone, what it holds and how it stands, with Update, Use them
+    /// now, how to follow it, Open in Jourfold and Unlink.
+    /// </summary>
     private static Control Trips(MainWindow w)
     {
         var m = w.Model;
         var s = m.Strings;
+        var d = m.Workspace!.Document;
+        var writable = !m.Workspace.ReadOnly;
         var list = Ui.V(10);
-        list.MaxWidth = 760;
+        list.MaxWidth = 820;
         list.HorizontalAlignment = HorizontalAlignment.Left;
-        foreach (var t in m.Workspace!.Document.Trips)
+        foreach (var t in d.Trips)
         {
-            var exists = Directory.Exists(t.Path);
-            list.Children.Add(Ui.Card(Ui.Columns("Auto,*", Ui.Icon("map-pin", 20, "Accent"), Ui.V(3,
-                Ui.Text(Path.GetFileName(t.Path.TrimEnd('/', '\\')), "title"),
-                Ui.Text(t.Path, "caption"),
-                Ui.Text(exists ? s["TripReadIn02"] : s["TripFolderMissing"], exists ? "muted" : "caption").Also(x => x.TextWrapping = TextWrapping.Wrap)).Margin(12, 0, 0, 0)), 14));
+            var snapshot = d.TripSnapshots.FirstOrDefault(x => x.Id == t.Id);
+            var state = m.TripState(t.Id);
+            var title = ShellModel.TripTitle(d, t.Id);
+
+            var facts = new List<string>();
+            if (snapshot?.Start is { } first && snapshot.End is { } last)
+            {
+                facts.Add(first == last ? first.ToString("D", s.Culture) : first.ToString("d MMM", s.Culture) + " – " + last.ToString("d MMM yyyy", s.Culture));
+            }
+            if (snapshot?.Zone is { } zone) facts.Add(zone);
+            if (snapshot is not null)
+            {
+                facts.Add(s.Format("TripDays", snapshot.Days.Count));
+                facts.Add(s.Format("TripPlaces", snapshot.Places.Count));
+                if (snapshot.Legs.Count > 0) facts.Add(s.Format("TripJourneys", snapshot.Legs.Count));
+                if (snapshot.People.Count > 0) facts.Add(string.Join(", ", snapshot.People.Select(p => p.Name)));
+            }
+
+            var (icon, tone, line) = state.Status switch
+            {
+                TripStatusKind.Missing => ("triangle-alert", "Warning", s["TripFolderMissingSnapshot"]),
+                TripStatusKind.Changed => ("refresh-cw", "Info", s["TripChangedNotFollowing"]),
+                TripStatusKind.Unsaved => ("pencil", "Info", s["TripUnsavedChanges"]),
+                _ when t.Unsaved => ("pencil", "Text.Subtle", s["TripVersionPlusUnsaved"]),
+                _ => ("circle-check", "Success", s["TripUpToDate"]),
+            };
+            var version = m.ShowIds && t.Commit is { Length: >= 7 } commit ? s.Format("TripVersionIs", commit[..7], t.Variant ?? "") : null;
+
+            var actions = Ui.Flow(6);
+            if (writable && state.Status != TripStatusKind.Missing)
+            {
+                var update = Ui.Button(state.Status == TripStatusKind.Unsaved ? s["UseThemNow"] : s["Command.UpdateFromTrip"], "refresh-cw", state.Status is TripStatusKind.Changed or TripStatusKind.Unsaved ? "primary" : "", "compact");
+                update.Click += async (_, _) => await m.UpdateTripAsync(t.Id, unsaved: state.Status == TripStatusKind.Unsaved);
+                actions.Children.Add(update);
+            }
+            if (m.Jourfold.Executable is not null && state.Status != TripStatusKind.Missing)
+            {
+                var open = Ui.Button(s["OpenInJourfold"], "external-link", "compact");
+                open.Click += (_, _) => m.OpenTripInJourfold(t.Id);
+                actions.Children.Add(open);
+            }
+            if (writable)
+            {
+                var choices = new[]
+                {
+                    new Choice(nameof(TripFollow.Versions), s["FollowVersions"]),
+                    new Choice(nameof(TripFollow.Changes), s["FollowChanges"]),
+                    new Choice(nameof(TripFollow.Off), s["FollowOff"]),
+                };
+                var follow = new ComboBox { ItemsSource = choices, SelectedItem = choices.First(c => c.Id == t.Follow.ToString()), MinWidth = 200, DisplayMemberBinding = new Avalonia.Data.Binding(nameof(Choice.Label)) };
+                AutomationProperties.SetName(follow, s["FollowTrip"]);
+                ToolTip.SetTip(follow, s["FollowTripHint"]);
+                follow.SelectionChanged += async (_, _) =>
+                {
+                    if (follow.SelectedItem is Choice c && c.Id != t.Follow.ToString()) await m.SetTripFollowAsync(t.Id, Enum.Parse<TripFollow>(c.Id));
+                };
+                actions.Children.Add(follow);
+                var unlink = Ui.Button(s["Unlink"], "unlink", "ghost", "compact");
+                unlink.Click += async (_, _) => await m.UnlinkTripAsync(t.Id);
+                actions.Children.Add(unlink);
+            }
+
+            // The folder is a detail: shown when it is missing, otherwise on hover.
+            var heading = Ui.Text(title, "title");
+            ToolTip.SetTip(heading, t.Path);
+            var body = Ui.V(4,
+                heading,
+                Ui.Text(string.Join(" · ", facts), "muted").Also(x => x.TextWrapping = TextWrapping.Wrap),
+                state.Status == TripStatusKind.Missing ? Ui.Text(t.Path, "caption").Also(x => x.TextTrimming = TextTrimming.PrefixCharacterEllipsis) : null,
+                Ui.H(6, Ui.Icon(icon, 14, tone), Ui.Text(line, tone == "Warning" ? "warning" : "caption").Also(x => x.TextWrapping = TextWrapping.Wrap), version is null ? null : Ui.Text(version, "caption")),
+                actions.Margin(0, 6, 0, 0));
+            var card = Ui.Card(Ui.Columns("Auto,*", Ui.Icon("map-pin", 20, "Accent"), body.Margin(12, 0, 0, 0)), 14);
+            AutomationProperties.SetName(card, title + ", " + line);
+            list.Children.Add(card);
+        }
+        if (writable)
+        {
+            list.Children.Add(Ui.Button(s["LinkAnotherTrip"], "plus", "primary").Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Click += async (_, _) => await m.LinkTripAsync(); }));
         }
         return list;
     }

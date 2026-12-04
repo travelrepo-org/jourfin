@@ -1,0 +1,78 @@
+id: 01a1fdc8-2763-7172-bd8e-d9bd2c94ec8b
+type: trip_snapshot
+trip: 01a1fdc8-2500-7d60-9e73-93281dba6ac9
+title: Summer in New Zealand
+start: 2028-01-18
+end: 2028-01-20
+timezone: Pacific/Auckland
+places:
+  - id: 01a1fdc8-25f8-74e4-9c02-2092b6283ce2
+    name: Wellington Ferry Terminal
+    latitude: -41.273
+    longitude: 174.784
+    timezone: Pacific/Auckland
+  - id: 01a1fdc8-25f8-76ab-8ec1-f9c4f744935b
+    name: Auckland Airport
+    latitude: -37.0082
+    longitude: 174.785
+    timezone: Pacific/Auckland
+  - id: 01a1fdc8-25f8-79c4-8e83-56c3f2ee1d0f
+    name: Picton Ferry Terminal
+    latitude: -41.2906
+    longitude: 174.001
+    timezone: Pacific/Auckland
+  - id: 01a1fdc8-25f8-7d5f-aa27-fe8f80d27b3c
+    name: Vancouver International Airport
+    latitude: 49.1967
+    longitude: -123.1815
+    timezone: America/Vancouver
+days:
+  - date: 2028-01-18
+    items:
+      - id: 01a1fdc8-25f9-74f3-9236-7176c54cb2d1
+        title: Ferry to Wellington
+        kind: transport
+        start: 2028-01-17T20:00:00Z
+        end: 2028-01-17T23:30:00Z
+        place: 01a1fdc8-25f8-74e4-9c02-2092b6283ce2
+        files:
+          - path: assets/sha256/6b/6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0
+            name: ferry-ticket.png
+            media_type: image/png
+            hash: {algorithm: sha256, value: 6b7fa434f92a8b80aab02d9bf1a12e49ffcae424e4013a1c4f68b67e3d2bbcd0}
+            length: 70
+  - date: 2028-01-19
+    items:
+      - id: 01a1fdc8-2607-7106-8612-ff863af1b942
+        title: Flight to Auckland
+        kind: transport
+        start: 2028-01-18T21:00:00Z
+        end: 2028-01-18T22:05:00Z
+        place: 01a1fdc8-25f8-76ab-8ec1-f9c4f744935b
+  - date: 2028-01-20
+    items:
+      - id: 01a1fdc8-2607-7df7-be14-351d6215312f
+        title: Flight to Vancouver
+        kind: transport
+        start: 2028-01-20T06:30:00Z
+        end: 2028-01-20T19:30:00Z
+        place: 01a1fdc8-25f8-7d5f-aa27-fe8f80d27b3c
+legs:
+  - id: 01a1fdc8-25f9-74f3-9236-7176c54cb2d1
+    kind: ferry
+    from: 01a1fdc8-25f8-79c4-8e83-56c3f2ee1d0f
+    to: 01a1fdc8-25f8-74e4-9c02-2092b6283ce2
+    start: 2028-01-17T20:00:00Z
+    end: 2028-01-17T23:30:00Z
+  - id: 01a1fdc8-2607-7106-8612-ff863af1b942
+    kind: flight
+    from: 01a1fdc8-25f8-74e4-9c02-2092b6283ce2
+    to: 01a1fdc8-25f8-76ab-8ec1-f9c4f744935b
+    start: 2028-01-18T21:00:00Z
+    end: 2028-01-18T22:05:00Z
+  - id: 01a1fdc8-2607-7df7-be14-351d6215312f
+    kind: flight
+    from: 01a1fdc8-25f8-76ab-8ec1-f9c4f744935b
+    to: 01a1fdc8-25f8-7d5f-aa27-fe8f80d27b3c
+    start: 2028-01-20T06:30:00Z
+    end: 2028-01-20T19:30:00Z

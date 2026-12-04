@@ -108,13 +108,7 @@ public sealed class TestWindow : IDisposable
     {
         Model.Dispose();
         Window.Close();
-        try
-        {
-            Directory.Delete(Data, recursive: true);
-        }
-        catch (IOException)
-        {
-        }
+        Jourfin.Tests.Format.TempFolder.Delete(Data);
     }
 }
 

@@ -40,6 +40,8 @@ public sealed record Applied(Project Document, DocumentCommand Inverse, ValueLis
 [JsonDerivedType(typeof(SetStorageMode), "set_storage_mode")]
 [JsonDerivedType(typeof(AddTripLink), "add_trip_link")]
 [JsonDerivedType(typeof(RemoveTripLink), "remove_trip_link")]
+[JsonDerivedType(typeof(UpdateTripLink), "update_trip_link")]
+[JsonDerivedType(typeof(SetTripSnapshot), "set_trip_snapshot")]
 [JsonDerivedType(typeof(AddSource), "add_source")]
 [JsonDerivedType(typeof(RemoveSource), "remove_source")]
 [JsonDerivedType(typeof(ImportMedia), "import_media")]

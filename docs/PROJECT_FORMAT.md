@@ -17,7 +17,7 @@ project.jourfin
 │   ├── media.yaml               media catalogue entries
 │   ├── recordings/<id>.yaml     one imported recording per file (segments and points; 1.1)
 │   ├── tracks/<id>.yaml         one track per file: parts, joins and filters (1.1; TRACKS.md)
-│   ├── trip/<id>.yaml           one imported trip skeleton per linked trip (days, places, legs, stays, people; 0.2)
+│   ├── trip/<id>.yaml           one snapshot per linked trip: days, places, legs, stays, people, attachments (§3.4; 0.2)
 │   ├── storyboard.yaml
 │   └── productions/<id>.yaml    one production per file, with its pages and elements
 ├── assets/sha256/ab/abcdef...   content-addressed binaries (photos, videos, clips, audio, SVG, GPX, fonts), stored
@@ -41,7 +41,7 @@ Rules:
   font) or when any document mentions its hash, so assets of data from a newer version stay. Others are
   dropped. A needed asset that is neither in the file nor provided stops the save with `asset.missing`;
   bytes that do not match their hash stop it with `asset.hash-mismatch`.
-- Documents and entries this version does not know (`document/trip/`, `templates/`, a tool's notes) are
+- Documents and entries this version does not know (`templates/`, a tool's notes) are
   carried over unchanged. `cache/` is not: it is derived and may be stale.
 - Paths are forward-slash, UTF-8, no `..`, no absolute paths. A reader rejects anything else.
 - Binary identity is the sha256 of the content; the same photo placed twice is stored once.
@@ -265,28 +265,52 @@ repository. Media items, chapters, legs and places carry the id of the trip they
 such as `{{trip.title}}` resolve to the chapter's trip, and `{{trips[]}}` lists all of them for a cover.
 
 ```yaml
+id: ...                       # the trip link's id: one snapshot per link
 type: trip_snapshot
-id: ...
+trip: ...                     # the trip's own id in TravelRepo
 title: Spring in Japan
-start: 2027-04-01
-end: 2027-04-14
+start: 2027-04-02
+end: 2027-04-09
 timezone: Asia/Tokyo
-people: [{id, name}]
-places: [{id, name, local_name, latitude, longitude, timezone}]
-days:
-  - date: 2027-04-03
-    items: [{id, title, kind, category, start, end, place, people}]
+people:
+  - {id: ..., name: Alex}
+places:
+  - {id, name, local_name, latitude, longitude, timezone}
+days:                         # every day from start to end, also days without plans, in the trip's zone
+  - date: 2027-04-05
+    items:
+      - id: ...
+        title: Kegon Falls
+        kind: nature          # TravelRepo's classification: transport, accommodation, food, sightseeing, …
+        category: nature      # as written in the trip, when it is
+        precision: day_part   # left out when exact; also approximate, window, all_day, group (a day trip)
+        start: 2027-04-05T04:30:00Z
+        end: 2027-04-05T06:00:00Z
+        timezone: Asia/Tokyo  # left out when it is the trip's
+        place: ...
+        people: [...]
+        files:                # attachments: a GPX of the walk (TRACKS.md §2.4), a ticket photo
+          - {path: assets/sha256/ab/ab…, name: kegon-falls.gpx, media_type: application/gpx+xml, hash: {algorithm: sha256, value: ab…}, length: 512}
+        parent: ...           # the item it belongs to, such as the day trip
+unscheduled: [...]            # items without a day yet, the same shape
 legs:                         # transport with both ends: for arcs and lines
   - {id, kind: flight, from: <place>, to: <place>, start, end}
 stays:
-  - {id, place, nights: [2027-04-01, 2027-04-02]}
+  - {id, place, nights: [2027-04-03, 2027-04-04, 2027-04-05]}
 ```
+
+Times are instants; `timezone` says where they are shown. An item is listed on the day it starts in its own zone,
+so the flight from Frankfurt at 13:20 is on the day it leaves. Cancelled items are left out. Attachments are
+described, not copied; T05 imports track files from them as recordings.
 
 The snapshot is derived and refreshed from the trip, automatically while Jourfin follows the trip's versions
 (`follow: versions`, the default; `changes` follows every save, `off` never) or when the user asks
 ("Update from trip" or "Use them now" for unsaved changes, recorded as `commit` plus `unsaved: true`); edits to the snapshot are
 not allowed. Chapters and captions that were derived from it keep a reference so they can be
-refreshed or kept.
+refreshed or kept: one chapter per trip day by default, titled from the day's places, all suggestions (GEO.md §7).
+A snapshot's unknown fields are kept while it is unchanged; refreshing derives it anew from the trip, so a field
+another version added is replaced with what this version derives. A version before 0.2 carries the document
+over unchanged.
 
 ### 3.5 Storyboard
 
@@ -501,9 +525,14 @@ their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 | `older-version` | An early 1.0 file without the language and the order of the outputs; the suite's test migration to 1.1 adds the language, so the migration pipeline is proven to run. |
 | `unknown-extensions` | Unknown fields at every level (manifest, entities, nested values such as a frame or a 360° keyframe, list items), vendor extensions, an element type this version does not know, an unknown source kind, a document (`document/acme-notes.yaml`), a trip snapshot and an embedded template. Everything survives opening and saving, also when its document is rewritten. |
 
-`tests/fixtures/tokyo/`, `hamburg/` and `new-zealand/` are placeholders for the trip-based fixtures of 0.2
-(Jourfold's sample trips with synthetic photos and tracks, a camera clock in the home zone, a date-line
-crossing). `every-template` for render tests comes with templates in 0.3.
+| `tokyo` | The sample trip "Spring in Japan" linked: its snapshot (eight days, a day trip with its parts, a day part and an all-day item, two flights across zones, three trains, two stays, a GPX and a ticket photo attached), one chapter per day. |
+| `hamburg` | "Autumn in Hamburg" linked: a night walk in the hour that happens twice when summer time ends, a day without plans that still gets a chapter. |
+| `new-zealand` | "Summer in New Zealand" linked: the Picton–Wellington ferry and a flight from Auckland across the date line that lands on the same date it left. |
+
+The three trip fixtures are written by `TripProjectFixtures` from the TravelRepo trips the tests build
+(`tests/fixtures/trips/README.md`); `JOURFIN_UPDATE_FIXTURES=1` writes them again, otherwise the test checks
+they still say what a fresh link says. Photos and tracks join them with T05 and T06. `every-template` for render
+tests comes with templates in 0.3.
 
 **The conformance suite** (`tests/Jourfin.Tests/Conformance`, `dotnet test --filter Category=Conformance`)
 puts every fixture through the same checks: it validates with exactly the expected diagnostics, opens, saves
@@ -522,6 +551,9 @@ code.
   (points) to `recordings/` and creates a track with one recording part for it. Files that use track recipes
   list the feature `tracks` in `features`, so Jourfin 0.1 opens them read-only instead of misreading them.
   Fixture pair `older-version-track` (before, after) and fixture `tracks`.
+  Also in 1.1, with no migration and no feature flag: `document/trip/<id>.yaml` is read and written with its
+  schema (`trip.schema.json`, §3.4). Jourfin 0.1 already carried these documents over unchanged, so an older
+  version keeps them and only does not show them. Fixtures `tokyo`, `hamburg`, `new-zealand`.
 
 - 1.0 (draft): initial. Fixed in 0.1: fonts in `project.yaml` with bytes in the asset store; `outputs`
   orders the productions; suggested values as value, `_suggestion` and `_by`; an unknown element type is

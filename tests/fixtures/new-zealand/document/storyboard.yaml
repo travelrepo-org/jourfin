@@ -1,0 +1,53 @@
+type: storyboard
+chapters:
+  - id: 01a1fdc8-27b9-71e0-84bb-de9a84f18670
+    type: chapter
+    title: "Picton Ferry Terminal → Wellington Ferry Terminal"
+    title_suggestion:
+      value: "Picton Ferry Terminal → Wellington Ferry Terminal"
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2028-01-18]
+    span_suggestion:
+      value:
+        days: [2028-01-18]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a1fdc8-2763-7172-bd8e-d9bd2c94ec8b
+  - id: 01a1fdc8-27be-7b7a-86fb-58680427cab5
+    type: chapter
+    title: "Wellington Ferry Terminal → Auckland Airport"
+    title_suggestion:
+      value: "Wellington Ferry Terminal → Auckland Airport"
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2028-01-19]
+    span_suggestion:
+      value:
+        days: [2028-01-19]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a1fdc8-2763-7172-bd8e-d9bd2c94ec8b
+  - id: 01a1fdc8-27be-7427-aa84-76b4b5680002
+    type: chapter
+    title: "Auckland Airport → Vancouver International Airport"
+    title_suggestion:
+      value: "Auckland Airport → Vancouver International Airport"
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2028-01-20]
+    span_suggestion:
+      value:
+        days: [2028-01-20]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a1fdc8-2763-7172-bd8e-d9bd2c94ec8b

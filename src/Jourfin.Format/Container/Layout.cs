@@ -25,6 +25,9 @@ public static partial class Layout
     /// <summary>The storyboard.</summary>
     public const string Storyboard = "document/storyboard.yaml";
 
+    /// <summary>The folder of trip snapshots, one per linked trip.</summary>
+    public const string Trips = "document/trip/";
+
     /// <summary>The folder of track documents.</summary>
     public const string Tracks = "document/tracks/";
 
@@ -36,6 +39,10 @@ public static partial class Layout
 
     /// <summary>Derived data that may be dropped; not carried over by a save.</summary>
     public const string Cache = "cache/";
+
+    /// <summary>The entry of a trip snapshot.</summary>
+    /// <param name="id">The trip link.</param>
+    public static string Trip(Id<TripLink> id) => $"{Trips}{id}.yaml";
 
     /// <summary>The entry of a track.</summary>
     /// <param name="id">The track.</param>

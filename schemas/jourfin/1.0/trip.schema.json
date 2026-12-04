@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/travelrepo-org/jourfin/schemas/jourfin/1.0/trip.schema.json",
+  "title": "document/trip/<id>.yaml",
+  "description": "A reduced copy of a linked trip, derived from the trip and never edited (PROJECT_FORMAT.md §3.4). The id is the trip link's.",
+  "type": "object",
+  "required": ["id", "type", "title"],
+  "properties": {
+    "id": { "$ref": "common.schema.json#/$defs/id" },
+    "type": { "const": "trip_snapshot" },
+    "trip": { "$ref": "common.schema.json#/$defs/id" },
+    "title": { "type": "string" },
+    "start": { "$ref": "common.schema.json#/$defs/date" },
+    "end": { "$ref": "common.schema.json#/$defs/date" },
+    "timezone": { "type": "string" },
+    "people": {
+      "type": "array",
+      "items": { "type": "object", "required": ["id", "name"], "properties": { "id": { "$ref": "common.schema.json#/$defs/id" }, "name": { "type": "string" } } }
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "name": { "type": "string" },
+          "local_name": { "type": "string" },
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+          "timezone": { "type": "string" }
+        }
+      }
+    },
+    "days": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["date"],
+        "properties": {
+          "date": { "$ref": "common.schema.json#/$defs/date" },
+          "items": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+        }
+      }
+    },
+    "unscheduled": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+    "legs": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "kind", "from", "to"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "kind": { "type": "string" },
+          "from": { "$ref": "common.schema.json#/$defs/id" },
+          "to": { "$ref": "common.schema.json#/$defs/id" },
+          "start": { "$ref": "common.schema.json#/$defs/instant" },
+          "end": { "$ref": "common.schema.json#/$defs/instant" }
+        }
+      }
+    },
+    "stays": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "place"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/id" },
+          "place": { "$ref": "common.schema.json#/$defs/id" },
+          "nights": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/date" } }
+        }
+      }
+    },
+    "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
+  },
+  "$defs": {
+    "item": {
+      "type": "object", "required": ["id", "title", "kind"],
+      "properties": {
+        "id": { "$ref": "common.schema.json#/$defs/id" },
+        "title": { "type": "string" },
+        "kind": { "type": "string" },
+        "category": { "type": "string" },
+        "precision": { "enum": ["exact", "approximate", "window", "day_part", "all_day", "unscheduled", "group"] },
+        "start": { "$ref": "common.schema.json#/$defs/instant" },
+        "end": { "$ref": "common.schema.json#/$defs/instant" },
+        "timezone": { "type": "string" },
+        "place": { "$ref": "common.schema.json#/$defs/id" },
+        "people": { "$ref": "common.schema.json#/$defs/ids" },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["path", "name", "media_type", "hash"],
+            "properties": {
+              "path": { "type": "string" },
+              "name": { "type": "string" },
+              "media_type": { "type": "string" },
+              "hash": { "$ref": "common.schema.json#/$defs/hash" },
+              "length": { "type": "integer", "minimum": 0 }
+            }
+          }
+        },
+        "parent": { "$ref": "common.schema.json#/$defs/id" }
+      }
+    }
+  }
+}

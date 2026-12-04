@@ -262,18 +262,23 @@ public sealed class ShellTests
     public async Task StartedFromJourfoldTheBarCreatesAProjectWithTheTripLinked()
     {
         using var t = new TestWindow();
-        var trip = t.File("Weekend in Hamburg");
-        Directory.CreateDirectory(trip);
+        var trip = t.File("Autumn in Hamburg");
+        await Jourfin.Tests.Trips.TripFixtures.AutumnInHamburgAsync(trip, TestContext.Current.CancellationToken);
         t.Model.FromTrip = trip;
         t.Model.Refresh();
         Probe.Layout();
-        Assert.Contains("Jourfin was started from Jourfold with the trip Weekend in Hamburg.", Probe.Texts(Probe.Host(t.Window, "StartHost")));
-        t.Answers.NewProjects.Enqueue(new NewProjectDraft(t.File("Hamburg.jourfin"), "Weekend in Hamburg", StorageMode.Linked));
+        Assert.Contains("Jourfin was started from Jourfold with the trip Autumn in Hamburg.", Probe.Texts(Probe.Host(t.Window, "StartHost")));
+        t.Answers.NewProjects.Enqueue(new NewProjectDraft(t.File("Hamburg.jourfin"), "Autumn in Hamburg", StorageMode.Linked));
         Probe.Click(Probe.Host(t.Window, "StartHost"), "Create a project for it");
-        await Probe.Until(() => t.Model.HasProject && t.Model.Workspace!.Document.Trips.Count == 1);
+        await Probe.Until(() => t.Model.HasProject && t.Model.Workspace!.Document.TripSnapshots.Count == 1, 20000);
         Assert.Equal("Trips", t.Model.Page);
         Assert.Equal(trip, t.Model.Workspace!.Document.Trips[0].Path);
+        Assert.Equal(3, t.Model.Workspace.Document.Storyboard.Chapters.Count);
         Assert.Null(t.Model.FromTrip);
+        Probe.Layout();
+        var page = Probe.Texts(t.Window);
+        Assert.Contains("Autumn in Hamburg", page);
+        Assert.Contains("Trip up to date", page);
     }
 
     [AvaloniaFact]

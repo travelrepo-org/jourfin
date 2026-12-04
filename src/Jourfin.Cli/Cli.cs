@@ -102,6 +102,7 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
     {
         string? name = null;
         string? storage = null;
+        string? trip = null;
         var files = new List<string>();
         for (var i = 0; i < operands.Count; i++)
         {
@@ -113,6 +114,9 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
                 case "--storage" when i + 1 < operands.Count:
                     storage = operands[++i];
                     break;
+                case "--from-trip" when i + 1 < operands.Count:
+                    trip = operands[++i];
+                    break;
                 case var o when o.StartsWith('-'):
                     return Usage(_s.Format("Cli.UnknownOption", o));
                 default:
@@ -121,6 +125,8 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
             }
         }
         if (files.Count != 1) return Usage(_s["Cli.New.NeedsFile"]);
+        if (trip is not null && !Jourfin.Trip.TripReader.IsTrip(trip)) return Usage(_s.Format("Cli.New.NotATrip", trip));
+        if (string.IsNullOrWhiteSpace(name) && trip is not null) name = Path.GetFileName(Path.GetFullPath(trip).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
         if (string.IsNullOrWhiteSpace(name)) return Usage(_s["Cli.New.NeedsName"]);
         StorageMode mode;
         switch (storage)
@@ -138,6 +144,24 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
         var outcome = await new CreateProjectUseCase(clock).RunAsync(files[0], name, mode, cancellation);
         if (!outcome.Succeeded) return Fail(outcome.Diagnostics);
         var saved = outcome.Value!;
+        if (trip is not null)
+        {
+            // Link the trip: its snapshot and one chapter per day, saved into the new file.
+            var opened = await ProjectWorkspace.OpenAsync(saved.Origin.Path, clock, cancellation: cancellation);
+            if (!opened.Succeeded) return Fail(opened.Diagnostics);
+            using var workspace = opened.Value!;
+            try
+            {
+                var linked = await new Jourfin.Application.Trips.TripLinks(workspace, clock).LinkAsync(trip, cancellation);
+                if (!linked.Applied) return Fail(linked.Problems);
+            }
+            catch (TravelRepo.Core.DomainException e)
+            {
+                error.WriteLine(_s.Format("Cli.New.TripUnreadable", e.Message));
+                return Exit.Problems;
+            }
+            await workspace.SaveAsync(cancellation);
+        }
         if (_json)
         {
             WriteJson(new JsonObject { ["path"] = saved.Origin.Path, ["id"] = saved.Document.Id.ToString(), ["title"] = saved.Document.Title, ["mode"] = Mode(saved.Document.Mode) });
@@ -256,10 +280,11 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
         _s["Cli.Help.Usage"],
         "",
         _s["Cli.Help.Commands"],
-        $"  new <file> --name <name> --storage portable|linked",
+        $"  new <file> --name <name> --storage portable|linked [--from-trip <folder>]",
         $"      {_s["Cli.Help.New"]}",
         $"      {_s["Cli.Help.Portable"]}",
         $"      {_s["Cli.Help.Linked"]}",
+        $"      {_s["Cli.Help.FromTrip"]}",
         $"  info <file> [--json]",
         $"      {_s["Cli.Help.Info"]}",
         $"  validate <file> [--json]",

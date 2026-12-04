@@ -120,6 +120,7 @@ public sealed record RemoveTripLink(Id<TripLink> Id) : DocumentCommand
     public override ValueList<Diagnostic> Validate(Project document)
     {
         if (!Positions.Has(document.Trips, Id.Value)) return Invalid(DiagnosticCodes.NotFound, Id.Value);
+        if (document.TripSnapshots.Any(s => s.Id == Id)) return Invalid(DiagnosticCodes.TripInUse, Id.Value, "snapshot");
         var chapters = document.Storyboard.Chapters.Where(c => c.Trip == Id).Select(c => c.Title.Value).ToList();
         return chapters.Count > 0 ? Invalid(DiagnosticCodes.TripInUse, Id.Value, string.Join(", ", chapters)) : Valid;
     }
@@ -129,6 +130,56 @@ public sealed record RemoveTripLink(Id<TripLink> Id) : DocumentCommand
     {
         var (trips, removed, next) = Positions.Remove(document.Trips, Id.Value);
         return Done(document with { Trips = trips }, new AddTripLink(removed, next is { } n ? new Id<TripLink>(n) : null), Id.Value);
+    }
+}
+
+/// <summary>
+/// Changes what a trip link records: where the trip was last seen, its version, variant and remote, whether unsaved
+/// changes were used, and how Jourfin follows it. The link keeps its id and place.
+/// </summary>
+/// <param name="Trip">The link as it is to be.</param>
+public sealed record UpdateTripLink(TripLink Trip) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.UpdateFromTrip";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        Positions.Has(document.Trips, Trip.Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Trip.Id.Value);
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var old = document.Trips.First(t => t.Id == Trip.Id);
+        return Done(document with { Trips = document.Trips.Replace(t => t.Id == Trip.Id, _ => Trip) }, new UpdateTripLink(old), Trip.Id.Value);
+    }
+}
+
+/// <summary>
+/// Sets the snapshot of a linked trip, as linking and "Updated from trip" do, or removes it (null) before the link
+/// goes. The inverse puts the previous snapshot back.
+/// </summary>
+/// <param name="Trip">The trip link.</param>
+/// <param name="Snapshot">The new snapshot, or null.</param>
+public sealed record SetTripSnapshot(Id<TripLink> Trip, TripSnapshot? Snapshot) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.UpdateFromTrip";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document)
+    {
+        if (Snapshot is not null && (Snapshot.Id != Trip || !Positions.Has(document.Trips, Trip.Value))) return Invalid(DiagnosticCodes.NotFound, Trip.Value);
+        return Snapshot is null && document.TripSnapshots.All(s => s.Id != Trip) ? Invalid(DiagnosticCodes.NotFound, Trip.Value) : Valid;
+    }
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var previous = document.TripSnapshots.FirstOrDefault(s => s.Id == Trip);
+        var rest = document.TripSnapshots.Where(s => s.Id != Trip);
+        var snapshots = (Snapshot is null ? rest : rest.Append(Snapshot)).OrderBy(s => s.Id.Value).ToValueList();
+        return Done(document with { TripSnapshots = snapshots }, new SetTripSnapshot(Trip, previous), Trip.Value);
     }
 }
 

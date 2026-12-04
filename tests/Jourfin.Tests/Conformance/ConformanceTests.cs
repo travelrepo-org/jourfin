@@ -22,7 +22,7 @@ public sealed class ConformanceTests
     [Fact]
     public void TheSuiteCoversTheFixturesTheFormatDocumentNames()
     {
-        Assert.Equal(["linked", "minimal", "no-times", "no-trip", "older-version", "two-outputs", "unknown-extensions"], ConformanceSuite.Names());
+        Assert.Equal(["hamburg", "linked", "minimal", "new-zealand", "no-times", "no-trip", "older-version", "tokyo", "two-outputs", "unknown-extensions"], ConformanceSuite.Names());
         var format = File.ReadAllText(Path.Combine(FormatSupport.Root, "docs", "PROJECT_FORMAT.md"));
         Assert.All(ConformanceSuite.Names(), name => Assert.Contains($"`{name}`", format, StringComparison.Ordinal));
     }
