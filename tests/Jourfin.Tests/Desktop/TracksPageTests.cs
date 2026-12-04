@@ -28,11 +28,14 @@ public sealed class TracksPageTests
         Assert.Equal("Tracks", t.Model.Page);
         Assert.Contains(t.Answers.Toasts, x => x.StartsWith("5 recordings added", StringComparison.Ordinal));
         var texts = Probe.Texts(t.Window).ToList();
-        Assert.Contains("Join 5 recordings into one track?", texts);
-        Assert.Contains(texts, x => x.Contains("Thu 8 Apr 2027", StringComparison.Ordinal) && x.Contains("GPX", StringComparison.Ordinal));
+        Assert.Contains("Joined 5 recordings into one track", texts);
+        Assert.True(texts.Any(x => x.StartsWith("Walk · Thu 8 Apr 2027 · ", StringComparison.Ordinal) && x.Contains("0:24 moving", StringComparison.Ordinal) && x.Contains(" km", StringComparison.Ordinal)), string.Join(" | ", texts.Where(x => x.StartsWith("Walk", StringComparison.Ordinal))));
+        Assert.Contains(texts, x => x.StartsWith("Joined recordings · 5 parts, 5 recordings", StringComparison.Ordinal));
         Probe.Click(t.Window, "Keep 5 separate");
         Probe.Layout();
-        Assert.DoesNotContain("Join 5 recordings into one track?", Probe.Texts(t.Window));
+        texts = Probe.Texts(t.Window).ToList();
+        Assert.DoesNotContain("Joined 5 recordings into one track", texts);
+        Assert.Equal(5, texts.Count(x => x.StartsWith("From one recording", StringComparison.Ordinal)));
     }
 
     [AvaloniaFact]
@@ -67,7 +70,8 @@ public sealed class TracksPageTests
         var recording = Assert.Single(t.Model.Workspace!.Document.Recordings);
         Assert.Equal(("google-history", walk.Count), (recording.SourceFormat, recording.Points.Count()));
         Probe.Layout();
-        Assert.Contains(Probe.Texts(t.Window), x => x.Contains("Google location history", StringComparison.Ordinal) && x.Contains("only the chosen range", StringComparison.Ordinal));
+        Assert.Single(t.Model.Workspace.Document.Tracks);
+        Assert.Contains(Probe.Texts(t.Window), x => x.StartsWith("From one recording", StringComparison.Ordinal));
     }
 
     [AvaloniaFact]
@@ -91,8 +95,9 @@ public sealed class TracksPageTests
         await t.Model.ImportRecordingsAsync([Write(t, "nara.gpx", RecordingSamples.Gpx(RecordingSamples.Walk()))]);
         Probe.Layout();
         var texts = Probe.Texts(t.Window).ToList();
-        Assert.Contains("AUFZEICHNUNGEN NOCH IN KEINEM TRACK", texts);
+        Assert.Contains("TRACKS · IN KARTEN, PROFILEN UND ANIMATIONEN", texts);
         Assert.Contains("Aufzeichnungen hier ablegen", texts);
+        Assert.Contains(texts, x => x.StartsWith("Aus einer Aufzeichnung", StringComparison.Ordinal));
         Assert.True(texts.Any(x => x.Contains("8 Apr", StringComparison.Ordinal) && x.Contains("2027", StringComparison.Ordinal)), string.Join(" | ", texts));
     }
 }

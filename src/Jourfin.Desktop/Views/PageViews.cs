@@ -44,7 +44,7 @@ public static class PageViews
                 return Ui.Scroll(Chapters(w), 24);
             case "Trips" when d.Trips.Count > 0:
                 return Ui.Scroll(Trips(w), 24);
-            case "Tracks" when d.Recordings.Count > 0:
+            case "Tracks" when d.Recordings.Count > 0 || d.Tracks.Count > 0:
                 return Ui.Scroll(Recordings(w), 24);
             case "Photos" when d.Library.Count > 0:
                 return PhotosView.Build(w);
@@ -172,9 +172,9 @@ public static class PageViews
     }
 
     /// <summary>
-    /// The recordings (T05; mockup Tracks): join suggestions first, then every recording with its format, device, time,
-    /// where it came from and whether it is only a reference next to a more precise duplicate. Tracks made from them
-    /// join this page with T06.
+    /// Tracks and recordings (T05, T06; mockup Tracks): joined recordings first, with "Keep separate"; then the tracks
+    /// with their kind, where they come from, time, distance and ascent; then the recordings no track uses, such as a
+    /// reference next to a more precise duplicate.
     /// </summary>
     private static Control Recordings(MainWindow w)
     {
@@ -191,15 +191,17 @@ public static class PageViews
         add.Click += async (_, _) => await m.AddRecordingsAsync();
         list.Children.Add(Ui.Columns("*,Auto", Ui.Text(s.Format("RecordingsCount", recordings.Count), "muted").Also(t => t.VerticalAlignment = VerticalAlignment.Center), add).Margin(0, 0, 0, 6));
 
-        // "Join 60 recordings into one track?"
+        // "Joined 60 recordings into one track": the suggestion is in place; keeping them separate is one click.
         foreach (var group in recordings.Where(r => r.JoinGroup.Value is not null && !r.JoinGroup.IsOverridden).GroupBy(r => r.JoinGroup.Value!.Value))
         {
             var members = group.ToList();
+            var joinedTrack = d.Tracks.FirstOrDefault(t => t.Source?.Kind == "join" && t.Source.Group == group.Key);
+            if (joinedTrack is null || joinedTrack.Edited) continue;
             var first = members[0];
             var device = first.Device ?? s["Format." + first.SourceFormat];
             var body = Ui.V(6,
-                Ui.Text(s.Format("JoinTitle", members.Count), "title"),
-                Ui.Text(s.Format("JoinBody", device, m.RecordingWhen(first).Split(" · ")[0], members.Count), "muted").Also(t => t.TextWrapping = TextWrapping.Wrap),
+                Ui.Text(s.Format("JoinedTitle", members.Count), "title"),
+                Ui.Text(s.Format("JoinedBody", device, m.RecordingWhen(first).Split(" · ")[0], members.Count), "muted").Also(t => t.TextWrapping = TextWrapping.Wrap),
                 Ui.Text(string.Join(" · ", members.Take(3).Select(r => r.SourceName)) + (members.Count > 3 ? " · " + s.Format("AndMore", members.Count - 3) : ""), "caption").Also(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
             var actions = Ui.Flow(6);
             if (writable)
@@ -208,19 +210,41 @@ public static class PageViews
                 separate.Click += (_, _) => m.KeepRecordingsSeparate(group.Key);
                 actions.Children.Add(separate);
             }
-            var join = Ui.Button(s["JoinIntoOneTrack"], "route", "primary", "compact");
-            join.IsEnabled = false;
-            ToolTip.SetTip(join, s["JoinComesWithTracks"]);
-            actions.Children.Add(join);
             var card = Ui.Card(Ui.Columns("Auto,*", Ui.Icon("sparkles", 18, "Accent"), Ui.V(10, body, actions).Margin(12, 0, 0, 0)), 14, "card");
-            AutomationProperties.SetName(card, s.Format("JoinTitle", members.Count));
+            AutomationProperties.SetName(card, s.Format("JoinedTitle", members.Count));
             list.Children.Add(card);
         }
 
-        list.Children.Add(Ui.Text(s["RecordingsNotInATrack"], "label").Margin(0, 10, 0, 2));
+        // The tracks: what maps, profiles and animations show.
+        if (d.Tracks.Count > 0) list.Children.Add(Ui.Text(s["TracksShown"], "label").Margin(0, 10, 0, 2));
+        foreach (var track in d.Tracks)
+        {
+            var built = m.Built(track);
+            var origin = track.Source is null ? s["TrackByHand"] : track.Edited ? s["TrackEdited"] : s["TrackSuggested." + track.Source.Kind];
+            var facts = new List<string> { s["TrackKind." + track.Kind] };
+            if (m.TrackWhen(built) is { } when) facts.Add(when);
+            if (built.Total.DistanceMetres > 0) facts.Add(built.Bindings(s.Culture)["track.distance"]);
+            if (built.Total.Ascent is { } ascent && ascent >= 1) facts.Add("↑ " + ascent.ToString("#,0", s.Culture) + " m");
+            if (built.Total.MovingTime is { } moving) facts.Add(s.Format("MovingTime", built.Bindings(s.Culture)["track.moving_time"]));
+            var recordingsUsed = track.Recordings.Count();
+            var line = new List<string> { origin, s.Format("TrackParts", track.Parts.Count, recordingsUsed) };
+            if (built.Pauses.Count > 0) line.Add(s.Format("TrackPauses", built.Pauses.Count));
+            var delete = Ui.IconButton("trash-2", s.Format("DeleteTrackNamed", track.Name), "small");
+            delete.IsEnabled = writable;
+            delete.Click += async (_, _) => await m.RemoveTrackAsync(track.Id);
+            var body = Ui.V(2, Ui.Line(track.Name, "title"), Ui.Text(string.Join(" · ", facts), "muted").Also(t => t.TextWrapping = TextWrapping.Wrap),
+                Ui.Text(string.Join(" · ", line), "caption").Also(t => t.TextWrapping = TextWrapping.Wrap));
+            var card = Ui.Card(Ui.Columns("Auto,*,Auto", Ui.Icon(Dialogs.ActivityIcon(TrackIconKind(track.Kind)), 20, "Accent"), body.Margin(12, 0), delete), 14);
+            AutomationProperties.SetName(card, track.Name + ", " + string.Join(", ", facts) + ", " + origin);
+            list.Children.Add(card);
+        }
+
+        var inTracks = d.Tracks.SelectMany(t => t.Recordings).ToHashSet();
+        var loose = recordings.Where(r => !inTracks.Contains(r.Id)).ToList();
+        if (loose.Count > 0) list.Children.Add(Ui.Text(s["RecordingsNotInATrack"], "label").Margin(0, 10, 0, 2));
         var names = d.Recordings.ToDictionary(r => r.Id, r => r.Name);
         var items = d.TripSnapshots.SelectMany(t => t.Items).GroupBy(i => i.Id).ToDictionary(g => g.Key, g => g.First().Title);
-        foreach (var r in recordings)
+        foreach (var r in loose)
         {
             var facts = new List<string>();
             if (r.SourceName is { } file && !Path.GetFileNameWithoutExtension(file).Equals(r.Name, StringComparison.Ordinal)) facts.Add(file);
@@ -269,6 +293,14 @@ public static class PageViews
         list.Children.Add(drop);
         return list;
     }
+
+    /// <summary>The activity icon for a track kind.</summary>
+    private static string TrackIconKind(string kind) => kind switch
+    {
+        "hike" or "walk" or "run" => "walk",
+        "car" or "bus" or "train" or "ferry" or "flight" or "bike" => kind,
+        _ => "walk",
+    };
 
     /// <summary>
     /// The linked trips (T04 §6): each with its dates, zone, what it holds and how it stands, with Update, Use them

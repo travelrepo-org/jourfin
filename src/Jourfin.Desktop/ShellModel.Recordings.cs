@@ -148,6 +148,45 @@ public sealed partial class ShellModel
         if (!result.Succeeded) Interaction.Toast(Message(result.Diagnostics[0]));
     }
 
+    private readonly Dictionary<Guid, (string Key, Jourfin.Geo.Tracks.BuiltTrack Built)> builtTracks = [];
+
+    /// <summary>A track as built, from a cache that follows its recipe and inputs.</summary>
+    /// <param name="track">The track.</param>
+    public Jourfin.Geo.Tracks.BuiltTrack Built(Track track)
+    {
+        var document = Workspace!.Document;
+        var key = Jourfin.Geo.Tracks.TrackBuilder.Key(track, document);
+        if (builtTracks.TryGetValue(track.Id.Value, out var cached) && cached.Key == key) return cached.Built;
+        var built = Jourfin.Geo.Tracks.TrackBuilder.Instance.Build(track, document);
+        builtTracks[track.Id.Value] = (key, built);
+        return built;
+    }
+
+    /// <summary>When a built track was, in the project's zone; null without times.</summary>
+    /// <param name="built">The built track.</param>
+    public string? TrackWhen(Jourfin.Geo.Tracks.BuiltTrack built)
+    {
+        var times = built.Points.Where(p => p.Time is not null).Select(p => p.Time!.Value).ToList();
+        if (times.Count == 0) return null;
+        var zone = HistoryZone();
+        var a = times.Min().InZone(zone);
+        var b = times.Max().InZone(zone);
+        var day = a.Date.ToString("ddd d MMM yyyy", Strings.Culture);
+        return a.Date == b.Date
+            ? $"{day} · {a.TimeOfDay.ToString("HH:mm", Strings.Culture)}–{b.TimeOfDay.ToString("HH:mm", Strings.Culture)}"
+            : $"{day} {a.TimeOfDay.ToString("HH:mm", Strings.Culture)} – {b.Date.ToString("ddd d MMM", Strings.Culture)} {b.TimeOfDay.ToString("HH:mm", Strings.Culture)}";
+    }
+
+    /// <summary>Deletes a track; a suggested one stays deleted. One step to undo; the recordings stay.</summary>
+    /// <param name="id">The track.</param>
+    public async Task RemoveTrackAsync(Id<Track> id)
+    {
+        if (Workspace is not { ReadOnly: false } w || w.Document.Tracks.FirstOrDefault(t => t.Id == id) is not { } track) return;
+        if (!await Interaction.ConfirmAsync(Strings["DeleteTrackTitle"], Strings.Format("DeleteTrackBody", track.Name), Strings["Delete"], danger: true)) return;
+        var result = w.Execute(new RemoveTrack(id));
+        if (!result.Succeeded) Interaction.Toast(Message(result.Diagnostics[0]));
+    }
+
     /// <summary>When a recording was made, in the zone the project shows times in: "Thu 8 Apr 2027 · 10:00–10:29".</summary>
     /// <param name="recording">The recording.</param>
     public string RecordingWhen(Recording recording)
