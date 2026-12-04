@@ -116,7 +116,7 @@ public interface ITrackBuilder
 /// <summary>The track builder: parts, joins, then the filters in their order, then statistics.</summary>
 public sealed class TrackBuilder : ITrackBuilder
 {
-    /// <summary>A gap in time up to this long joins directly; a longer one is drawn as interpolated.</summary>
+    /// <summary>The longest gap in time that joins directly; longer ones are drawn as interpolated (see <see cref="DirectGap"/>).</summary>
     public static readonly Duration JoinGap = Duration.FromMinutes(2);
 
     /// <summary>The builder.</summary>
@@ -293,9 +293,34 @@ public sealed class TrackBuilder : ITrackBuilder
         var start = first.Time == last.Time && Metres(last.Lat, last.Lon, first.Lat, first.Lon) < 1 ? 1 : 0;
         if (start >= piece.Count) return;
         var next = piece[start];
-        var lead = join == TrackJoin.Line || next.Time is { } b && last.Time is { } a && b - a > JoinGap ? Provenance.Interpolated : Weaker(next.Lead, Provenance.Measured);
+        var lead = join == TrackJoin.Line || next.Time is { } b && last.Time is { } a && b - a > DirectGap(section, piece) ? Provenance.Interpolated : Weaker(next.Lead, Provenance.Measured);
         section.Add(next with { Lead = Weaker(lead, next.Provenance), Fixed = true });
         section.AddRange(piece.Skip(start + 1));
+    }
+
+    /// <summary>
+    /// How long a gap at a seam may be and still join directly: three times the recording's own interval between
+    /// points, at least 30 seconds and at most <see cref="JoinGap"/>. A missing one-minute file of a logger that records
+    /// every ten seconds is a gap; the next file starting a few seconds late is not.
+    /// </summary>
+    private static Duration DirectGap(List<Raw> before, List<Raw> after)
+    {
+        var intervals = new List<Duration>();
+        void Collect(IEnumerable<Raw> points)
+        {
+            Instant? previous = null;
+            foreach (var p in points)
+            {
+                if (p.Time is { } t && previous is { } q && t > q) intervals.Add(t - q);
+                previous = p.Time ?? previous;
+            }
+        }
+        Collect(before.Skip(Math.Max(0, before.Count - 6)));
+        Collect(after.Take(6));
+        if (intervals.Count == 0) return JoinGap;
+        intervals.Sort();
+        var limit = intervals[intervals.Count / 2] * 3;
+        return limit < Duration.FromSeconds(30) ? Duration.FromSeconds(30) : limit > JoinGap ? JoinGap : limit;
     }
 
     // ---- filters ----
