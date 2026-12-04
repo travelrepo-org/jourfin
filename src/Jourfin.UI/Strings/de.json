@@ -572,5 +572,14 @@
   "RemoveRecordingNamed": "{0} entfernen",
   "Reference": "Referenz",
   "DropRecordingsHere": "Aufzeichnungen hier ablegen",
-  "DropRecordingsFormats": "GPX, FIT, TCX, KML/KMZ, GeoJSON, Dawarich, OwnTracks, Google-Standortverlauf. Viele Dateien auf einmal sind kein Problem."
+  "DropRecordingsFormats": "GPX, FIT, TCX, KML/KMZ, GeoJSON, Dawarich, OwnTracks, Google-Standortverlauf. Viele Dateien auf einmal sind kein Problem.",
+  "Diagnostic.RecordingInUse": "Tracks verwenden diese Aufzeichnung: {0}.",
+  "Diagnostic.PartKind": "Dieser Teil des Tracks ist kein Teil der Art {0}.",
+  "Diagnostic.NothingToSplit": "Auf einer Seite dieses Zeitpunkts liegt nichts vom Track.",
+  "Command.CreateTrack": "Neuer Track",
+  "Command.RemoveTrack": "Track löschen",
+  "Command.UpdateTracks": "Tracks aktualisieren",
+  "Command.EditTrack": "Track bearbeiten",
+  "Command.SplitTrack": "Track teilen",
+  "Command.JoinTracks": "Tracks verbinden"
 }

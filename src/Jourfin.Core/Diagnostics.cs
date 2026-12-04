@@ -78,6 +78,15 @@ public static class DiagnosticCodes
     /// <summary>A source still has items in the library.</summary>
     public const string SourceInUse = "source.in-use";
 
+    /// <summary>Tracks still use a recording.</summary>
+    public const string RecordingInUse = "recording.in-use";
+
+    /// <summary>A track command was given a part of another kind, such as a cut for a drawn part.</summary>
+    public const string PartKind = "track.part-kind";
+
+    /// <summary>A track cannot be split there: nothing lies on one side.</summary>
+    public const string NothingToSplit = "track.nothing-to-split";
+
     /// <summary>The message key for each code.</summary>
     public static IReadOnlyDictionary<string, string> MessageKeys { get; } = new Dictionary<string, string>
     {
@@ -92,6 +101,9 @@ public static class DiagnosticCodes
         [EmptyName] = "Diagnostic.EmptyName",
         [ProjectExists] = "Diagnostic.ProjectExists",
         [SourceInUse] = "Diagnostic.SourceInUse",
+        [RecordingInUse] = "Diagnostic.RecordingInUse",
+        [PartKind] = "Diagnostic.PartKind",
+        [NothingToSplit] = "Diagnostic.NothingToSplit",
     };
 
     /// <summary>An error with the code's message key.</summary>

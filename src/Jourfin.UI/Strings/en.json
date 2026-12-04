@@ -572,5 +572,14 @@
   "RemoveRecordingNamed": "Remove {0}",
   "Reference": "reference",
   "DropRecordingsHere": "Drop recordings here",
-  "DropRecordingsFormats": "GPX, FIT, TCX, KML/KMZ, GeoJSON, Dawarich, OwnTracks, Google location history. Many files at once are fine."
+  "DropRecordingsFormats": "GPX, FIT, TCX, KML/KMZ, GeoJSON, Dawarich, OwnTracks, Google location history. Many files at once are fine.",
+  "Diagnostic.RecordingInUse": "Tracks use this recording: {0}.",
+  "Diagnostic.PartKind": "This part of the track is not a {0}.",
+  "Diagnostic.NothingToSplit": "Nothing of the track lies on one side of this time.",
+  "Command.CreateTrack": "New track",
+  "Command.RemoveTrack": "Delete track",
+  "Command.UpdateTracks": "Update tracks",
+  "Command.EditTrack": "Edit track",
+  "Command.SplitTrack": "Split track",
+  "Command.JoinTracks": "Join tracks"
 }
