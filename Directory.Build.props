@@ -10,7 +10,7 @@
          and the release workflow only accepts the tag v$(Version). -->
     <Version>0.1.0</Version>
     <!-- TravelRepo package version used when ../travelrepo is not checked out beside this repository. -->
-    <TravelRepoVersion>0.13.1</TravelRepoVersion>
+    <TravelRepoVersion>0.14.0</TravelRepoVersion>
     <!-- With TravelRepo checked out beside Jourfin, its projects are referenced; without it, the packages of
          TravelRepoVersion come from nuget.org. The two dependency graphs differ only for projects that use TravelRepo,
          so those keep a second lock file, packages.nuget.lock.json, used when the sibling is absent

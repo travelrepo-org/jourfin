@@ -102,7 +102,7 @@ the packages; [docs/development.md](docs/development.md) how to build from sourc
 
 ## Development
 
-Requires a .NET 10 SDK (CI uses 10.0.401), Git and Python 3. Place TravelRepo at `../travelrepo` for workspace
+Requires a .NET 10 SDK (CI uses 10.0.404), Git and Python 3. Place TravelRepo at `../travelrepo` for workspace
 builds.
 
 ```sh
