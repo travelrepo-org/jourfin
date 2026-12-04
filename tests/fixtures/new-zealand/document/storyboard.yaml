@@ -1,6 +1,6 @@
 type: storyboard
 chapters:
-  - id: 01a1fdc8-27b9-71e0-84bb-de9a84f18670
+  - id: 01a24024-412a-72dd-9b7d-b91ac46f853b
     type: chapter
     title: "Picton Ferry Terminal → Wellington Ferry Terminal"
     title_suggestion:
@@ -16,8 +16,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-2763-7172-bd8e-d9bd2c94ec8b
-  - id: 01a1fdc8-27be-7b7a-86fb-58680427cab5
+    trip: 01a24024-40d0-75bf-9b13-a3f6f60fc2b8
+  - id: 01a24024-412f-7ec5-a92e-b8d0d4d8b675
     type: chapter
     title: "Wellington Ferry Terminal → Auckland Airport"
     title_suggestion:
@@ -33,8 +33,8 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-2763-7172-bd8e-d9bd2c94ec8b
-  - id: 01a1fdc8-27be-7427-aa84-76b4b5680002
+    trip: 01a24024-40d0-75bf-9b13-a3f6f60fc2b8
+  - id: 01a24024-412f-72d6-9422-c8d886f48f61
     type: chapter
     title: "Auckland Airport → Vancouver International Airport"
     title_suggestion:
@@ -50,4 +50,4 @@ chapters:
       basis: trip
       confidence: 0.9
       reason: Suggestion.ChapterFromTripDay
-    trip: 01a1fdc8-2763-7172-bd8e-d9bd2c94ec8b
+    trip: 01a24024-40d0-75bf-9b13-a3f6f60fc2b8

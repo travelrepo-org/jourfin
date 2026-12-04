@@ -1,15 +1,15 @@
-id: 01a1fdc8-2713-7307-a18a-7ae974911425
+id: 01a24024-407e-7caf-a2f6-89383fc1d759
 type: project
 title: Summer in New Zealand
 language: en
 trips:
-  - id: 01a1fdc8-2763-7172-bd8e-d9bd2c94ec8b
+  - id: 01a24024-40d0-75bf-9b13-a3f6f60fc2b8
     type: trip
     path: "/home/alex/Trips/Summer in New Zealand"
-    commit: "22480f67ee8fdf7b9f517b9faa02ddc2b1421e4b"
+    commit: "1f48a9489999d2197067781e20f07b893c40a3e9"
     variant: main
     imported: 2027-04-20T18:00:00Z
 sources:
-  - id: 01a1fdc8-271f-7f06-8a53-60283c99bcab
+  - id: 01a24024-408c-795c-9148-98fb90a1976d
     type: source
     kind: added

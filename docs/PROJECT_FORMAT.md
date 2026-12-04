@@ -537,7 +537,7 @@ their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 | `older-version` | An early 1.0 file without the language and the order of the outputs; the suite's test migration to 1.1 adds the language, so the migration pipeline is proven to run. |
 | `unknown-extensions` | Unknown fields at every level (manifest, entities, nested values such as a frame or a 360° keyframe, list items), vendor extensions, an element type this version does not know, an unknown source kind, a document (`document/acme-notes.yaml`), a trip snapshot and an embedded template. Everything survives opening and saving, also when its document is rewritten. |
 
-| `tokyo` | The sample trip "Spring in Japan" linked: its snapshot (eight days, a day trip with its parts, a day part and an all-day item, two flights across zones, three trains, two stays, a GPX and a ticket photo attached), one chapter per day. |
+| `tokyo` | The sample trip "Spring in Japan" linked: its snapshot (eight days, a day trip with its parts, a day part and an all-day item, two flights across zones, three trains, two stays, a GPX and a ticket photo attached), one chapter per day, and the GPX of the walk to Kegon Falls as a recording with its trip origin and its original. |
 | `hamburg` | "Autumn in Hamburg" linked: a night walk in the hour that happens twice when summer time ends, a day without plans that still gets a chapter. |
 | `new-zealand` | "Summer in New Zealand" linked: the Picton–Wellington ferry and a flight from Auckland across the date line that lands on the same date it left. |
 
