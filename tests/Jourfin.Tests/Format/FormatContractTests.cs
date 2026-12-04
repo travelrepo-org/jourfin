@@ -29,17 +29,27 @@ public sealed class FormatContractTests
             [Layout.Storyboard] = Codec.WriteStoryboard(p.Storyboard),
         };
         foreach (var production in p.Productions) documents[Layout.Production(production.Id)] = Codec.WriteProduction(production);
+        var recording = new Recording
+        {
+            Id = IdOf<Recording>(71),
+            Name = "Fushimi Inari hike",
+            Device = "Watch",
+            SourceFormat = "gpx",
+            Original = new ContentHash("sha256", new string('c', 64)),
+            Segments = [new RecordingSegment([new RecordedPoint(Created, 34.9671, 135.7727, 54.2), new RecordedPoint(Created.Plus(Duration.FromSeconds(5)), 34.9672, 135.7729, null)])],
+        };
         var track = new Track
         {
             Id = IdOf<Track>(70),
             Name = "Fushimi Inari hike",
-            Device = "Watch",
-            Segments = [new TrackSegment([new TrackPoint(Created, 34.9671, 135.7727, 54.2), new TrackPoint(Created.Plus(Duration.FromSeconds(5)), 34.9672, 135.7729, null)])],
+            Kind = "hike",
+            Parts = [new RecordingPart { Id = IdOf<Track>(72).Value, Recording = recording.Id, Cuts = [new TimeRange(Created.Plus(Duration.FromSeconds(1)), Created.Plus(Duration.FromSeconds(2)))] }],
         };
+        documents[Layout.Recording(recording.Id)] = Codec.WriteRecording(recording);
         documents[Layout.Track(track.Id)] = Codec.WriteTrack(track);
         Assert.Empty(Schemas.Validate(documents));
         Assert.Equal(track, Codec.ReadTrack(YamlTree.Parse(YamlTree.Write(documents[Layout.Track(track.Id)])), "t"));
-        Assert.Contains("- ['2027-03-20T09:00:00Z', 34.9671, 135.7727, 54.2]", YamlTree.Write(documents[Layout.Track(track.Id)]), StringComparison.Ordinal);
+        Assert.Contains("- ['2027-03-20T09:00:00Z', 34.9671, 135.7727, 54.2]", YamlTree.Write(documents[Layout.Recording(recording.Id)]), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -86,10 +96,10 @@ public sealed class FormatContractTests
         var path = temp.File("old.jourfin");
         FormatSupport.Pack(Path.Combine(FormatSupport.Root, "tests/fixtures/minimal"), path);
         var bytes = await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken);
-        var migrations = new Migrations(new FormatVersion(1, 1), [new AddsLanguageNote()]);
+        var migrations = new Migrations(new FormatVersion(1, 2), [.. Migrations.Default.Steps, new AddsLanguageNote()]);
 
         var opened = ProjectFile.Open(path, migrations, TestContext.Current.CancellationToken);
-        Assert.Equal(new FormatVersion(1, 1), opened.Origin.Version);
+        Assert.Equal(new FormatVersion(1, 2), opened.Origin.Version);
         Assert.Equal("migrated", Assert.Single(opened.Document.Extensions.Unknown).Key);
         Assert.Equal(bytes, await File.ReadAllBytesAsync(path, TestContext.Current.CancellationToken));
     }
@@ -100,12 +110,12 @@ public sealed class FormatContractTests
         using var temp = new TempFolder();
         var path = temp.File("x.jourfin");
         FormatSupport.Pack(Path.Combine(FormatSupport.Root, "tests/fixtures/minimal"), path);
-        var gap = new Migrations(new FormatVersion(1, 2), [new AddsLanguageNote()]);
+        var gap = new Migrations(new FormatVersion(1, 3), [new AddsLanguageNote()]);
         Assert.Equal(FormatCodes.NoMigration, Assert.Throws<ProjectFileException>(() => ProjectFile.Open(path, gap, default)).Diagnostic.Code);
         var older = new Migrations(new FormatVersion(0, 9), []);
         var e = Assert.Throws<ProjectFileException>(() => ProjectFile.Open(path, older, default));
         Assert.Equal(FormatCodes.NewerMajor, e.Diagnostic.Code);
-        Assert.Equal(["jourfin/1.0", "jourfin/0.9"], e.Diagnostic.Arguments);
+        Assert.Equal(["jourfin/1.1", "jourfin/0.9"], e.Diagnostic.Arguments);
     }
 
     [Fact]
@@ -122,7 +132,7 @@ public sealed class FormatContractTests
         }
         var manifest = Path.Combine(source, "jourfin.yaml");
         await File.WriteAllTextAsync(manifest, (await File.ReadAllTextAsync(manifest, TestContext.Current.CancellationToken))
-            .Replace("format: jourfin/1.0", "format: jourfin/1.4", StringComparison.Ordinal) + "features: [stickers]\n", TestContext.Current.CancellationToken);
+            .Replace("format: jourfin/1.1", "format: jourfin/1.4", StringComparison.Ordinal) + "features: [stickers]\n", TestContext.Current.CancellationToken);
         var path = temp.File("newer.jourfin");
         FormatSupport.Pack(source, path);
         var opened = await ProjectFile.OpenAsync(path, TestContext.Current.CancellationToken);
@@ -220,9 +230,9 @@ public sealed class FormatContractTests
 
     private sealed class AddsLanguageNote : IMigration
     {
-        public FormatVersion From => new(1, 0);
+        public FormatVersion From => new(1, 1);
 
-        public FormatVersion To => new(1, 1);
+        public FormatVersion To => new(1, 2);
 
         public void Apply(IDictionary<string, UnknownMapping> documents)
         {

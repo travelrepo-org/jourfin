@@ -54,7 +54,7 @@ public sealed class GeneratedProjectTests
     public void GeneratedProjectsAreValidForTheCommandsToo()
     {
         ModelGen.Project.Sample(project =>
-            Semantics.Check(project, project.Library.Select(m => m.Hash).Concat(project.Library.Where(m => m.Motion is not null).Select(m => m.Motion!.Hash)).ToHashSet())
+            Semantics.Check(project, project.Library.Select(m => m.Hash).Concat(project.Library.Where(m => m.Motion is not null).Select(m => m.Motion!.Hash)).Concat(project.Recordings.Where(r => r.Original is not null).Select(r => r.Original!)).ToHashSet())
                 .All(d => d.Severity != Jourfin.Core.Severity.Error),
             iter: 300);
     }

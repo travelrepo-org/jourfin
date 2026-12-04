@@ -93,8 +93,11 @@ public sealed record Recording : IEntity
     /// <summary>The median recorded accuracy in metres, when the file records it; used to pick the more precise duplicate.</summary>
     public double? Accuracy { get; init; }
 
-    /// <summary>The original file, or for a history the range written as GPX.</summary>
-    public required ContentHash Original { get; init; }
+    /// <summary>
+    /// The original file, or for a history the range written as GPX. Null only for a recording a 1.0 track became
+    /// without one (PROJECT_FORMAT §9).
+    /// </summary>
+    public ContentHash? Original { get; init; }
 
     /// <summary>The points.</summary>
     public ValueList<RecordingSegment> Segments { get; init; } = [];

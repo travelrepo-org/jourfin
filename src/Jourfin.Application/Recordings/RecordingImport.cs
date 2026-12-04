@@ -60,7 +60,7 @@ public sealed class RecordingImport(ProjectWorkspace workspace, RecordingReaders
         var histories = new List<HistoryFile>();
         var fresh = new List<(Recording Recording, byte[] Bytes)>();
         var origins = new Dictionary<Id<Recording>, ValueList<RecordingOrigin>>();
-        var known = workspace.Document.Recordings.ToDictionary(r => r.Original);
+        var known = workspace.Document.Recordings.Where(r => r.Original is not null).ToDictionary(r => r.Original!);
         var knownAgain = 0;
         foreach (var path in paths)
         {
@@ -156,7 +156,7 @@ public sealed class RecordingImport(ProjectWorkspace workspace, RecordingReaders
     {
         var commands = new List<DocumentCommand>();
         var fresh = new List<(Recording Recording, byte[] Bytes)>();
-        var byHash = document.Recordings.ToDictionary(r => r.Original);
+        var byHash = document.Recordings.Where(r => r.Original is not null).ToDictionary(r => r.Original!);
         var wanted = new Dictionary<Id<Recording>, ValueList<RecordingOrigin>>();
         foreach (var (item, file, bytes) in files)
         {
@@ -197,7 +197,7 @@ public sealed class RecordingImport(ProjectWorkspace workspace, RecordingReaders
         if (fresh.Count > 0)
         {
             var (added, changed) = RecordingSuggestions.For(document.Recordings, [.. fresh.Select(f => f.Recording)]);
-            foreach (var (recording, bytes) in fresh) workspace.RegisterAsset(recording.Original, bytes);
+            foreach (var (recording, bytes) in fresh) workspace.RegisterAsset(recording.Original!, bytes);
             commands.Add(new ImportRecordings(added));
             if (changed.Count > 0) commands.Add(new RestoreRecordings(changed));
         }
@@ -211,7 +211,7 @@ public sealed class RecordingImport(ProjectWorkspace workspace, RecordingReaders
         var (added, changed) = RecordingSuggestions.For(workspace.Document.Recordings, [.. fresh.Select(f => f.Recording)]);
         if (added.Count > 0)
         {
-            foreach (var (recording, bytes) in fresh) workspace.RegisterAsset(recording.Original, bytes);
+            foreach (var (recording, bytes) in fresh) workspace.RegisterAsset(recording.Original!, bytes);
             commands.Add(new ImportRecordings(added));
         }
         if (changed.Count > 0) commands.Add(new RestoreRecordings(changed));

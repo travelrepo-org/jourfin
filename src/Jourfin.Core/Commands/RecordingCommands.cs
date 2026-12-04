@@ -13,12 +13,12 @@ public sealed record ImportRecordings(ValueList<Recording> Recordings) : Documen
     public override ValueList<Diagnostic> Validate(Project document)
     {
         var ids = document.Recordings.Select(r => r.Id.Value).ToHashSet();
-        var hashes = document.Recordings.Select(r => r.Original).ToHashSet();
+        var hashes = document.Recordings.Select(r => r.Original).OfType<ContentHash>().ToHashSet();
         foreach (var recording in Recordings)
         {
             if (!ids.Add(recording.Id.Value) || ProjectIds.CheckNew(document, recording.Id.Value).Count > 0) return Invalid(DiagnosticCodes.DuplicateId, recording.Id.Value);
             // The same bytes are one recording with several origins, never two recordings.
-            if (!hashes.Add(recording.Original)) return Invalid(DiagnosticCodes.DuplicateId, recording.Id.Value, recording.Original.Value);
+            if (recording.Original is { } original && !hashes.Add(original)) return Invalid(DiagnosticCodes.DuplicateId, recording.Id.Value, original.Value);
         }
         return Valid;
     }

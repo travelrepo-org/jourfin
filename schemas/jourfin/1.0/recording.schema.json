@@ -4,7 +4,7 @@
   "title": "document/recordings/<id>.yaml",
   "description": "An imported recording, unchanged (PROJECT_FORMAT.md §3.3, TRACKS.md §2). The original file is an asset.",
   "type": "object",
-  "required": ["id", "type", "name", "source_format", "original"],
+  "required": ["id", "type", "name", "source_format"],
   "properties": {
     "id": { "$ref": "common.schema.json#/$defs/id" },
     "type": { "const": "recording" },

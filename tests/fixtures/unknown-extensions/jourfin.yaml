@@ -1,6 +1,6 @@
 # Written by hand: fields, documents and entries a later Jourfin or another tool might add. All of them
 # must survive opening and saving in this version.
-format: jourfin/1.0
+format: jourfin/1.1
 created_with: Acme Book Tool 2.3
 id: 0195f36c-4d2c-7000-8000-00000000b001
 title: Autumn in Hamburg

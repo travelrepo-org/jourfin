@@ -135,7 +135,7 @@ public sealed class CliTests : IDisposable
               "type": "object",
               "required": ["id", "title", "format", "created_with", "created", "modified", "mode", "trips", "outputs", "photos", "videos", "tracks", "chapters", "assets", "size"],
               "properties": {
-                "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" }, "format": { "const": "jourfin/1.0" },
+                "id": { "type": "string", "format": "uuid" }, "title": { "type": "string" }, "format": { "const": "jourfin/1.1" },
                 "mode": { "enum": ["portable", "linked"] }, "trips": { "type": "array" },
                 "outputs": { "type": "object", "additionalProperties": { "type": "integer" } },
                 "created_with": { "type": "string" }, "created": { "type": "string" }, "modified": { "type": "string" },

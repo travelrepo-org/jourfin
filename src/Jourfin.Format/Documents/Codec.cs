@@ -52,6 +52,7 @@ internal static class Codec
         .List("trips", p.Trips, t => WriteTrip(t).Build())
         .List("sources", p.Sources, s => WriteSource(s).Build())
         .List("clocks", p.Clocks, c => WriteClock(c).Build())
+        .Texts("declined_tracks", p.DeclinedTracks)
         .List("themes", p.Themes, t => new Writer().Typed("id", Id(t.Id)).Typed("type", "theme").Text("name", t.Name).Text("template", t.Template).Rest(t.Extensions).Build())
         .List("fonts", p.Fonts, f => new Writer().Typed("id", Id(f.Id)).Typed("type", "font").Text("family", f.Family).Text("style", f.Style)
             .Text("license", f.License).Typed("origin", Name(f.Origin)).FlowMap("file", Hash(f.File)).Rest(f.Extensions).Build())
@@ -76,6 +77,7 @@ internal static class Codec
             Trips = f.List("trips", ReadTrip),
             Sources = f.List("sources", ReadSource),
             Clocks = f.List("clocks", ReadClock),
+            DeclinedTracks = f.Texts("declined_tracks"),
             Themes = f.List("themes", t =>
             {
                 t.Node("type");
@@ -269,7 +271,7 @@ internal static class Codec
             w.Suggestible("join_group", r.JoinGroup, v => v is { } g ? YamlTree.Typed(g.ToString("D")) : new UnknownScalar(null), null);
         }
         return w.Number("accuracy_m", r.Accuracy)
-            .FlowMap("original", Hash(r.Original))
+            .FlowMap("original", r.Original is { } original ? Hash(original) : null)
             .List("segments", r.Segments, g => new Writer().List("points", g.Points, Point, keepEmpty: true).Build())
             .List("markers", r.Markers, m => new Writer().Text("name", m.Name).Number("latitude", m.Latitude).Number("longitude", m.Longitude)
                 .Typed("time", m.Time is { } t ? Str(t) : null).Build() with
@@ -298,7 +300,7 @@ internal static class Codec
             SameAs = f.OptParse("same_as", ParseId<Recording>),
             JoinGroup = JoinGroup(f),
             Accuracy = f.OptParse("accuracy_m", ParseDouble),
-            Original = ReadHash(f.Map("original")),
+            Original = f.OptMap("original") is { } original ? ReadHash(original) : null,
             Segments = f.List("segments", g => new RecordingSegment(g.Values("points", ReadRecordedPoint))),
             Markers = f.List("markers", m => new RecordingMarker(m.OptText("name"), m.Parse("latitude", ParseDouble), m.Parse("longitude", ParseDouble), m.OptParse("time", ParseInstant))),
             Activities = f.List("activities", a => new RecordingActivity(a.Parse("from", ParseInstant), a.Parse("to", ParseInstant), a.Text("kind"))),
@@ -406,52 +408,163 @@ internal static class Codec
             i.OptParse("parent", ParseGuid));
     }
 
+    // ---- document/tracks/<id>.yaml (1.1: a recipe of parts, joins and filters) ----
+
     public static UnknownMapping WriteTrack(Track t) => new Writer()
-        .Typed("id", Id(t.Id)).Typed("type", "track").Text("name", t.Name).Text("device", t.Device).Text("source_name", t.SourceName)
-        .FlowMap("original", t.Original is { } o ? Hash(o) : null)
-        .List("segments", t.Segments, s => new Writer().List("points", s.Points, Point, keepEmpty: true).Build())
+        .Typed("id", Id(t.Id)).Typed("type", "track").Text("name", t.Name).Text("kind", t.Kind)
+        .Typed("chapter", t.Chapter is { } c ? Id(c) : null)
+        .FlowMap("source", t.Source is { } s ? new Writer().Text("kind", s.Kind).Typed("trip", s.Trip is { } trip ? Id(trip) : null)
+            .Typed("item", s.Item?.ToString("D")).Typed("group", s.Group?.ToString("D")).Typed("recording", s.Recording is { } r ? Id(r) : null) : null)
+        .Bool("edited", t.Edited)
+        .List("parts", t.Parts, p => WritePart(p).Build(), keepEmpty: true)
+        .Map("filters", t.Filters == TrackFilters.Default ? null : WriteFilters(t.Filters))
         .Rest(t.Extensions)
         .Build();
+
+    private static UnknownNode Position(GeoPosition p) => new UnknownSequence([YamlTree.Typed(Str(p.Latitude)), YamlTree.Typed(Str(p.Longitude))], Flow: true);
+
+    private static Writer? Range(TimeRange? r) => r is null ? null : new Writer().Typed("from", Str(r.From)).Typed("to", Str(r.To));
+
+    private static Writer WritePart(TrackPart part)
+    {
+        var w = new Writer().Typed("id", part.Id.ToString("D"));
+        switch (part)
+        {
+            case RecordingPart r:
+                w.Typed("type", "recording").Typed("recording", Id(r.Recording)).FlowMap("keep", Range(r.Keep))
+                    .List("cut", r.Cuts, c => Range(c)!.Build() with { Flow = true })
+                    .List("points", r.Edits, e => new Writer().Typed("time", e.Time is { } time ? Str(time) : null).Number("at_m", e.AtMetres)
+                        .Add("move_to", e.MoveTo is { } to ? Position(to) : null).Bool("remove", e.Remove).Build() with
+                    { Flow = true })
+                    .List("segments", r.Segments ?? [], i => YamlTree.Typed(i.ToString(System.Globalization.CultureInfo.InvariantCulture)), flow: true)
+                    .Bool("reversed", r.Reversed);
+                break;
+            case DrawnPart d:
+                w.Typed("type", "drawn").List("waypoints", d.Waypoints, p => new Writer().Add("at", Position(p.At)).Typed("time", p.Time is { } time ? Str(time) : null)
+                    .Number("elevation", p.Elevation).Typed("media", p.Media is { } m ? Id(m) : null).Build() with
+                { Flow = true }, keepEmpty: true);
+                break;
+            case PhotosPart ph:
+                w.Typed("type", "photos").Map("select", new Writer().Typed("chapter", ph.Select.Chapter is { } c ? Id(c) : null)
+                    .Typed("from", ph.Select.Range is { } r1 ? Str(r1.From) : null).Typed("to", ph.Select.Range is { } r2 ? Str(r2.To) : null)
+                    .Text("camera", ph.Select.Camera).List("media", ph.Select.Media ?? [], m => YamlTree.Typed(Id(m)), flow: true));
+                break;
+            case LegPart l:
+                w.Typed("type", "leg").FlowMap("from", End(l.From)).FlowMap("to", End(l.To)).Typed("shape", Name(l.Shape))
+                    .Typed("start", l.Start is { } a ? Str(a) : null).Typed("end", l.End is { } b ? Str(b) : null);
+                break;
+        }
+        return w.Typed("join", part.Join == TrackJoin.Direct ? null : Name(part.Join)).Text("kind", part.Kind).Rest(part.Extensions);
+    }
+
+    private static Writer End(LegEnd e) => new Writer().Typed("place", e.Place?.ToString("D")).Typed("media", e.Media is { } m ? Id(m) : null).Add("point", e.Point is { } p ? Position(p) : null);
+
+    private static Writer WriteFilters(TrackFilters f) => new Writer()
+        .FlowMap("spikes", new Writer().Bool("on", f.Spikes, skip: null))
+        .FlowMap("smooth", new Writer().Typed("strength", Name(f.Smooth)))
+        .FlowMap("simplify", new Writer().Bool("on", f.Simplify, skip: null).Number("tolerance_m", f.SimplifyMetres))
+        .Map("pauses", new Writer().Bool("on", f.Pauses, skip: null).Typed("min", Str(f.PauseMinimum)).Number("radius_m", f.PauseRadius)
+            .List("decisions", f.Decisions, d => new Writer().Typed("at", Str(d.At)).Typed("action", Name(d.Action)).Build() with { Flow = true }))
+        .Map("elevation", new Writer().Typed("smooth", Name(f.ElevationSmooth)).Bool("fill_gaps", f.FillElevation, skip: null)
+            .List("offsets", f.Offsets, o => new Writer().Typed("part", o.Part.ToString("D")).Number("metres", o.Metres).Build() with { Flow = true }));
 
     public static Track ReadTrack(UnknownMapping root, string path)
     {
         var f = new Fields(root, path);
         f.Node("type");
-        var original = f.OptMap("original");
+        var source = f.OptMap("source");
+        var filters = f.OptMap("filters");
         return new Track
         {
             Id = f.Parse("id", ParseId<Track>),
             Name = f.Text("name"),
-            Device = f.OptText("device"),
-            SourceName = f.OptText("source_name"),
-            Original = original is null ? null : ReadHash(original),
-            Segments = f.List("segments", s => new TrackSegment(s.Values("points", ReadPoint))),
+            Kind = f.OptText("kind") ?? "walk",
+            Chapter = f.OptParse("chapter", ParseId<Chapter>),
+            Source = source is null ? null : new TrackSource(source.Text("kind"), source.OptParse("trip", ParseId<TripLink>), source.OptParse("item", ParseGuid),
+                source.OptParse("group", ParseGuid), source.OptParse("recording", ParseId<Recording>)),
+            Edited = f.Bool("edited", false),
+            Parts = f.List("parts", ReadPart),
+            Filters = filters is null ? TrackFilters.Default : ReadFilters(filters),
             Extensions = f.Rest(),
         };
     }
 
-    private static UnknownNode Point(TrackPoint p)
+    private static GeoPosition ReadPosition(UnknownNode? node, string at) =>
+        node is UnknownSequence { Items.Count: 2 } s && s.Items.All(i => i is UnknownScalar { Value: not null })
+            ? new GeoPosition(ParseDouble(((UnknownScalar)s.Items[0]).Value!), ParseDouble(((UnknownScalar)s.Items[1]).Value!))
+            : throw new ProjectFormatException("schema.shape", $"{at}: a position is [latitude, longitude].");
+
+    private static TimeRange? ReadRange(Fields? f) => f is null ? null : new TimeRange(f.Parse("from", ParseInstant), f.Parse("to", ParseInstant));
+
+    private static TrackPart ReadPart(Fields f)
     {
-        var values = new List<UnknownNode> { YamlTree.Typed(Str(p.Time)), YamlTree.Typed(Str(p.Latitude)), YamlTree.Typed(Str(p.Longitude)) };
-        if (p.Elevation is { } e) values.Add(YamlTree.Typed(Str(e)));
-        return new UnknownSequence(values.ToValueList(), Flow: true);
+        var id = f.Parse("id", ParseGuid);
+        var type = f.Text("type");
+        TrackPart part = type switch
+        {
+            "recording" => new RecordingPart
+            {
+                Id = id,
+                Recording = f.Parse("recording", ParseId<Recording>),
+                Keep = ReadRange(f.OptMap("keep")),
+                Cuts = f.List("cut", c => ReadRange(c)!),
+                Edits = f.List("points", e => new PointEdit(e.OptParse("time", ParseInstant), e.OptParse("at_m", ParseDouble),
+                    e.Node("move_to") is { } to ? ReadPosition(to, e.Where + ".move_to") : null, e.Bool("remove", false))),
+                Segments = f.Node("segments") is null ? null : f.Parsed("segments", ParseInt),
+                Reversed = f.Bool("reversed", false),
+            },
+            "drawn" => new DrawnPart
+            {
+                Id = id,
+                Waypoints = f.List("waypoints", w => new Waypoint(ReadPosition(w.Node("at"), w.Where + ".at"), w.OptParse("time", ParseInstant),
+                    w.OptParse("elevation", ParseDouble), w.OptParse("media", ParseId<MediaItem>))),
+            },
+            "photos" => ReadPhotos(id, f.Map("select")),
+            "leg" => new LegPart
+            {
+                Id = id,
+                From = ReadEnd(f.Map("from")),
+                To = ReadEnd(f.Map("to")),
+                Shape = f.OptParse("shape", ParseEnum<LegShape>) ?? LegShape.GreatCircle,
+                Start = f.OptParse("start", ParseInstant),
+                End = f.OptParse("end", ParseInstant),
+            },
+            _ => throw new ProjectFormatException("schema.value", $"{f.Where}: a part of type {type} is not known."),
+        };
+        return part with { Join = f.OptParse("join", ParseEnum<TrackJoin>) ?? TrackJoin.Direct, Kind = f.OptText("kind"), Extensions = f.Rest() };
     }
 
-    private static TrackPoint ReadPoint(UnknownNode node, string at)
+    private static PhotosPart ReadPhotos(Guid id, Fields s)
     {
-        if (node is not UnknownSequence { Items.Count: 3 or 4 } s || s.Items.Any(i => i is not UnknownScalar { Value: not null }))
-        {
-            throw new ProjectFormatException("schema.shape", $"{at}: a point is [time, latitude, longitude] or [time, latitude, longitude, elevation].");
-        }
-        var v = s.Items.Select(i => ((UnknownScalar)i).Value!).ToArray();
-        try
-        {
-            return new TrackPoint(ParseInstant(v[0]), ParseDouble(v[1]), ParseDouble(v[2]), v.Length == 4 ? ParseDouble(v[3]) : null);
-        }
-        catch (Exception e) when (e is System.FormatException or NodaTime.Text.UnparsableValueException)
-        {
-            throw new ProjectFormatException("schema.value", $"{at}: [{string.Join(", ", v)}] is not a valid point.");
-        }
+        var from = s.OptParse("from", ParseInstant);
+        var to = s.OptParse("to", ParseInstant);
+        var media = s.Node("media") is null ? null : s.Parsed("media", ParseId<MediaItem>);
+        return new PhotosPart { Id = id, Select = new MediaSelect(s.OptParse("chapter", ParseId<Chapter>), from is { } a && to is { } b ? new TimeRange(a, b) : null, s.OptText("camera"), media) };
+    }
+
+    private static LegEnd ReadEnd(Fields e) =>
+        new(e.OptParse("place", ParseGuid), e.OptParse("media", ParseId<MediaItem>), e.Node("point") is { } p ? ReadPosition(p, e.Where + ".point") : null);
+
+    private static TrackFilters ReadFilters(Fields f)
+    {
+        var d = TrackFilters.Default;
+        var spikes = f.OptMap("spikes");
+        var smooth = f.OptMap("smooth");
+        var simplify = f.OptMap("simplify");
+        var pauses = f.OptMap("pauses");
+        var elevation = f.OptMap("elevation");
+        return new TrackFilters(
+            spikes?.Bool("on", d.Spikes) ?? d.Spikes,
+            smooth?.OptParse("strength", ParseEnum<SmoothStrength>) ?? d.Smooth,
+            simplify?.Bool("on", d.Simplify) ?? d.Simplify,
+            simplify?.Number("tolerance_m", d.SimplifyMetres) ?? d.SimplifyMetres,
+            pauses?.Bool("on", d.Pauses) ?? d.Pauses,
+            pauses?.OptParse("min", ParseDuration) ?? d.PauseMinimum,
+            pauses?.Number("radius_m", d.PauseRadius) ?? d.PauseRadius,
+            pauses?.List("decisions", x => new PauseDecision(x.Parse("at", ParseInstant), x.Parse("action", ParseEnum<PauseAction>))) ?? [],
+            elevation?.OptParse("smooth", ParseEnum<SmoothStrength>) ?? d.ElevationSmooth,
+            elevation?.Bool("fill_gaps", d.FillElevation) ?? d.FillElevation,
+            elevation?.List("offsets", x => new ElevationOffset(x.Parse("part", ParseGuid), x.Parse("metres", ParseDouble))) ?? []);
     }
 
     // ---- storyboard.yaml ----

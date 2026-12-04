@@ -78,7 +78,7 @@ public sealed class ProjectWorkspace : IDisposable
     {
         var present = Document.Library.Select(m => m.Hash)
             .Concat(Document.Library.Where(m => m.Motion is not null).Select(m => m.Motion!.Hash))
-            .Concat(Document.Tracks.Where(t => t.Original is not null).Select(t => t.Original!))
+            .Concat(Document.Recordings.Where(r => r.Original is not null).Select(r => r.Original!))
             .Concat(Document.Fonts.Select(f => f.File)).ToHashSet();
         return [.. FileDiagnostics, .. Semantics.Check(Document, present)];
     }

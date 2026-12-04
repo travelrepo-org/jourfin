@@ -34,6 +34,7 @@
         }
       }
     },
+    "declined_tracks": { "type": "array", "items": { "type": "string" } },
     "clocks": {
       "type": "array",
       "items": {
