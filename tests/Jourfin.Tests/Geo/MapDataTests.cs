@@ -79,7 +79,7 @@ public sealed class MapDataTests
     [Fact]
     public void TheBuiltInStylesAndThemesResolve()
     {
-        Assert.Equal(["jourfin.maps.minimal", "jourfin.maps.outline"], BuiltInTemplates.MapStyles.Select(s => s.Id));
+        Assert.Equal(["jourfin.maps.editing", "jourfin.maps.minimal", "jourfin.maps.outline"], BuiltInTemplates.MapStyles.Select(s => s.Id));
         var outline = BuiltInTemplates.MapStyle("jourfin.maps.outline")!;
         var light = BuiltInTemplates.Theme("jourfin.themes.calm")!;
         var dark = BuiltInTemplates.Theme(light.DarkVariant!)!;

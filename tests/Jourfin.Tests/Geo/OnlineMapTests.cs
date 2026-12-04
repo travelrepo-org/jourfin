@@ -176,6 +176,21 @@ public sealed class OnlineMapTests
         Assert.NotEqual(SKColors.Red, output.GetPixel(100, 60));
     }
 
+    [Fact]
+    public void APagesMapCannotUseTheEditorsOnlineStyle()
+    {
+        var project = new Jourfin.Core.Commands.CreateProject(new Jourfin.Core.Id<Jourfin.Core.Model.Project>(new Guid("0195f36c-4d2c-7000-8000-0000000b0001")), "Spring in Japan", Jourfin.Core.Model.StorageMode.Portable,
+            NodaTime.Instant.FromUtc(2027, 4, 20, 18, 0), "Jourfin 0.2.0", new Jourfin.Core.Id<Jourfin.Core.Model.MediaSource>(new Guid("0195f36c-4d2c-7000-8000-0000000b0002"))).Apply(Jourfin.Core.Commands.CreateProject.Blank).Document;
+        var production = Jourfin.Desktop.Outputs.Create("photobook", "Spring in Japan");
+        project = new Jourfin.Core.Commands.AddProduction(production).Apply(project).Document;
+        var page = new Jourfin.Core.Model.Page { Id = new Jourfin.Core.Id<Jourfin.Core.Model.Page>(new Guid("0195f36c-4d2c-7000-8000-0000000b0003")), Template = "jourfin.pages.map" };
+        project = new Jourfin.Core.Commands.AddPage(production.Id, page).Apply(project).Document;
+        Jourfin.Core.Model.MapElement Map(string style) => new() { Id = new Jourfin.Core.Id<Jourfin.Core.Model.Element>(Guid.CreateVersion7()), Style = style, Frame = new Jourfin.Core.Rect(10, 10, 100, 80) };
+        var refused = new Jourfin.Core.Commands.AddElement(page.Id, Map("jourfin.maps.editing")).Validate(project);
+        Assert.Equal(Jourfin.Core.DiagnosticCodes.EditorOnlyStyle, Assert.Single(refused).Code);
+        Assert.Empty(new Jourfin.Core.Commands.AddElement(page.Id, Map("jourfin.maps.outline")).Validate(project));
+    }
+
     private sealed class MemoryStore : Jourfin.Application.IValueStore
     {
         private readonly Dictionary<string, string> values = [];

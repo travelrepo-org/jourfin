@@ -102,6 +102,26 @@ public sealed class MapView : Control
     /// <summary>The language of labels.</summary>
     public string Language { get; set; } = "en";
 
+    /// <summary>
+    /// Tiles for an online style, such as the editors' background; null keeps the map offline. The view draws again when
+    /// a tile arrives.
+    /// </summary>
+    public IMapTileSource? Tiles
+    {
+        get => tiles;
+        set
+        {
+            if (tiles is INotifyTiles old) old.Arrived -= OnTileArrived;
+            tiles = value;
+            if (tiles is INotifyTiles now) now.Arrived += OnTileArrived;
+            InvalidateVisual();
+        }
+    }
+
+    private IMapTileSource? tiles;
+
+    private void OnTileArrived(object? sender, EventArgs e) => Avalonia.Threading.Dispatcher.UIThread.Post(InvalidateVisual);
+
     /// <summary>The scene for the current size, or null before the first layout.</summary>
     public MapScene? Scene()
     {
@@ -111,7 +131,7 @@ public sealed class MapView : Control
         var dark = ActualThemeVariant == ThemeVariant.Dark;
         var style = BuiltInTemplates.MapStyle(StyleId) ?? BuiltInTemplates.MapStyle("jourfin.maps.outline")!;
         var theme = BuiltInTemplates.Theme(dark ? "jourfin.themes.calm-night" : "jourfin.themes.calm")!;
-        return new MapScene(camera, w, h, style, theme) { Lines = Lines, Markers = Markers, Language = Language };
+        return new MapScene(camera, w, h, style, theme) { Lines = Lines, Markers = Markers, Language = Language, Tiles = style.Tiles is null ? null : Tiles };
     }
 
     /// <summary>Shows everything in <see cref="Content"/>, or the world.</summary>

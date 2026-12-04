@@ -125,6 +125,22 @@ public sealed partial class Dialogs
                         Row(s["Privacy." + key], s["Privacy." + key + "Hint"], toggle);
                     }
                     page.Children.Add(Ui.Text(s["PrivacyLater"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap).Margin(0, 8, 0, 0));
+                    {
+                        // The editors' online map: off by default; turning it on asks and says what is sent.
+                        var editorMap = new ToggleSwitch { IsChecked = model.EditorMapEnabled, OnContent = null, OffContent = null };
+                        AutomationProperties.SetName(editorMap, s["Setting.editormap"]);
+                        editorMap.IsCheckedChanged += async (_, _) =>
+                        {
+                            if (editorMap.IsChecked == true && !model.EditorMapEnabled && !await model.TurnOnEditorMapAsync()) editorMap.IsChecked = false;
+                            if (editorMap.IsChecked == false && model.EditorMapEnabled) model.TurnOffEditorMap();
+                            Render();
+                        };
+                        Row(s["Setting.editormap"], s.Format("Setting.editormapHint", Jourfin.Infrastructure.EditorMap.Host(model.EditorProvider)), editorMap);
+                        var clear = Ui.Button(s["ClearMapCache"], "trash-2");
+                        clear.IsEnabled = model.MapCacheSize > 0;
+                        clear.Click += (_, _) => { model.ClearMapCache(); Render(); };
+                        Row(s["Setting.mapcache"], s.Format("Setting.mapcacheHint", model.Size(model.MapCacheSize), model.Size(Jourfin.Infrastructure.MapTiles.MaxCacheBytes)), clear);
+                    }
                     break;
                 default:
                     var data = Ui.Button(s["ShowFolder"], "folder-open");
@@ -138,6 +154,16 @@ public sealed partial class Dialogs
                     var choose = Ui.Button(s["ChooseFfmpeg"], "folder-open");
                     choose.Click += async (_, _) => { if (await FolderAsync(s["ChooseFfmpeg"]) is { } f) { model.SetFfmpeg(f); Render(); } };
                     Row(s["Setting.ffmpeg"], tools is null ? s["FfmpegMissing"] : s.Format("FfmpegFound", tools.Version, s["FfmpegOrigin." + tools.Origin], tools.Ffmpeg), choose);
+                    {
+                        // The editors' tile server, so Jourfin and Jourfold can move to another one together.
+                        var server = new TextBox { Text = model.Store.Get(Jourfin.Infrastructure.EditorMap.ServerKey) ?? "", PlaceholderText = model.EditorProvider.UrlTemplate, Width = 300 };
+                        AutomationProperties.SetName(server, s["Setting.tileserver"]);
+                        server.LostFocus += (_, _) =>
+                        {
+                            if (!model.SetEditorServer(server.Text)) Toast(s["TileServerInvalid"]);
+                        };
+                        Row(s["Setting.tileserver"], s["Setting.tileserverHint"], server);
+                    }
                     break;
             }
         }

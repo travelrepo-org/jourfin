@@ -78,6 +78,10 @@ public static class Semantics
             {
                 if (page.Chapter is { } chapter) Ref(chapters.Contains(chapter), page.Id.Value, "chapter", chapter.Value);
                 if (production.Kind.IsTimed && page.Duration is null) Warning(FormatCodes.NoDuration, page.Id.Value, production.Title);
+                foreach (var map in page.Elements.OfType<MapElement>().Where(m => MapElement.EditorOnlyStyles.Contains(m.Style)))
+                {
+                    found.Add(DiagnosticCodes.Error(DiagnosticCodes.EditorOnlyStyle, map.Id.Value, map.Style));
+                }
                 foreach (var element in page.Elements.OfType<MediaElement>())
                 {
                     if (element.Media is { } media) Ref(library.Contains(media), element.Id.Value, "media", media.Value);

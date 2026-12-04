@@ -21,3 +21,10 @@ public interface IMapTileSource
     /// <param name="y">Row.</param>
     SKImage? Tile(int zoom, int x, int y);
 }
+
+/// <summary>A tile source that says when a tile it was asked for has arrived, so a view can draw again.</summary>
+public interface INotifyTiles
+{
+    /// <summary>Raised on any thread when a tile arrived.</summary>
+    event EventHandler? Arrived;
+}

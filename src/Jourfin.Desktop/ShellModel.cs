@@ -515,6 +515,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     {
         autosave.Stop();
         imports?.Cancel();
+        editorTiles?.Dispose();
         DetachTrips();
         Workspace?.Dispose();
         Workspace = null;
