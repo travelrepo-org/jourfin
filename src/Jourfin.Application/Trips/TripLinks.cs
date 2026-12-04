@@ -86,7 +86,7 @@ public sealed class TripLinks(ProjectWorkspace workspace, IClock clock, TripRead
         var commands = new List<DocumentCommand> { new AddTripLink(link), new SetTripSnapshot(id, read.Snapshot) };
         commands.AddRange(TripChapters.Follow(withLink, read.Snapshot));
         commands.AddRange(new RecordingImport(workspace).FromTrip(withLink, id, read.Attachments));
-        var result = workspace.Execute(new CommandGroup("Command.LinkTrip", commands.ToValueList()));
+        var result = workspace.Execute(new CommandGroup("Command.LinkTrip", TrackSuggestions.Then(workspace.Document, commands).ToValueList()));
         return new TripUpdate(link, TripChanges.Between(null, read.Snapshot), result.Succeeded, result.Diagnostics);
     }
 
@@ -113,7 +113,7 @@ public sealed class TripLinks(ProjectWorkspace workspace, IClock clock, TripRead
         commands.AddRange(TripChapters.Follow(document, read.Snapshot));
         commands.AddRange(new RecordingImport(workspace).FromTrip(document, id, read.Attachments));
         if (commands.Count == 0) return new TripUpdate(link, TripChanges.None, false, []);
-        var result = workspace.Execute(new CommandGroup("Command.UpdatedFromTrip", commands.ToValueList()));
+        var result = workspace.Execute(new CommandGroup("Command.UpdatedFromTrip", TrackSuggestions.Then(document, commands).ToValueList()));
         return new TripUpdate(workspace.Document.Trips.FirstOrDefault(t => t.Id == id) ?? link, changes, result.Succeeded, result.Diagnostics);
     }
 

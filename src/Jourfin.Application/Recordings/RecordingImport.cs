@@ -216,7 +216,9 @@ public sealed class RecordingImport(ProjectWorkspace workspace, RecordingReaders
         }
         if (changed.Count > 0) commands.Add(new RestoreRecordings(changed));
         if (commands.Count == 0) return (0, 0, 0);
-        var result = workspace.Execute(commands.Count == 1 ? commands[0] : new CommandGroup("Command.ImportRecordings", commands.ToValueList()));
+        // The suggested tracks follow in the same step: a track per recording, per join group or per trip item.
+        var all = TrackSuggestions.Then(workspace.Document, commands);
+        var result = workspace.Execute(all.Count == 1 ? all[0] : new CommandGroup("Command.ImportRecordings", all.ToValueList()));
         if (!result.Succeeded) throw new InvalidOperationException(string.Join("; ", result.Diagnostics.Select(d => d.Code)));
         return (added.Count, added.Select(r => r.JoinGroup.Value).OfType<Guid>().Distinct().Count(), added.Concat(changed).Count(r => r.ReferenceOnly.Value));
     }
