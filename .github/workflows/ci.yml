@@ -39,7 +39,8 @@ jobs:
           REPO: ${{ vars.TRAVELREPO_REPOSITORY || 'travelrepo-org/travelrepo' }}
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          if git ls-remote --exit-code --heads "https://github.com/$REPO.git" "$BRANCH" > /dev/null; then
+          # main is never a cross-repository change: it builds against the pinned release like every other branch.
+          if [ "$BRANCH" != "main" ] && git ls-remote --exit-code --heads "https://github.com/$REPO.git" "$BRANCH" > /dev/null; then
             echo "ref=$BRANCH" >> "$GITHUB_OUTPUT"
           else
             version=$(sed -n 's:.*<TravelRepoVersion>\(.*\)</TravelRepoVersion>.*:\1:p' jourfin/Directory.Build.props)
