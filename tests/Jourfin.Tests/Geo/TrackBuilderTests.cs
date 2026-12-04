@@ -35,7 +35,7 @@ public sealed class TrackBuilderTests
     /// The hike to Kegon Falls near Nikko (TRACKS.md §3.1): from 09:40 in Nikko time the walk, lunch at a restaurant
     /// from 11:55 to 12:50, the walk on to 14:10, then the bus back until 15:10. All made up.
     /// </summary>
-    private static (Recording Recording, List<RecordedPoint> Walking) Kegon()
+    internal static (Recording Recording, List<RecordedPoint> Walking) Kegon()
     {
         var start = Instant.FromUtc(2027, 4, 5, 0, 40);
         var points = new List<RecordedPoint>();

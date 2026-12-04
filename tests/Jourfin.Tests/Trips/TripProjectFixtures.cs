@@ -42,16 +42,8 @@ public sealed class TripProjectFixtures
         var folder = Path.Combine(FormatSupport.Root, "tests", "fixtures", name);
         if (Environment.GetEnvironmentVariable("JOURFIN_UPDATE_FIXTURES") == "1")
         {
-            foreach (var old in Directory.EnumerateFileSystemEntries(folder).Where(e => Path.GetFileName(e) != "README.md")) DeleteEntry(old);
-            using var archive = ZipFile.OpenRead(file);
-            foreach (var entry in archive.Entries.Where(e => e.FullName != "mimetype" && !e.FullName.EndsWith('/')))
-            {
-                var target = Path.Combine(folder, entry.FullName);
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                using var reader = new StreamReader(entry.Open());
-                // The trip folder of whoever wrote the fixture is no part of it.
-                File.WriteAllText(target, reader.ReadToEnd().Replace(Path.GetFullPath(trip), "/home/alex/Trips/" + title, StringComparison.Ordinal));
-            }
+            // The trip folder of whoever wrote the fixture is no part of it.
+            Extract(file, folder, text => text.Replace(Path.GetFullPath(trip), "/home/alex/Trips/" + title, StringComparison.Ordinal));
             return;
         }
         Assert.True(File.Exists(Path.Combine(folder, "jourfin.yaml")), "Run with JOURFIN_UPDATE_FIXTURES=1 to write the fixture.");
@@ -61,6 +53,21 @@ public sealed class TripProjectFixtures
         var fresh = (await Jourfin.Format.Container.ProjectFile.OpenAsync(file, TestContext.Current.CancellationToken)).Document;
         Assert.Equal(Shape(expected.TripSnapshots.Single()), Shape(fresh.TripSnapshots.Single()));
         Assert.Equal(expected.Storyboard.Chapters.Select(c => (c.Title.Value, c.Span.Value.Days.Single())), fresh.Storyboard.Chapters.Select(c => (c.Title.Value, c.Span.Value.Days.Single())));
+        Assert.Equal(expected.Tracks.Select(t => (t.Name, t.Kind, t.Source?.Kind, t.Parts.Count)), fresh.Tracks.Select(t => (t.Name, t.Kind, t.Source?.Kind, t.Parts.Count)));
+    }
+
+    /// <summary>Writes a saved project into a fixture folder, as the archive lays it out, without the mimetype entry.</summary>
+    internal static void Extract(string file, string folder, Func<string, string> clean)
+    {
+        foreach (var old in Directory.EnumerateFileSystemEntries(folder).Where(e => Path.GetFileName(e) != "README.md")) DeleteEntry(old);
+        using var archive = ZipFile.OpenRead(file);
+        foreach (var entry in archive.Entries.Where(e => e.FullName != "mimetype" && !e.FullName.EndsWith('/')))
+        {
+            var target = Path.Combine(folder, entry.FullName);
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            using var reader = new StreamReader(entry.Open());
+            File.WriteAllText(target, clean(reader.ReadToEnd()));
+        }
     }
 
     /// <summary>What a snapshot says without the ids TravelRepo makes anew each time.</summary>

@@ -1,0 +1,25 @@
+id: 01a241be-f61a-708e-bba7-84ca2e465b8f
+type: recording
+name: Nara Park
+device: GPSLogger
+source_name: nara-1.gpx
+source_format: gpx
+origins:
+  - {kind: import, name: nara-1.gpx}
+join_group: 01a241be-f623-7025-abcd-63260d0117c5
+join_group_suggestion:
+  value: 01a241be-f623-7025-abcd-63260d0117c5
+  basis: content
+  confidence: 0.7
+  reason: Suggestion.JoinRecordings
+original: {algorithm: sha256, value: 76a458db33062f89a9931274e3a2daf65a53d8d5dda2e2a771e193586cec4f00}
+segments:
+  - points:
+      - ['2027-04-08T01:06:00Z', 34.6859, 135.843, 100]
+      - ['2027-04-08T01:07:00Z', 34.68603, 135.842897, 100.4]
+      - ['2027-04-08T01:08:00Z', 34.68616, 135.842792, 100.8]
+      - ['2027-04-08T01:09:00Z', 34.68629, 135.842687, 101.2]
+      - ['2027-04-08T01:10:00Z', 34.68642, 135.842579, 101.6]
+      - ['2027-04-08T01:11:00Z', 34.68655, 135.84247, 102]
+markers:
+  - {name: Todai-ji, latitude: 34.689, longitude: 135.8398}

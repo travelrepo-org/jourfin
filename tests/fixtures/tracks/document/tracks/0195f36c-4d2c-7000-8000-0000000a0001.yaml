@@ -1,0 +1,10 @@
+id: 0195f36c-4d2c-7000-8000-0000000a0001
+type: track
+name: Todai-ji
+kind: walk
+parts:
+  - id: 0195f36c-4d2c-7000-8000-0000000a0002
+    type: drawn
+    waypoints:
+      - {at: [34.6851, 135.843]}
+      - {at: [34.689, 135.8398], elevation: 110}

@@ -67,7 +67,7 @@ folder or a different Immich server matches by hash.
 ## 2. Manifest `jourfin.yaml`
 
 ```yaml
-format: jourfin/1.0
+format: jourfin/1.1
 created_with: Jourfin 0.1.0
 id: 0195f36c-4d2c-7701-9c76-b1a215244100
 title: Spring in Japan
@@ -248,23 +248,36 @@ A **track** is a recipe of parts, joins and filters (TRACKS.md §3), in `documen
 id: ...
 type: track
 name: To Kegon Falls
-kind: hike
+kind: hike                    # hike | walk | run | bike | car | bus | train | ferry | flight | other
 chapter: <chapter id>         # optional; otherwise by time
-from_trip: {trip: <trip id>, item: <schedule item id>}   # a track suggested from a trip item's attachments
-by: trip                      # trip | user | assistant: who made it; edits are recorded per field as everywhere
+source: {kind: trip, trip: <trip link id>, item: <schedule item id>}   # what Jourfin suggested it from:
+                              #   trip (an item's track files), join (group: <id>), recording (recording: <id>);
+                              #   absent on a track made by hand
+edited: true                  # someone changed the suggested track: updates leave it as it is
 parts:
-  - {id: ..., type: recording, recording: <id>, keep: {from: ..., to: ...}, cut: [{from: ..., to: ...}], join: direct}
-  - {id: ..., type: drawn, waypoints: [{at: [36.7380, 139.5021], time: null, snap: {media: <id>}}], join: line}
-  - {id: ..., type: photos, select: {chapter: <id>, has_position: true}}
-  - {id: ..., type: leg, from: {place: <trip place id>}, to: {point: [34.43, 135.24]}, shape: great_circle, kind: flight}
-filters:
+  - id: ...
+    type: recording
+    recording: <recording id>
+    keep: {from: ..., to: ...}            # optional: trim start and end
+    cut: [{from: ..., to: ...}]           # optional: ranges taken out
+    points: [{time: ..., move_to: [36.71921, 139.49812]}, {time: ..., remove: true}, {at_m: 120.5, remove: true}]
+    segments: [0, 2]                      # optional: which segments of the file
+    reversed: true                        # optional: the route recorded the other way
+  - {id: ..., type: drawn, join: line, waypoints: [{at: [36.7380, 139.5021], time: ..., elevation: 1270, media: <id>}]}
+  - {id: ..., type: photos, kind: walk, select: {chapter: <id>, from: ..., to: ..., camera: SONY ILCE-7M4, media: [<id>]}}
+  - {id: ..., type: leg, join: gap, kind: flight, from: {place: <trip place id>}, to: {point: [34.43, 135.24]}, shape: great_circle, start: ..., end: ...}
+filters:                      # left out while all are the defaults
   spikes: {on: true}
-  smooth: {on: true, strength: light}
+  smooth: {strength: light}   # off | light | medium | strong (Gaussian over 5, 10 or 20 m)
   simplify: {on: false, tolerance_m: 3}
-  pauses: {on: true, min: PT3M, radius_m: 25, decisions: [{at: 2027-04-05T02:55:00Z, action: trim}]}
+  pauses: {on: true, min: PT3M, radius_m: 25, decisions: [{at: 2027-04-05T03:20:00Z, action: trim}]}
   elevation: {smooth: light, fill_gaps: true, offsets: [{part: <id>, metres: -4.0}]}
 extensions: {}
 ```
+
+`join` (`direct` when left out, `line`, `gap`) says how a part connects to the one before it. A media id on a waypoint
+snaps it to that photo, which then gives its position and time. Deleted suggestions are listed in `project.yaml`
+as `declined_tracks: [<source key>]`, so updates and imports do not bring them back.
 
 Parts, waypoints, cuts and pause decisions are addressed by time or distance, never by index. The built
 track is derived and may be cached under `cache/`; it is never canonical. Map elements name tracks
@@ -534,11 +547,12 @@ their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 | `no-times` | Photos without any time or position, chapters named and filled by hand; nothing asks for a time and nothing is suggested. |
 | `linked` | A linked project whose originals stay in `tests/fixtures/linked-originals/`, one of them missing; a position without provenance, read as manual with the warning it declares. Reporting missing originals comes with re-linking in 0.2. |
 | `two-outputs` | One library shared by a photo book and a two-month calendar; one photo is used by both (reference count 2), calendar marks and month pages. |
-| `older-version` | An early 1.0 file without the language and the order of the outputs; the suite's test migration to 1.1 adds the language, so the migration pipeline is proven to run. |
+| `older-version` | An early 1.0 file without the language and the order of the outputs; it goes through the real 1.0 → 1.1 step and the suite's test step to 1.2, which adds the language, so the migration pipeline is proven to run. |
 | `unknown-extensions` | Unknown fields at every level (manifest, entities, nested values such as a frame or a 360° keyframe, list items), vendor extensions, an element type this version does not know, an unknown source kind, a document (`document/acme-notes.yaml`), a trip snapshot and an embedded template. Everything survives opening and saving, also when its document is rewritten. |
 
 | `tokyo` | The sample trip "Spring in Japan" linked: its snapshot (eight days, a day trip with its parts, a day part and an all-day item, two flights across zones, three trains, two stays, a GPX and a ticket photo attached), one chapter per day, and the GPX of the walk to Kegon Falls as a recording with its trip origin and its original. |
 | `hamburg` | "Autumn in Hamburg" linked: a night walk in the hour that happens twice when summer time ends, a day without plans that still gets a chapter. |
+| `tracks` | Tracks as recipes (1.1): three one-minute recordings joined into one track, the Kegon Falls hike with the bus ride cut and the lunch pause trimmed, a walk drawn by hand and a flight leg as an arc; the file lists the feature `tracks`. |
 | `new-zealand` | "Summer in New Zealand" linked: the Picton–Wellington ferry and a flight from Auckland across the date line that lands on the same date it left. |
 
 The three trip fixtures are written by `TripProjectFixtures` from the TravelRepo trips the tests build
@@ -557,17 +571,14 @@ code.
 
 ## 9. Format changelog
 
-- 1.1 (planned for 0.2): `document/recordings/` (imported recordings, `type: recording`) and track recipes in
-  `document/tracks/` (`type: track` with parts, joins and filters); the `elevation_profile` element and the map
-  element's `tracks`, `view` and richer `animate`. The 1.0 → 1.1 migration moves a 1.0 `type: track` document
-  (points) to `recordings/` and creates a track with one recording part for it. Files that use track recipes
-  list the feature `tracks` in `features`, so Jourfin 0.1 opens them read-only instead of misreading them.
-  Fixture pair `older-version-track` (before, after) and fixture `tracks`.
-  Also in 1.1, with no migration and no feature flag: `document/recordings/<id>.yaml` is read and written from
-  0.2 on (T05) with `recording.schema.json`, before tracks are recipes (T06). Jourfin 0.1 carries these documents
-  over unchanged. Also: `document/trip/<id>.yaml` is read and written with its
-  schema (`trip.schema.json`, §3.4). Jourfin 0.1 already carried these documents over unchanged, so an older
-  version keeps them and only does not show them. Fixtures `tokyo`, `hamburg`, `new-zealand`.
+- 1.1 (0.2): `document/recordings/` (imported recordings, `type: recording`, from T05) and track recipes in
+  `document/tracks/` (`type: track` with parts, joins and filters, T06); `declined_tracks` in `project.yaml`.
+  The 1.0 → 1.1 migration turns a 1.0 `type: track` document (points) into a recording and a track of the same id
+  with one recording part; the new ids are derived from the track's, so it is deterministic. Files that have
+  tracks list the feature `tracks` in `features`, so Jourfin 0.1 opens them read-only and says why. Also read and
+  written since 0.2: `document/trip/<id>.yaml` (`trip.schema.json`, §3.4), which Jourfin 0.1 carried over
+  unchanged. Fixtures `tokyo`, `hamburg`, `new-zealand`, `tracks`; the `elevation_profile` element and the map element's
+  `tracks` come with outputs in 0.3.
 
 - 1.0 (draft): initial. Fixed in 0.1: fonts in `project.yaml` with bytes in the asset store; `outputs`
   orders the productions; suggested values as value, `_suggestion` and `_by`; an unknown element type is
