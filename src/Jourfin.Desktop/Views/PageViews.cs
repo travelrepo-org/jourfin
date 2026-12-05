@@ -61,8 +61,8 @@ public static class PageViews
             "Photos" => Ui.EmptyState("images", s["PhotosEmptyTitle"], s["PhotosEmptyBody"], Action("AddPhotos", "plus", m.AddPhotosAsync), Action("AddSource", "folder-open", m.AddSourceAsync, false)),
             "Sources" => Ui.EmptyState("folder", s["SourcesEmptyTitle"], s["SourcesEmptyBody"], Action("AddSource", "plus", m.AddSourceAsync)),
             "Tracks" => Ui.EmptyState("route", s["TracksEmptyTitle"], s["TracksEmptyBody"], Action("AddRecordings", "plus", m.Workspace.ReadOnly ? null : m.AddRecordingsAsync)),
-            "Timeline" => Ui.EmptyState("chart-gantt", s["TimelineEmptyTitle"], s["TimelineEmptyBody"]),
-            "Map" => MapPage(w),
+            "Timeline" => TimelineView.Build(w),
+            "Map" => TimelineView.MapPage(w),
             "Storyboard" => Ui.EmptyState("layout-grid", s["StoryboardEmptyTitle"], s["StoryboardEmptyBody"], Action("NewChapter", "plus", m.NewChapterAsync)),
             "Pages" => Ui.EmptyState("book-open", s["PagesEmptyTitle"], s["PagesEmptyBody"], Action("NewOutput", "plus", m.NewOutputAsync)),
             _ => Ui.EmptyState("layers", s["OutputsEmptyTitle"], s["OutputsEmptyBody"], Action("NewOutput", "plus", m.NewOutputAsync)),
@@ -93,39 +93,6 @@ public static class PageViews
         }
         list.Children.Add(Ui.Button(s["AddSource"], "plus", "primary").Also(b => { b.HorizontalAlignment = HorizontalAlignment.Left; b.Click += async (_, _) => await m.AddSourceAsync(); }));
         return list;
-    }
-
-    /// <summary>The whole project on one map (T01: the map itself; photos, tracks and places arrive with T09).</summary>
-    private static Control MapPage(MainWindow w)
-    {
-        var s = w.Model.Strings;
-        // Photos that know their place, as markers; tracks and trip places follow with the timeline (T09).
-        var placed = w.Model.Workspace!.Document.Library.Where(x => x.Position is not null).Select(x => new Jourfin.Geo.GeoPoint(x.Position!.Latitude, x.Position.Longitude)).ToList();
-        var map = new MapView
-        {
-            Language = s.Language,
-            Markers = [.. placed.Select(p => new Jourfin.Rendering.Maps.MapMarker(p))],
-            Content = Jourfin.Geo.GeoBounds.Of(placed),
-            StyleId = w.Model.MapBackground,
-            Tiles = w.Model.EditorTiles,
-        };
-        Avalonia.Automation.AutomationProperties.SetName(map, s["Map"]);
-        Avalonia.Automation.AutomationProperties.SetHelpText(map, s["MapKeys"]);
-        var background = BackgroundMenu(w);
-        background.HorizontalAlignment = HorizontalAlignment.Right;
-        background.VerticalAlignment = VerticalAlignment.Top;
-        background.Margin = new Thickness(12);
-        var note = new Border
-        {
-            Child = Ui.EmptyState("map", s["MapEmptyTitle"], s["MapEmptyBody"]).Also(e => e.Margin = new Thickness(24, 16)),
-            CornerRadius = new CornerRadius(12),
-            BorderThickness = new Thickness(1),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Bottom,
-            Margin = new Thickness(24),
-            MaxWidth = 520,
-        }.Res(Border.BackgroundProperty, "Bg.Surface").Res(Border.BorderBrushProperty, "Line");
-        return placed.Count > 0 ? new Grid { Children = { map, background } } : new Grid { Children = { map, note, background } };
     }
 
     /// <summary>

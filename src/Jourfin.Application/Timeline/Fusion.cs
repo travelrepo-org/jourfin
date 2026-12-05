@@ -66,6 +66,32 @@ public sealed class Fusion
             .Select(g => new CameraClock(g.Key, project.Clocks.FirstOrDefault(c => c.Camera == g.Key), g.Count(), g.Count(m => m.Fix is not null), g.Count(m => m.Taken!.Recorded is not null)))
             .OrderByDescending(c => c.Photos).ThenBy(c => c.Camera, StringComparer.Ordinal)];
 
+    /// <summary>A camera's clock is only assumed from the trip's zone.</summary>
+    public const string ClockAssumedCode = "clock.assumed";
+
+    /// <summary>A photo's own GPS fix is far from the measured track at its time; the track's place is used.</summary>
+    public const string FixDisagreesCode = "media.fix-disagrees";
+
+    /// <summary>
+    /// What the bell says about fusion: cameras whose clocks are only assumed, and photos whose own fix the track
+    /// contradicts. Warnings, never errors; each points at what to check.
+    /// </summary>
+    /// <param name="project">The project.</param>
+    public static ValueList<Diagnostic> Checks(Project project)
+    {
+        var checks = new List<Diagnostic>();
+        foreach (var camera in Cameras(project).Where(c => c.Clock is { Basis: ClockBasis.Assumed }))
+        {
+            checks.Add(Diagnostic.Warning(ClockAssumedCode, camera.Clock!.Id.Value, "Diagnostic.ClockAssumed", camera.Camera, camera.Clock.Zone ?? "UTC", camera.Photos.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        foreach (var m in project.Library.Where(m => m.Gps is not null && m.Position is { Provenance: not Provenance.Manual, From: not null }))
+        {
+            var km = Geodesy.DistanceKm(new GeoPoint(m.Gps!.Latitude, m.Gps.Longitude), new GeoPoint(m.Position!.Latitude, m.Position.Longitude));
+            checks.Add(Diagnostic.Warning(FixDisagreesCode, m.Id.Value, "Diagnostic.MediaFixDisagrees", m.Name, km.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)));
+        }
+        return checks.ToValueList();
+    }
+
     private (ValueList<ClockOffset> Clocks, List<FusedMedia> Media) Compute(Project project)
     {
         var tracks = Tracks(project);

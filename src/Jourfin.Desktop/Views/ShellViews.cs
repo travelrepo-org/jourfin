@@ -415,9 +415,30 @@ public static class ShellViews
                 status = d.Library.Count == 0 ? s["PhotosStatusEmpty"] : s.Format("PhotosSummary", d.Library.Count, d.Library.Count(x => x.Position is not null));
                 actions = d.Library.Count == 0 ? null : PhotosView.Actions(w);
                 break;
-            case "Timeline":
-                left = Segmented([("Days", s["ViewDays"], null), ("Cameras", s["ViewCameras"], null), ("Whole", s["ViewWholeTrip"], null)], "Days", _ => { });
+            case "Timeline" when !m.HasTimes:
+                left = null;
                 status = s["TimelineStatusEmpty"];
+                break;
+            case "Timeline":
+                {
+                    left = Segmented([("Days", s["ViewDays"], null), ("Cameras", s["ViewCameras"], null), ("Whole", s["ViewWholeTrip"], null)], m.TimelineMode, v => { m.TimelineMode = v; m.Refresh(); });
+                    var days = m.TimelineDays();
+                    var cameras = Jourfin.Application.Timeline.Fusion.Cameras(d).Count;
+                    var parts = new List<string>();
+                    if (days.Count > 0) parts.Add(days[0].Date == days[^1].Date ? days[0].Date.ToString("d MMM yyyy", s.Culture) : days[0].Date.ToString("d MMM", s.Culture) + " – " + days[^1].Date.ToString("d MMM yyyy", s.Culture));
+                    var timed = d.Library.Count(x => x.Taken?.Instant is not null);
+                    parts.Add(cameras == 1 ? s["OneCamera"] : s.Format("CamerasCount", cameras));
+                    parts.Add(d.Tracks.Count == 1 ? s["OneTrack"] : s.Format("TracksCount", d.Tracks.Count));
+                    parts.Add(timed == 1 ? s["OnePhoto"] : s.Format("PhotosCount", timed));
+                    status = string.Join(" · ", parts);
+                }
+                break;
+            case "Map":
+                {
+                    left = null;
+                    var placed = d.Library.Count(x => x.Position is not null);
+                    status = s.Format("MapStatus", placed, d.Library.Count - placed, d.Tracks.Count);
+                }
                 break;
             case "Pages":
                 left = d.Productions.Count == 0 ? null : Segmented(d.Productions.Select(p => (p.Id.Value.ToString(), p.Title, (string?)null)), m.CurrentOutput?.ToString() ?? "", key => m.OpenOutput(Guid.Parse(key)));

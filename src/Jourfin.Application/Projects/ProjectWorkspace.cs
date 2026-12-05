@@ -84,7 +84,7 @@ public sealed class ProjectWorkspace : IDisposable
             .Concat(Document.Library.Where(m => m.Motion is not null).Select(m => m.Motion!.Hash))
             .Concat(Document.Recordings.Where(r => r.Original is not null).Select(r => r.Original!))
             .Concat(Document.Fonts.Select(f => f.File)).ToHashSet();
-        return [.. FileDiagnostics, .. Semantics.Check(Document, present)];
+        return [.. FileDiagnostics, .. Semantics.Check(Document, present), .. Timeline.Fusion.Checks(Document)];
     }
 
     /// <summary>Opens a project. A file another Jourfin has open is opened read-only with the owner named.</summary>
