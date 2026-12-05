@@ -269,6 +269,11 @@ internal static class Scalars
 
     public static string Str(LocalDateTime value) => LocalDateTimePattern.ExtendedIso.Format(value);
 
+    /// <summary>A UTC offset such as <c>+09:00</c> or <c>-03:30</c>.</summary>
+    public static Offset ParseOffset(string text) => OffsetPattern.GeneralInvariant.Parse(text).GetValueOrThrow();
+
+    public static string Str(Offset value) => OffsetPattern.CreateWithInvariantCulture("+HH:mm").Format(value);
+
     public static YearMonth ParseYearMonth(string text) => YearMonthPattern.Iso.Parse(text).GetValueOrThrow();
 
     public static string Str(YearMonth value) => YearMonthPattern.Iso.Format(value);

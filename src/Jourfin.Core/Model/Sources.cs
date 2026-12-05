@@ -125,6 +125,67 @@ public sealed record ClockOffset : IEntity
     /// <summary>The photo and track point the calibration used, for the inspector.</summary>
     public ClockAnchor? Anchor { get; init; }
 
+    /// <summary>How well the calibration fits: the typical time error of the photos it used.</summary>
+    public Duration? Residual { get; init; }
+
+    /// <summary>How much the clock runs fast per day, from two anchors; null when it keeps time.</summary>
+    public Duration? Drift { get; init; }
+
+    /// <summary>The wall time at which <see cref="Offset"/> holds exactly; the drift counts from there.</summary>
+    public LocalDateTime? Reference { get; init; }
+
+    /// <summary>
+    /// Photos someone said when or during what they were taken (GEO.md §3.4). A manual clock with anchors takes its
+    /// offset and drift from them; without anchors its offset was set directly.
+    /// </summary>
+    public ValueList<PhotoAnchor> Anchors { get; init; } = [];
+
+    /// <summary>
+    /// The instant a wall time of this camera stands for. With a <see cref="Reference"/> the clock ran on one UTC offset (a
+    /// camera does not change for daylight saving time); without one it follows the zone, as a camera set to local time.
+    /// </summary>
+    /// <param name="wall">The camera's wall time.</param>
+    public Instant Apply(LocalDateTime wall)
+    {
+        var zone = Zone is not null && DateTimeZoneProviders.Tzdb.GetZoneOrNull(Zone) is { } z ? z : DateTimeZone.Utc;
+        var local = wall.PlusTicks(OffsetAt(wall).BclCompatibleTicks);
+        if (Reference is not { } reference) return local.InZoneLeniently(zone).ToInstant();
+        var at = reference.PlusTicks(Offset.BclCompatibleTicks).InZoneLeniently(zone);
+        return local.InUtc().ToInstant() - Duration.FromTicks(at.Offset.ToTimeSpan().Ticks);
+    }
+
+    /// <summary>A clock from what calibration found, written in the zone of the trip at that time.</summary>
+    /// <param name="id">Its id.</param>
+    /// <param name="camera">The camera.</param>
+    /// <param name="clockUtcOffset">The UTC offset the camera ran on: instant = wall read as UTC minus this.</param>
+    /// <param name="driftPerDay">How much that offset grows per day, if it does.</param>
+    /// <param name="reference">The wall time where the offset holds.</param>
+    /// <param name="zone">The zone to write the local time in; UTC when unknown.</param>
+    /// <param name="basis">How it was found.</param>
+    public static ClockOffset FromUtcOffset(Id<ClockOffset> id, string camera, Duration clockUtcOffset, Duration? driftPerDay, LocalDateTime reference, string? zone, ClockBasis basis)
+    {
+        var tz = zone is not null && DateTimeZoneProviders.Tzdb.GetZoneOrNull(zone) is { } z ? z : DateTimeZone.Utc;
+        var instant = reference.InUtc().ToInstant() - clockUtcOffset;
+        var zoneOffset = Duration.FromTicks(tz.GetUtcOffset(instant).ToTimeSpan().Ticks);
+        return new ClockOffset
+        {
+            Id = id,
+            Camera = camera,
+            Offset = zoneOffset - clockUtcOffset,
+            Zone = tz.Id,
+            Basis = basis,
+            Reference = reference,
+            Drift = driftPerDay is { } d ? -d : null,
+        };
+    }
+
+    /// <summary>The offset at a wall time, with the drift.</summary>
+    /// <param name="wall">The camera's wall time.</param>
+    public Duration OffsetAt(LocalDateTime wall) =>
+        Drift is { } drift && Reference is { } reference
+            ? Offset + Duration.FromTicks((long)(drift.BclCompatibleTicks * (wall.InUtc().ToInstant() - reference.InUtc().ToInstant()).TotalDays))
+            : Offset;
+
     /// <inheritdoc />
     public Extensions Extensions { get; init; } = Extensions.Empty;
 
@@ -144,6 +205,12 @@ public enum ClockBasis
     /// <summary>Assumed from the trip's time zone.</summary>
     Assumed,
 }
+
+/// <summary>A photo whose time someone gave: an instant, or a schedule item it was taken during.</summary>
+/// <param name="Media">The photo.</param>
+/// <param name="At">When it was taken.</param>
+/// <param name="Item">The schedule item of a linked trip it was taken during, when given instead of a time.</param>
+public sealed record PhotoAnchor(Id<MediaItem> Media, Instant? At = null, Guid? Item = null);
 
 /// <summary>The pair a calibration lined up.</summary>
 /// <param name="Media">The photo.</param>

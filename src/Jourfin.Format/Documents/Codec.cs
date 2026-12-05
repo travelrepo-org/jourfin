@@ -149,6 +149,9 @@ internal static class Codec
         .Typed("id", Id(c.Id)).Typed("type", "clock").Text("camera", c.Camera).Typed("offset", Str(c.Offset)).Text("zone", c.Zone)
         .Typed("basis", Name(c.Basis))
         .Map("anchor", c.Anchor is { } a ? new Writer().Typed("media", Id(a.Media)).Typed("track_point_time", Str(a.TrackPointTime)) : null)
+        .Typed("residual", c.Residual is { } r ? Str(r) : null).Typed("drift", c.Drift is { } d ? Str(d) : null)
+        .Typed("reference", c.Reference is { } w ? Str(w) : null)
+        .List("anchors", c.Anchors, a => new Writer().Typed("media", Id(a.Media)).Typed("at", a.At is { } at ? Str(at) : null).Typed("item", a.Item?.ToString("D")).Build())
         .Rest(c.Extensions);
 
     private static ClockOffset ReadClock(Fields f)
@@ -163,6 +166,10 @@ internal static class Codec
             Zone = f.OptText("zone"),
             Basis = f.Parse("basis", ParseEnum<ClockBasis>),
             Anchor = anchor is null ? null : new ClockAnchor(anchor.Parse("media", ParseId<MediaItem>), anchor.Parse("track_point_time", ParseInstant)),
+            Residual = f.OptParse("residual", ParseDuration),
+            Drift = f.OptParse("drift", ParseDuration),
+            Reference = f.OptParse("reference", ParseLocalDateTime),
+            Anchors = f.List("anchors", a => new PhotoAnchor(a.Parse("media", ParseId<MediaItem>), a.OptParse("at", ParseInstant), a.OptParse("item", ParseGuid))),
             Extensions = f.Rest(),
         };
     }
@@ -195,19 +202,32 @@ internal static class Codec
         .Text("camera", m.Camera)
         .Map("taken", m.Taken is { } t ? new Writer()
             .Typed("wall", t.Wall is { } w ? Str(w) : null).Typed("clock", t.Clock is { } k ? Id(k) : null)
-            .Typed("instant", t.Instant is { } i ? Str(i) : null).Typed("confidence", Name(t.Confidence)).Typed("basis", Name(t.Basis)) : null)
+            .Typed("instant", t.Instant is { } i ? Str(i) : null).Typed("confidence", Name(t.Confidence)).Typed("basis", Name(t.Basis))
+            .Typed("offset", t.Recorded is { } o ? Str(o) : null) : null)
         .Map("position", m.Position is { } p ? new Writer()
             .Number("latitude", p.Latitude).Number("longitude", p.Longitude).Number("altitude", p.Altitude)
             .Typed("provenance", Name(p.Provenance)).Typed("from", p.From?.ToString("D")).Number("accuracy_m", p.AccuracyMetres) : null)
+        // The device's own fix, present only while the position is something else, so most files do not change.
+        .Map("gps", m.Gps is { } g ? new Writer()
+            .Number("latitude", g.Latitude).Number("longitude", g.Longitude).Number("altitude", g.Altitude).Number("accuracy_m", g.AccuracyMetres) : null)
         .Int("rating", m.Rating, skip: 0).Texts("tags", m.Tags).Text("caption", m.Caption).Text("alt", m.Alt)
         .List("people", m.People, g => YamlTree.Typed(g.ToString("D")), flow: true)
         .Rest(m.Extensions);
+
+    private static TimelinePosition? ReadPosition(Fields? position) => position is null ? null : new TimelinePosition(
+        position.Parse("latitude", ParseDouble),
+        position.Parse("longitude", ParseDouble),
+        position.OptParse("altitude", ParseDouble),
+        position.OptParse("provenance", ParseEnum<Provenance>) ?? Provenance.Manual,
+        position.Number("accuracy_m", 0),
+        position.OptParse("from", ParseGuid));
 
     private static MediaItem ReadMedia(Fields f)
     {
         f.Node("type");
         var taken = f.OptMap("taken");
         var position = f.OptMap("position");
+        var gps = f.OptMap("gps");
         var motion = f.OptMap("motion");
         var view = f.OptMap("initial_view");
         return new MediaItem
@@ -234,14 +254,11 @@ internal static class Codec
                 taken.OptParse("clock", ParseId<ClockOffset>),
                 taken.OptParse("instant", ParseInstant),
                 taken.Parse("confidence", ParseEnum<TimeConfidence>),
-                taken.Parse("basis", ParseEnum<TimeBasis>)),
-            Position = position is null ? null : new TimelinePosition(
-                position.Parse("latitude", ParseDouble),
-                position.Parse("longitude", ParseDouble),
-                position.OptParse("altitude", ParseDouble),
-                position.OptParse("provenance", ParseEnum<Provenance>) ?? Provenance.Manual,
-                position.Number("accuracy_m", 0),
-                position.OptParse("from", ParseGuid)),
+                taken.Parse("basis", ParseEnum<TimeBasis>),
+                taken.OptParse("offset", ParseOffset)),
+            Position = ReadPosition(position),
+            Gps = gps is null ? null : new TimelinePosition(
+                gps.Parse("latitude", ParseDouble), gps.Parse("longitude", ParseDouble), gps.OptParse("altitude", ParseDouble), Provenance.Measured, gps.Number("accuracy_m", 0)),
             Rating = f.Int("rating", 0),
             Tags = f.Texts("tags"),
             Caption = f.OptText("caption"),

@@ -731,5 +731,13 @@
   "UsedInOutput": "Verwendet in {0}",
   "AddPartPhotos": "Ein Weg entlang der gezeigten Fotos",
   "PhotosPartNeedsTwo": "Ein Weg entlang von Fotos braucht mindestens zwei Fotos mit Zeit.",
-  "EditorMapSelect": "Klicken Sie zwei Punkte des Tracks, um den Abschnitt dazwischen zu wählen."
+  "EditorMapSelect": "Klicken Sie zwei Punkte des Tracks, um den Abschnitt dazwischen zu wählen.",
+  "Command.SetCameraOffset": "Kamerauhr stellen",
+  "Command.AnchorPhoto": "Foto datieren",
+  "Command.PlaceMedia": "Fotos platzieren",
+  "Command.ClearPlacement": "Platzierung aufheben",
+  "Command.UpdateFusion": "Zeiten und Orte aktualisieren",
+  "Diagnostic.NoCameraClock": "{0} hat keine Kamera oder keine eigene Zeit und kann deshalb keine Kamerauhr stellen.",
+  "Diagnostic.UnknownZone": "Die Zeitzone {0} ist nicht bekannt.",
+  "Diagnostic.OutOfRange": "Ein Wert liegt außerhalb seines Bereichs."
 }

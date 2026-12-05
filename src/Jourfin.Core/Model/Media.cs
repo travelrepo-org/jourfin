@@ -107,6 +107,31 @@ public sealed record MediaItem : IEntity
     /// <summary>Where it was taken, with provenance; null without any position.</summary>
     public TimelinePosition? Position { get; init; }
 
+    /// <summary>
+    /// The device's own fix (GEO.md §6) while the position is something else: placed by hand, or taken from the path
+    /// because the fix did not fit it. Null while the position is the fix itself, or when the file has none.
+    /// </summary>
+    public TimelinePosition? Gps { get; init; }
+
+    /// <summary>The device's own fix: kept aside in <see cref="Gps"/>, or the position itself when it is measured and from nothing else.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public TimelinePosition? Fix => Gps ?? (Position is { Provenance: Provenance.Measured, From: null } ? Position : null);
+
+    /// <summary>
+    /// The position the item gives by itself, never one derived from tracks or the trip: a position set by hand, else
+    /// the device's own fix. Tracks and calibration read this, so what fusion derives never feeds back into them.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public TimelinePosition? OwnPosition => Position is { Provenance: Provenance.Manual } ? Position : Fix;
+
+    /// <summary>The item with another position; its own fix is kept aside while the position is something else.</summary>
+    /// <param name="position">The new position.</param>
+    public MediaItem WithPosition(TimelinePosition? position)
+    {
+        var fix = Fix;
+        return this with { Position = position, Gps = fix == position ? null : fix };
+    }
+
     /// <summary>The user's rating, 0 to 5.</summary>
     public int Rating { get; init; }
 
@@ -158,7 +183,9 @@ public sealed record MotionClip(ContentHash Hash, string MediaType, Duration Dur
 /// <param name="Instant">The corrected instant; derived.</param>
 /// <param name="Confidence">How precise it is.</param>
 /// <param name="Basis">What the time is relative to.</param>
-public sealed record CaptureTime(LocalDateTime? Wall, Id<ClockOffset>? Clock, Instant? Instant, TimeConfidence Confidence, TimeBasis Basis);
+/// <param name="Recorded">The UTC offset the device wrote with the time (EXIF <c>OffsetTimeOriginal</c>), when it did; trusted
+/// unless the camera's clock is set by hand.</param>
+public sealed record CaptureTime(LocalDateTime? Wall, Id<ClockOffset>? Clock, Instant? Instant, TimeConfidence Confidence, TimeBasis Basis, Offset? Recorded = null);
 
 /// <summary>A position on the timeline. Its provenance stays with it through fusion and rendering.</summary>
 /// <param name="Latitude">Degrees north.</param>

@@ -146,10 +146,10 @@ public static class TrackEditing
     public static Waypoint Snap(Project project, GeoPosition clicked, double radiusMetres, Instant? time = null)
     {
         var at = new GeoPoint(clicked.Latitude, clicked.Longitude);
-        var photo = project.Library.Where(m => m.Position is { Provenance: Provenance.Measured or Provenance.Manual })
-            .Select(m => (Media: m, Metres: Geodesy.DistanceKm(at, new GeoPoint(m.Position!.Latitude, m.Position.Longitude)) * 1000))
+        var photo = project.Library.Where(m => m.OwnPosition is not null)
+            .Select(m => (Media: m, Metres: Geodesy.DistanceKm(at, new GeoPoint(m.OwnPosition!.Latitude, m.OwnPosition.Longitude)) * 1000))
             .Where(x => x.Metres <= radiusMetres).OrderBy(x => x.Metres).Select(x => x.Media).FirstOrDefault();
-        if (photo is not null) return new Waypoint(new GeoPosition(photo.Position!.Latitude, photo.Position.Longitude), photo.Taken?.Instant, photo.Position.Altitude, photo.Id);
+        if (photo is not null) return new Waypoint(new GeoPosition(photo.OwnPosition!.Latitude, photo.OwnPosition.Longitude), photo.Taken?.Instant, photo.OwnPosition.Altitude, photo.Id);
         var recorded = project.Recordings.Where(r => !r.ReferenceOnly.Value).SelectMany(r => r.Points)
             .Select(p => (Point: p, Metres: Geodesy.DistanceKm(at, new GeoPoint(p.Latitude, p.Longitude)) * 1000))
             .Where(x => x.Metres <= radiusMetres).OrderBy(x => x.Metres).Select(x => (RecordedPoint?)x.Point).FirstOrDefault();

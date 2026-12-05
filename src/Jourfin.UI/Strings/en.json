@@ -731,5 +731,13 @@
   "UsedInOutput": "Used in {0}",
   "AddPartPhotos": "A way along the photos shown",
   "PhotosPartNeedsTwo": "A way along photos needs at least two photos with a time.",
-  "EditorMapSelect": "Click two points of the track to select the stretch between them."
+  "EditorMapSelect": "Click two points of the track to select the stretch between them.",
+  "Command.SetCameraOffset": "Set camera clock",
+  "Command.AnchorPhoto": "Date a photo",
+  "Command.PlaceMedia": "Place photos",
+  "Command.ClearPlacement": "Clear placement",
+  "Command.UpdateFusion": "Update times and places",
+  "Diagnostic.NoCameraClock": "{0} has no camera or no time of its own, so it cannot set a camera's clock.",
+  "Diagnostic.UnknownZone": "The time zone {0} is not known.",
+  "Diagnostic.OutOfRange": "A value is outside its range."
 }
