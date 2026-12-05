@@ -37,33 +37,7 @@ public sealed class TrackBuilderTests
     /// </summary>
     internal static (Recording Recording, List<RecordedPoint> Walking) Kegon()
     {
-        var start = Instant.FromUtc(2027, 4, 5, 0, 40);
-        var points = new List<RecordedPoint>();
-        var walking = new List<RecordedPoint>();
-        var (lat, lon) = (36.7450, 139.4930);
-        for (var t = start; t < start + Duration.FromMinutes(135); t += Duration.FromSeconds(30))
-        {
-            lat -= 0.00012; lon += 0.00004;           // about 4 km/h
-            points.Add(new RecordedPoint(t, lat, lon, 1270 + 0.05 * points.Count));
-        }
-        walking.AddRange(points);
-        var (restaurantLat, restaurantLon) = (lat, lon);
-        for (var t = start + Duration.FromMinutes(135); t < start + Duration.FromMinutes(190); t += Duration.FromSeconds(30))
-        {
-            points.Add(new RecordedPoint(t, restaurantLat + 0.00002 * (points.Count % 3 - 1), restaurantLon + 0.00002 * (points.Count % 2), 1280));
-        }
-        var afterLunch = points.Count;
-        for (var t = start + Duration.FromMinutes(190); t < start + Duration.FromMinutes(270); t += Duration.FromSeconds(30))
-        {
-            lat -= 0.00012; lon += 0.00004;
-            points.Add(new RecordedPoint(t, lat, lon, 1280 - 0.05 * (points.Count - afterLunch)));
-        }
-        walking.AddRange(points.Skip(afterLunch));
-        for (var t = start + Duration.FromMinutes(270); t <= start + Duration.FromMinutes(330); t += Duration.FromSeconds(30))
-        {
-            lat -= 0.0012; lon -= 0.0006;              // the bus, about 40 km/h
-            points.Add(new RecordedPoint(t, lat, lon, 1000));
-        }
+        var (points, walking) = RecordingSamples.Kegon();
         return (Recording(points, "2027-04-05-kegon.gpx"), walking);
     }
 
@@ -93,7 +67,10 @@ public sealed class TrackBuilderTests
         Assert.InRange(built.Total.DistanceMetres, expected * 0.97, expected * 1.05);
         // Walking 09:40–11:55 and 12:50–14:10: 3 h 35 min, lunch and bus out.
         Assert.InRange(built.Total.MovingTime!.Value.TotalMinutes, 213, 217);
-        Assert.InRange(built.Total.TotalTime!.Value.TotalMinutes, 213, 217);
+        // The total time still counts the trimmed lunch; the time axis of views skips it.
+        Assert.InRange(built.Total.TotalTime!.Value.TotalMinutes, 268, 272);
+        var last = built.Points.Last().Time!.Value;
+        Assert.InRange(built.Axis(last).TotalMinutes, 213, 218);
         Assert.Equal(PauseAction.Trim, Assert.Single(built.Pauses).Action);
         Assert.True(built.Points.All(p => p.Time < bus.From), "the bus ride is cut");
         Assert.Equal("To Kegon Falls", trimmed.Document.Tracks[0].Name);

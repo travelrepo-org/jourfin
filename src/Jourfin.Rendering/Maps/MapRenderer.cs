@@ -214,7 +214,28 @@ public static class MapRenderer
             canvas.DrawCircle(p, r + 1.5f, ring);
             using var dot = new SKPaint { Color = color, IsAntialias = true, Style = marker.Inferred ? SKPaintStyle.Stroke : SKPaintStyle.Fill, StrokeWidth = 1.6f };
             canvas.DrawCircle(p, marker.Inferred ? r - 0.8f : r, dot);
+            if (marker.Thumbnail is { } image) DrawThumbnail(canvas, view, image, p, r);
         }
+    }
+
+    /// <summary>A photo above its point: a small square, cropped to fill, with a white frame and a stem.</summary>
+    private static void DrawThumbnail(SKCanvas canvas, View view, SKImage image, SKPoint at, float dotRadius)
+    {
+        var size = Points(view.Scene, 22);
+        var frame = Points(view.Scene, 1.5);
+        var box = SKRect.Create(at.X - size / 2, at.Y - dotRadius - 3 - size, size, size);
+        using var white = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 40), IsAntialias = true };
+        canvas.DrawRoundRect(new SKRoundRect(SKRect.Inflate(box, frame + 0.8f, frame + 0.8f), 3), shadow);
+        canvas.DrawRoundRect(new SKRoundRect(SKRect.Inflate(box, frame, frame), 3), white);
+        using var stem = new SKPaint { Color = SKColors.White, StrokeWidth = frame, IsAntialias = true };
+        canvas.DrawLine(at.X, box.Bottom + frame, at.X, at.Y - dotRadius, stem);
+        var side = Math.Min(image.Width, image.Height);
+        var source = SKRect.Create((image.Width - side) / 2f, (image.Height - side) / 2f, side, side);
+        canvas.Save();
+        canvas.ClipRoundRect(new SKRoundRect(box, 2), antialias: true);
+        canvas.DrawImage(image, source, box, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        canvas.Restore();
     }
 
     private static void DrawLabels(SKCanvas canvas, View view, MapData data, int scale)

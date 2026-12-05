@@ -91,6 +91,7 @@ public static class ShellViews
         var s = m.Strings;
         var d = m.Workspace!.Document;
         var root = new DockPanel { LastChildFill = true };
+        if (w.CompactSidebar) return CompactSidebar(w);
 
         var logo = new Image { Source = Lockup(w), Height = 30, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(logo, "Jourfin");
@@ -165,7 +166,7 @@ public static class ShellViews
                     _ => 0,
                 };
                 var label = page.Key == "Timeline" && d.Library.All(x => x.Taken?.Instant is null) && d.Tracks.Count == 0 && d.Trips.Count == 0 ? s["Empty"] : count > 0 ? count.ToString(s.Culture) : null;
-                var button = NavButton(s[page.Key], page.Icon, m.Page == page.Key && m.CurrentOutput is null, label);
+                var button = NavButton(s[page.Key], page.Icon, (m.Page == page.Key || m.Page == "TrackEditor" && page.Key == "Tracks") && m.CurrentOutput is null, label);
                 button.Click += (_, _) => m.Navigate(page.Key);
                 nav.Children.Add(button);
             }
@@ -185,6 +186,33 @@ public static class ShellViews
         }
         root.Children.Add(new ScrollViewer { Content = nav });
         return root;
+    }
+
+    /// <summary>
+    /// The sidebar as icons only, for the track editor in a narrow window (T08): every page with its name for screen
+    /// readers and as a tooltip, search and settings.
+    /// </summary>
+    private static Control CompactSidebar(MainWindow w)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var nav = Ui.V(4);
+        nav.Margin = new Thickness(8, 16, 8, 8);
+        Button Icon(string label, string icon, bool selected, Action click)
+        {
+            var b = new ChoiceButton { Content = Ui.Icon(icon, 18), IsSelected = selected, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(10) }.Classed("nav");
+            AutomationProperties.SetName(b, label);
+            ToolTip.SetTip(b, label);
+            b.Click += (_, _) => click();
+            return b;
+        }
+        nav.Children.Add(Icon(s["Palette"], "search", false, () => _ = m.PaletteAsync()));
+        foreach (var page in Pages.All)
+        {
+            nav.Children.Add(Icon(s[page.Key], page.Icon, m.Page == page.Key || m.Page == "TrackEditor" && page.Key == "Tracks", () => m.Navigate(page.Key)));
+        }
+        nav.Children.Add(Icon(s["Settings"], "settings", false, () => _ = m.Interaction.SettingsAsync(m)));
+        return new ScrollViewer { Content = nav };
     }
 
     private static MenuFlyout ProjectMenu(MainWindow w)
@@ -399,6 +427,20 @@ public static class ShellViews
                 left = null;
                 status = s.Format("ChaptersCount", d.Storyboard.Chapters.Count);
                 actions = Ui.Button(s["NewChapter"], "plus").Also(b => b.Click += async (_, _) => await m.NewChapterAsync());
+                break;
+            case "TrackEditor":
+                {
+                    var back = Ui.Button(s["Tracks"], "arrow-left", "ghost", "compact");
+                    back.Click += (_, _) => m.CloseTrackEditor();
+                    AutomationProperties.SetName(back, s["BackToTracks"]);
+                    var tools = Segmented(
+                        [("Select", s["ToolSelect"], null), ("Draw", s["ToolDraw"], "pencil"), ("Leg", s["ToolLeg"], "plane"), ("Move", s["ToolMove"], "move"), ("Remove", s["ToolRemove"], "x")],
+                        m.EditorTool.ToString(), v => m.SetTool(Enum.Parse<TrackTool>(v)));
+                    left = Ui.H(12, back, tools);
+                    var track = m.OpenTrack;
+                    status = track is null ? "" : track.Name + " · " + s["TrackKind." + track.Kind];
+                    actions = m.EditorTool == TrackTool.Draw ? Ui.Button(s["FinishDrawing"], "check", "primary", "compact").Also(b => { b.IsEnabled = m.DrawnPoints.Count >= 2; b.Click += (_, _) => m.FinishDrawing(); }) : null;
+                }
                 break;
             case "Outputs":
                 left = null;

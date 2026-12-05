@@ -43,7 +43,8 @@ public sealed record MapLine(IReadOnlyList<GeoPoint> Points, MapLineKind Kind, s
 /// <summary>A marker on the map, such as a photo's position.</summary>
 /// <param name="At">Where.</param>
 /// <param name="Inferred">Whether the position is not measured; drawn as an open ring.</param>
-public sealed record MapMarker(GeoPoint At, bool Inferred = false);
+/// <param name="Thumbnail">A small picture shown above the point, such as the photo, or null for the dot alone.</param>
+public sealed record MapMarker(GeoPoint At, bool Inferred = false, SkiaSharp.SKImage? Thumbnail = null);
 
 /// <summary>Everything a map render needs.</summary>
 /// <param name="Camera">Where it looks.</param>
