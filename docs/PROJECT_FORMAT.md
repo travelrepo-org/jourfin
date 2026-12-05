@@ -138,6 +138,12 @@ clocks:
     anchor:                                # how it was calibrated, for the inspector
       media: ...
       track_point_time: 2027-04-03T02:14:00Z
+    residual: PT8S                         # calibrated: the typical time error of the photos it used
+    reference: 2027-04-03T11:14:22         # the wall time where the offset holds; the camera ran on one UTC offset
+    drift: PT-20S                          # per day, from two anchors; absent when the clock keeps time
+    anchors:                               # manual: photos someone dated; the offset and drift follow from them
+      - {media: ..., at: 2027-04-02T00:55:00Z}
+      - {media: ..., item: <schedule item id>}   # "taken during this visit"
 themes: [...]
 privacy:
   hide_places: [<place id>]                # never rendered on maps or written into exports
@@ -180,6 +186,7 @@ items:
       instant: 2027-04-03T02:14:22Z # derived: corrected
       confidence: exact             # exact | minute | hour | day | unknown
       basis: local_calibrated       # utc | zoned | local_calibrated | local_uncalibrated | day | unknown
+      offset: "+09:00"              # the UTC offset the file recorded with the time, if it did
     position:
       latitude: 35.0116
       longitude: 135.7681
@@ -187,6 +194,10 @@ items:
       provenance: interpolated      # measured | interpolated | inferred | manual
       from: <track id>              # or place id for inferred
       accuracy_m: 25
+    gps:                            # the device's own fix while the position is something else (placed by
+      latitude: 34.9858             #   hand, or the track's place because the fix did not fit); absent while the
+      longitude: 135.7588           #   position is the fix itself, so most files never have it
+      accuracy_m: 10
     rating: 0
     tags: [temple]
     caption: Fushimi Inari in the morning
@@ -201,6 +212,11 @@ is where in the clip the photo was taken.
 
 `position.provenance` is required whenever `position` is present. A reader that finds a position without
 provenance treats it as `manual` and reports a warning.
+
+`taken.instant`, `taken.clock` and a `position` other than `manual` are derived by fusion (GEO.md §§3–6) and
+rewritten after every change that touches their inputs; `manual` positions and clocks with `basis: manual`
+are the person's and are never rewritten. A reader that does not know `gps`, `taken.offset` or the new clock
+fields keeps them as unknown fields; nothing else depends on them (format 1.1).
 
 ### 3.3 Recordings and tracks
 
@@ -554,6 +570,7 @@ their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 | `hamburg` | "Autumn in Hamburg" linked: a night walk in the hour that happens twice when summer time ends, a day without plans that still gets a chapter. |
 | `tracks` | Tracks as recipes (1.1): three one-minute recordings joined into one track, the Kegon Falls hike with the bus ride cut and the lunch pause trimmed, a walk drawn by hand and a flight leg as an arc; the file lists the feature `tracks`. |
 | `new-zealand` | "Summer in New Zealand" linked: the Picton–Wellington ferry and a flight from Auckland across the date line that lands on the same date it left. |
+| `clocks` | Clocks and places (GEO.md §§3–6): a camera on German summer time in Kyoto calibrated against a walk (offset, zone, residual, reference), a phone with `taken.offset` whose stale fix is kept in `gps` while the walk gives its place, a camera dated by two anchors with its drift, and a photo placed by hand. Fusing it again changes nothing. |
 
 The three trip fixtures are written by `TripProjectFixtures` from the TravelRepo trips the tests build
 (`tests/fixtures/trips/README.md`); `JOURFIN_UPDATE_FIXTURES=1` writes them again, otherwise the test checks

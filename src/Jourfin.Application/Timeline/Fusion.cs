@@ -62,8 +62,8 @@ public sealed class Fusion
     /// <summary>The cameras of a project with their clocks, most photos first.</summary>
     /// <param name="project">The project.</param>
     public static IReadOnlyList<CameraClock> Cameras(Project project) =>
-        [.. project.Library.Where(m => m.Camera is not null && m.Taken?.Wall is not null).GroupBy(m => m.Camera!)
-            .Select(g => new CameraClock(g.Key, project.Clocks.FirstOrDefault(c => c.Camera == g.Key), g.Count(), g.Count(m => m.Fix is not null), g.Count(m => m.Taken!.Recorded is not null)))
+        [.. project.Library.Where(m => m.Camera is not null && FromClock(m)).GroupBy(m => m.Camera!)
+            .Select(g => new CameraClock(g.Key, project.Clocks.FirstOrDefault(c => c.Camera == g.Key), g.Count(), g.Count(m => m.Fix is not null), g.Count(m => Recorded(m.Taken!) is not null)))
             .OrderByDescending(c => c.Photos).ThenBy(c => c.Camera, StringComparer.Ordinal)];
 
     /// <summary>A camera's clock is only assumed from the trip's zone.</summary>
@@ -92,6 +92,16 @@ public sealed class Fusion
         return checks.ToValueList();
     }
 
+    /// <summary>
+    /// A time from a camera's clock, which fusion corrects: a wall time, uncalibrated, calibrated or with its offset.
+    /// Times in UTC, days and unknown times are left as they are.
+    /// </summary>
+    private static bool FromClock(MediaItem m) => m.Taken is { Wall: not null, Basis: TimeBasis.LocalUncalibrated or TimeBasis.LocalCalibrated or TimeBasis.Zoned };
+
+    /// <summary>The offset a file recorded; for files from before it was kept, read back from a zoned time.</summary>
+    private static Offset? Recorded(CaptureTime taken) =>
+        taken.Recorded ?? (taken is { Basis: TimeBasis.Zoned, Wall: { } wall, Instant: { } at } ? Offset.FromSeconds((int)(wall.InUtc().ToInstant() - at).TotalSeconds) : null);
+
     private (ValueList<ClockOffset> Clocks, List<FusedMedia> Media) Compute(Project project)
     {
         var tracks = Tracks(project);
@@ -100,20 +110,20 @@ public sealed class Fusion
         var clocks = new List<ClockOffset>();
         var timed = project.Library.ToDictionary(m => m.Id, m => m.Taken);
 
-        foreach (var group in project.Library.Where(m => m.Camera is not null && m.Taken?.Wall is not null).GroupBy(m => m.Camera!).OrderBy(g => g.Key, StringComparer.Ordinal))
+        foreach (var group in project.Library.Where(m => m.Camera is not null && FromClock(m)).GroupBy(m => m.Camera!).OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             var camera = group.Key;
             var photos = group.ToList();
             var existing = project.Clocks.FirstOrDefault(c => c.Camera == camera && c.Basis == ClockBasis.Manual) ?? project.Clocks.FirstOrDefault(c => c.Camera == camera);
             var id = existing?.Id ?? new Id<ClockOffset>(StableId("clock:" + camera));
-            var automatic = Automatic(camera, id, photos.Where(p => p.Taken!.Recorded is null).ToList(), measured, trips);
+            var automatic = Automatic(camera, id, photos.Where(p => Recorded(p.Taken!) is null).ToList(), measured, trips);
             var clock = existing is { Basis: ClockBasis.Manual } manual ? FromAnchors(manual, photos, automatic, trips) : automatic;
             if (clock is not null) clocks.Add(clock);
             foreach (var p in photos) timed[p.Id] = Corrected(p.Taken!, clock, trips);
         }
         // Manual clocks of cameras without photos stay, so taking photos out and in again keeps the setting.
         clocks.AddRange(project.Clocks.Where(c => c.Basis == ClockBasis.Manual && !clocks.Any(x => x.Camera == c.Camera)));
-        foreach (var m in project.Library.Where(m => m.Camera is null && m.Taken?.Wall is not null && m.Taken.Recorded is null))
+        foreach (var m in project.Library.Where(m => m.Camera is null && FromClock(m) && Recorded(m.Taken!) is null))
         {
             timed[m.Id] = Corrected(m.Taken!, null, trips);
         }
@@ -167,10 +177,10 @@ public sealed class Fusion
         var wall = taken.Wall!.Value;
         if (clock is { Basis: ClockBasis.Manual or ClockBasis.Calibrated })
         {
-            if (clock.Basis == ClockBasis.Calibrated && taken.Recorded is { } own) return taken with { Clock = null, Instant = wall.WithOffset(own).ToInstant(), Confidence = TimeConfidence.Exact, Basis = TimeBasis.Zoned };
+            if (clock.Basis == ClockBasis.Calibrated && Recorded(taken) is { } own) return taken with { Clock = null, Instant = wall.WithOffset(own).ToInstant(), Confidence = TimeConfidence.Exact, Basis = TimeBasis.Zoned, Recorded = own };
             return taken with { Clock = clock.Id, Instant = clock.Apply(wall), Confidence = TimeConfidence.Exact, Basis = TimeBasis.LocalCalibrated };
         }
-        if (taken.Recorded is { } recorded) return taken with { Clock = null, Instant = wall.WithOffset(recorded).ToInstant(), Confidence = TimeConfidence.Exact, Basis = TimeBasis.Zoned };
+        if (Recorded(taken) is { } recorded) return taken with { Clock = null, Instant = wall.WithOffset(recorded).ToInstant(), Confidence = TimeConfidence.Exact, Basis = TimeBasis.Zoned, Recorded = recorded };
         // Assumed: the camera showed the local time of wherever the trip was that day.
         var zone = ZoneAt(trips, wall.Date) ?? clock?.Zone;
         return zone is not null && DateTimeZoneProviders.Tzdb.GetZoneOrNull(zone) is { } tz

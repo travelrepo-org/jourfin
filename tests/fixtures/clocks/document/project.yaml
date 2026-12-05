@@ -1,0 +1,37 @@
+id: 01a245c4-677f-7e97-b98c-475c60145876
+type: project
+title: Spring in Japan
+language: en
+trips:
+  - id: 0195f36c-4d2c-7000-8000-0000000b0001
+    type: trip
+    path: "/home/alex/Trips/Spring in Japan"
+sources:
+  - id: 01a245c4-6790-7e9a-8ca4-0e0ce2199bfe
+    type: source
+    kind: added
+clocks:
+  - id: 0195f36c-4d2c-7000-8000-0000000b0002
+    type: clock
+    camera: OM Digital Solutions TG-7
+    offset: PT-5M
+    zone: Asia/Tokyo
+    basis: manual
+    drift: PT-20S
+    reference: 2027-04-02T10:00:00
+    anchors:
+      - media: 01a245c4-6aa3-74b5-9c7e-342ef712e379
+        at: 2027-04-02T00:55:00Z
+      - media: 01a245c4-6aa5-7b25-99a5-921598023feb
+        at: 2027-04-08T00:53:00Z
+  - id: 32f49722-1ccd-840b-a7fb-da2d3f3ece6a
+    type: clock
+    camera: SONY ILCE-7M4
+    offset: PT7H
+    zone: Asia/Tokyo
+    basis: calibrated
+    anchor:
+      media: 01a245c4-6a99-7da4-a762-ef276c95eb29
+      track_point_time: 2027-04-03T01:05:00Z
+    residual: P0D
+    reference: 2027-04-03T03:05:00
