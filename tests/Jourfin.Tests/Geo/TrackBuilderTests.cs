@@ -93,7 +93,10 @@ public sealed class TrackBuilderTests
         Assert.InRange(built.Total.DistanceMetres, expected * 0.97, expected * 1.05);
         // Walking 09:40–11:55 and 12:50–14:10: 3 h 35 min, lunch and bus out.
         Assert.InRange(built.Total.MovingTime!.Value.TotalMinutes, 213, 217);
-        Assert.InRange(built.Total.TotalTime!.Value.TotalMinutes, 213, 217);
+        // The total time still counts the trimmed lunch; the time axis of views skips it.
+        Assert.InRange(built.Total.TotalTime!.Value.TotalMinutes, 268, 272);
+        var last = built.Points.Last().Time!.Value;
+        Assert.InRange(built.Axis(last).TotalMinutes, 213, 218);
         Assert.Equal(PauseAction.Trim, Assert.Single(built.Pauses).Action);
         Assert.True(built.Points.All(p => p.Time < bus.From), "the bus ride is cut");
         Assert.Equal("To Kegon Falls", trimmed.Document.Tracks[0].Name);

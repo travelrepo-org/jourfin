@@ -102,6 +102,23 @@ public sealed record BuiltTrack(ValueList<ValueList<BuiltPoint>> Sections, Value
     }
 
     private static string Clock(Duration d) => $"{(int)d.TotalHours}:{d.Minutes:00}";
+
+    /// <summary>
+    /// A time on the track's time axis, which skips trimmed pauses: what profiles by time and animations use. Points keep
+    /// their real times; this is where a trimmed pause leaves no hole.
+    /// </summary>
+    /// <param name="time">A real time of the track.</param>
+    public Duration Axis(Instant time)
+    {
+        var first = Points.Where(p => p.Time is not null).Select(p => p.Time!.Value).DefaultIfEmpty(time).Min();
+        var skipped = Duration.Zero;
+        foreach (var pause in Pauses.Where(p => p.Action == PauseAction.Trim))
+        {
+            if (time >= pause.To) skipped += pause.Length;
+            else if (time > pause.From) skipped += time - pause.From;
+        }
+        return time - first - skipped;
+    }
 }
 
 /// <summary>Builds tracks (TRACKS.md §3): a pure function of the recipe and the project's recordings, photos and trip places.</summary>
@@ -437,9 +454,10 @@ public sealed class TrackBuilder : ITrackBuilder
                         result.Add(run[^1] with { Lat = at.Latitude, Lon = at.Longitude });
                         break;
                     case PauseAction.Trim:
-                        // The pause leaves the time axis: one point at its start, the line goes on from its end.
+                        // One place, its start and end keep their real times; the time axis of views skips the
+                        // pause (BuiltTrack.Axis), and the points stay addressable by their recorded times.
                         result.Add(run[0] with { Lat = at.Latitude, Lon = at.Longitude });
-                        result.Add(run[^1] with { Lat = at.Latitude, Lon = at.Longitude, Time = run[0].Time });
+                        result.Add(run[^1] with { Lat = at.Latitude, Lon = at.Longitude });
                         break;
                 }
                 i = j + 1;
@@ -447,15 +465,6 @@ public sealed class TrackBuilder : ITrackBuilder
             }
             result.Add(section[i]);
             i++;
-        }
-        // A trimmed pause shifts the points after it: the time axis has no hole.
-        var shift = Duration.Zero;
-        var trimmed = found.Where(p => p.Action == PauseAction.Trim).ToList();
-        for (var k = 0; k < result.Count; k++)
-        {
-            if (result[k].Time is not { } t) continue;
-            shift = Duration.FromTicks(trimmed.Where(p => p.To <= t).Sum(p => p.Length.BclCompatibleTicks));
-            if (shift > Duration.Zero && !trimmed.Any(p => t == p.From)) result[k] = result[k] with { Time = t - shift };
         }
         return result;
     }
@@ -526,14 +535,15 @@ public sealed class TrackBuilder : ITrackBuilder
                 if (s[i - 1].Time is { } t0 && s[i].Time is { } t1 && t1 > t0)
                 {
                     timed = true;
-                    moving += t1 - t0;
+                    // Across an interpolated connector (a cut, a missing file) nobody was moving on the track.
+                    if (s[i].Lead != Provenance.Interpolated) moving += t1 - t0;
                 }
             }
         }
         var times = sections.SelectMany(s => s).Where(p => p.Time is not null).Select(p => p.Time!.Value).ToList();
         Duration? total = times.Count > 1 ? times.Max() - times.Min() : null;
-        // Kept and collapsed pauses still pass on the clock; they are not moving time.
-        foreach (var pause in pauses.Where(p => p.Action != PauseAction.Trim)) moving -= pause.Length;
+        // Pauses pass on the clock, whatever is decided for them; they are not moving time.
+        foreach (var pause in pauses) moving -= pause.Length;
         if (moving < Duration.Zero) moving = Duration.Zero;
         Duration? movingTime = timed ? moving : null;
         var heights = sections.SelectMany(s => s).Where(p => p.Elevation is not null).Select(p => p.Elevation!.Value).ToList();

@@ -624,5 +624,7 @@
   "Setting.tileserverHint": "An HTTPS address with {z}, {x} and {y}; empty for OpenStreetMap's. Jourfold can use the same one.",
   "TileServerInvalid": "That is not an HTTPS tile address with {z}, {x} and {y}; the previous server stays.",
   "MapStyle.Outline": "Outline",
-  "MapStyle.Minimal": "Minimal"
+  "MapStyle.Minimal": "Minimal",
+  "RangeAnnounce": "from {0} km to {1} km, {2} km",
+  "Minutes": "{0} minutes"
 }
