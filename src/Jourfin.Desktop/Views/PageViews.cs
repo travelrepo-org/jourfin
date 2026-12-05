@@ -104,9 +104,15 @@ public static class PageViews
             Language = s.Language,
             Markers = [.. placed.Select(p => new Jourfin.Rendering.Maps.MapMarker(p))],
             Content = Jourfin.Geo.GeoBounds.Of(placed),
+            StyleId = w.Model.MapBackground,
+            Tiles = w.Model.EditorTiles,
         };
         Avalonia.Automation.AutomationProperties.SetName(map, s["Map"]);
         Avalonia.Automation.AutomationProperties.SetHelpText(map, s["MapKeys"]);
+        var background = BackgroundMenu(w);
+        background.HorizontalAlignment = HorizontalAlignment.Right;
+        background.VerticalAlignment = VerticalAlignment.Top;
+        background.Margin = new Thickness(12);
         var note = new Border
         {
             Child = Ui.EmptyState("map", s["MapEmptyTitle"], s["MapEmptyBody"]).Also(e => e.Margin = new Thickness(24, 16)),
@@ -117,7 +123,37 @@ public static class PageViews
             Margin = new Thickness(24),
             MaxWidth = 520,
         }.Res(Border.BackgroundProperty, "Bg.Surface").Res(Border.BorderBrushProperty, "Line");
-        return placed.Count > 0 ? map : new Grid { Children = { map, note } };
+        return placed.Count > 0 ? new Grid { Children = { map, background } } : new Grid { Children = { map, note, background } };
+    }
+
+    /// <summary>
+    /// The background menu of map views (mockup TrackDraw): the offline styles and the editors' online map, each with a
+    /// badge that says whether it stays on this computer.
+    /// </summary>
+    public static Button BackgroundMenu(MainWindow w)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var current = Jourfin.Templates.BuiltInTemplates.MapStyle(m.MapBackground)!;
+        var button = Ui.Button(s.Format("MapBackgroundIs", s[current.NameKey]), "layers", "compact");
+        AutomationProperties.SetName(button, s.Format("MapBackgroundIs", s[current.NameKey]));
+        var menu = new MenuFlyout();
+        foreach (var style in Jourfin.Templates.BuiltInTemplates.MapStyles)
+        {
+            var online = style.Tiles is not null;
+            var badge = online ? s.Format("MapOnlineBadge", Jourfin.Infrastructure.EditorMap.Host(m.EditorProvider)) : s["MapOfflineBadge"];
+            var item = new MenuItem
+            {
+                Header = Ui.V(0, Ui.Text(s[style.NameKey]).Also(t => t.FontWeight = style.Id == current.Id ? FontWeight.SemiBold : FontWeight.Normal), Ui.Text(badge, "caption")),
+                Icon = Ui.Icon(style.Id == current.Id ? "check" : online ? "globe" : "hard-drive", 16),
+            };
+            AutomationProperties.SetName(item, s[style.NameKey] + ". " + badge);
+            var id = style.Id;
+            item.Click += async (_, _) => await m.SetMapBackgroundAsync(id);
+            menu.Items.Add(item);
+        }
+        button.Flyout = menu;
+        return button;
     }
 
     private static Control Outputs(MainWindow w)

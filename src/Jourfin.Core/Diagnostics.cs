@@ -87,6 +87,9 @@ public static class DiagnosticCodes
     /// <summary>A track cannot be split there: nothing lies on one side.</summary>
     public const string NothingToSplit = "track.nothing-to-split";
 
+    /// <summary>A page's map asks for a style only the editors may use.</summary>
+    public const string EditorOnlyStyle = "map.editor-only-style";
+
     /// <summary>The message key for each code.</summary>
     public static IReadOnlyDictionary<string, string> MessageKeys { get; } = new Dictionary<string, string>
     {
@@ -104,6 +107,7 @@ public static class DiagnosticCodes
         [RecordingInUse] = "Diagnostic.RecordingInUse",
         [PartKind] = "Diagnostic.PartKind",
         [NothingToSplit] = "Diagnostic.NothingToSplit",
+        [EditorOnlyStyle] = "Diagnostic.EditorOnlyStyle",
     };
 
     /// <summary>An error with the code's message key.</summary>

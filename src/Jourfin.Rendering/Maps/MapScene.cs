@@ -70,4 +70,10 @@ public sealed record MapScene(MapCamera Camera, int Width, int Height, MapStyle 
 
     /// <summary>Whether place and country names are drawn.</summary>
     public bool Labels { get; init; } = true;
+
+    /// <summary>
+    /// Tiles for a style that draws them, such as the editors' online background. Null in outputs: then such a style
+    /// draws nothing but its background and overlays.
+    /// </summary>
+    public IMapTileSource? Tiles { get; init; }
 }

@@ -20,6 +20,26 @@ public static class BuiltInTemplates
     /// <summary>All built-in map styles.</summary>
     public static IReadOnlyList<MapStyle> MapStyles => [.. All.Values.Where(m => Text(m, "kind") == "map-style").Select(Templates.MapStyle.From).OrderBy(s => s.Id, StringComparer.Ordinal)];
 
+    /// <summary>The online tile servers the templates describe (<c>kind: map-tiles</c>), by id.</summary>
+    public static IReadOnlyList<Jourfin.Core.Abstractions.MapTileProvider> TileProviders =>
+        [.. All.Values.Where(m => Text(m, "kind") == "map-tiles").Select(TileProvider).OrderBy(p => p.Id, StringComparer.Ordinal)];
+
+    /// <summary>One tile server, or null.</summary>
+    /// <param name="id">Its id, such as <c>openstreetmap</c>.</param>
+    public static Jourfin.Core.Abstractions.MapTileProvider? TileProviderById(string id) => TileProviders.FirstOrDefault(p => p.Id == id);
+
+    private static Jourfin.Core.Abstractions.MapTileProvider TileProvider(YamlMappingNode m) => new(
+        Text(m, "id")!,
+        Text(m, "tiles") == "vector" ? Jourfin.Core.Abstractions.TileKind.Vector : Jourfin.Core.Abstractions.TileKind.Raster,
+        Text(m, "url") ?? "",
+        Text(m, "attribution") ?? "",
+        Text(m, "attribution_url") ?? "",
+        Text(m, "terms_url"),
+        (int)(Number(m, "max_zoom") ?? 19),
+        Text(m, "printable") == "true",
+        Text(m, "editors") == "true",
+        Text(m, "outputs") == "true");
+
     /// <summary>A built-in theme by id, or null.</summary>
     /// <param name="id">Such as <c>jourfin.themes.calm</c>.</param>
     public static Theme? Theme(string id) => All.TryGetValue(id, out var m) && Text(m, "kind") == "theme" ? Templates.Theme.From(m) : null;
@@ -102,6 +122,12 @@ public sealed record LayerStyle(string? Fill, string? Stroke, double WidthPt, IR
 public sealed record MapStyle(string Id, string NameKey, bool Offline, string? Attribution, IReadOnlyList<string> Projections, string Background, IReadOnlyDictionary<string, LayerStyle> Layers)
     : Jourfin.Core.Abstractions.IMapStyle
 {
+    /// <inheritdoc />
+    public string? Tiles { get; init; }
+
+    /// <inheritdoc />
+    public bool ForOutputs { get; init; } = true;
+
     internal static MapStyle From(YamlMappingNode m)
     {
         var layers = new Dictionary<string, LayerStyle>(StringComparer.Ordinal);
@@ -123,6 +149,10 @@ public sealed record MapStyle(string Id, string NameKey, bool Offline, string? A
             ? ps.Children.Select(x => ((YamlScalarNode)x).Value!).ToArray()
             : ["mercator"];
         return new MapStyle(BuiltInTemplates.Text(m, "id")!, BuiltInTemplates.Text(m, "name_key") ?? "", BuiltInTemplates.Text(m, "offline") != "false",
-            BuiltInTemplates.Text(m, "attribution"), projections, BuiltInTemplates.Text(m, "background") ?? "@bg", layers);
+            BuiltInTemplates.Text(m, "attribution"), projections, BuiltInTemplates.Text(m, "background") ?? "@bg", layers)
+        {
+            Tiles = BuiltInTemplates.Text(m, "tiles"),
+            ForOutputs = BuiltInTemplates.Text(m, "outputs") != "false",
+        };
     }
 }

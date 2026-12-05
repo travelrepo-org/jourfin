@@ -148,6 +148,7 @@ try
                 var history = new Jourfin.Application.Recordings.HistoryFile("Records.json", Jourfin.Geo.Recordings.RecordingReaders.Default.Read("Records.json", Jourfin.Tests.Geo.RecordingSamples.GoogleRecords(Jourfin.Tests.Geo.RecordingSamples.Walk()))!);
                 var zone = m.HistoryZone();
                 await Sheet("history-range", () => window.Dialogs.HistoryRangeAsync(history, m.RangeSuggestions(history, zone), zone));
+                await Sheet("editor-map-question", () => window.Dialogs.ConfirmAsync(m.Strings["EditorMapTitle"], m.Strings.Format("EditorMapBody", Jourfin.Infrastructure.EditorMap.Host(m.EditorProvider)), m.Strings["EditorMapTurnOn"]), "Cancel");
             }
             m.Navigate("Outputs");
             m.Select(new Selection("output", m.Workspace!.Document.Productions[0].Id.Value));

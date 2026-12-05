@@ -20,7 +20,7 @@ dotnet run --project eng/Screenshots -c Release -- docs/screenshots
 This writes `start.png`, `photos.png`, `map.png`, `trips.png`, `tracks.png`, `shell-light.png`, `shell-dark.png`, `about.png`,
 `settings.png` and `shell-de.png`, at 1440 × 900 pixels. The photos are painted by the tool (a sky, hills and a
 sun in flat colours) with EXIF times and places along the sample trip; none is a real photograph. `--all` adds the storyboard, an empty page, the new-project and the
-new-output dialog and the range dialog of a long history; use it with a scratch folder. `--lang de` captures every image in German.
+new-output dialog, the range dialog of a long history and the question before the online map; use it with a scratch folder. `--lang de` captures every image in German.
 
 Open the images and check text, clipping, theme and selection before committing them. Do not edit or
 retouch captures. The sample trip is built as a TravelRepo repository in the scratch folder, as the tests build it

@@ -319,6 +319,12 @@ public sealed record MapElement : Element
     /// <summary>The map style's id, such as <c>jourfin.maps.outline</c>.</summary>
     public required string Style { get; init; }
 
+    /// <summary>
+    /// Styles only the editors may use, such as the online background with OpenStreetMap tiles: never in a page's map,
+    /// never in an output (GEO.md §8).
+    /// </summary>
+    public static IReadOnlySet<string> EditorOnlyStyles { get; } = new HashSet<string>(["jourfin.maps.editing"], StringComparer.Ordinal);
+
     /// <summary>The part of the globe shown.</summary>
     public MapRegion Region { get; init; } = MapRegion.Fit;
 

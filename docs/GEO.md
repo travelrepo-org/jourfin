@@ -154,6 +154,14 @@ colors, strokes and which layers draw; see TEMPLATES.md §7. Built-in styles:
   that scrolled away, caching as the server's `Cache-Control` allows with conditional renewal, no download
   for offline use, a cache capped at 250 MB. The tile server is a setting, so Jourfold and Jourfin can move
   to another server together. Editor tiles never appear in an output.
+- **How it is built (0.2).** Tile servers are templates of `kind: map-tiles` (`templates/maps/tiles/`), read as
+  `IMapTileProvider` (in `Jourfin.Core.Abstractions`, so templates, geo and rendering share it). The `editing` style
+  names its provider and `outputs: false`; a page's map element refuses it (`map.editor-only-style`). The renderer
+  draws tiles only from an `IMapTileSource` the caller passes, and only the editors pass one, so an output has no
+  way to contain them. The online map is off until the person turns it on, from the background menu of a map view
+  or in Settings → Privacy, after a question that names the server and says that only the area on screen is sent;
+  Settings → Privacy shows the cache and clears it, Settings → Advanced sets the server. The tile client is
+  `Jourfin.Infrastructure.MapTiles`, a copy of Jourfold's kept in step.
 - `relief` is a roadmap item; satellite imagery can come later through the same interface.
 
 Projection: Web Mercator for regional maps; an equal-area or orthographic globe style for whole-trip

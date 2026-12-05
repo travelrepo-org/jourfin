@@ -90,6 +90,7 @@ public sealed record AddElement(Id<Page> Page, Element Element, Id<Element>? Bef
         if (document.PageById(Page) is not { } page) return Invalid(DiagnosticCodes.NotFound, Page.Value);
         if (ProjectIds.CheckNew(document, Element.Id.Value) is { Count: > 0 } taken) return taken;
         if (Element is MediaElement { Media: { } media } && !Positions.Has(document.Library, media.Value)) return Invalid(DiagnosticCodes.NotFound, media.Value);
+        if (Element is MapElement map && MapElement.EditorOnlyStyles.Contains(map.Style)) return Invalid(DiagnosticCodes.EditorOnlyStyle, Element.Id.Value, map.Style);
         return Positions.CheckAdd(page.Elements, Element, Before?.Value);
     }
 
