@@ -89,7 +89,14 @@ public static class TimelineView
             var photos = Ui.Columns("*,Auto", new Border { Height = 18, Child = density }, Ui.Text(day.Photos.Count.ToString(s.Culture), "caption").Margin(4, 0, 0, 0));
             var column = Ui.V(4, header.Margin(0, 0, 0, 6), plan, tracks, photos);
             var button = new Button { Content = column, Width = DayWidth, Padding = new Thickness(4, 6), Tag = day.Date }.Classed("day");
-            if (day == selected && m.TimelineMode == "Days") button.Classes.Add("selected");
+            if (day == selected && m.TimelineMode == "Days")
+            {
+                // The chosen day is framed and filled, and screen readers hear it as selected.
+                button.Classes.Add("selected");
+                button.Res(Button.BackgroundProperty, "Accent.Soft").Res(Button.BorderBrushProperty, "Accent");
+                button.BorderThickness = new Thickness(1.5);
+                AutomationProperties.SetItemStatus(button, s["Selected"]);
+            }
             var described = s.Format("DayDescribed", day.Date.ToString("D", s.Culture), day.Items.Count, day.Photos.Count, day.Unplaced.Count(),
                 day.Coverage.Count == 0 ? s["DayNoTracks"] : s["DayTracks"]);
             AutomationProperties.SetName(button, described);

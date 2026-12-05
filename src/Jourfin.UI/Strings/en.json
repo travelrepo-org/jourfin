@@ -364,7 +364,7 @@
   "TripsStatus": "Trips this project tells about",
   "SourcesStatus": "Where photos come from",
   "TracksStatus": "Recorded routes",
-  "MapStatus": "{0} placed · {1} without a position · {2} tracks",
+  "MapStatus": "{0} placed · {1} without a position · {2}",
   "Diagnostic.FileReadOnly": "The project is open read-only in this window.",
   "ReadLicense": "Read license",
   "SourceCode": "Source code",
@@ -797,5 +797,6 @@
   "Diagnostic.MediaFixDisagrees": "The GPS position of {0} is {1} km from the track at that time; the track's place is used. Place it by hand if the photo is right.",
   "SetWhenTaken": "Set when it was taken…",
   "UseOwnGps": "Use its own GPS position",
-  "ClearPlacement": "Clear the placement"
+  "ClearPlacement": "Clear the placement",
+  "Selected": "selected"
 }

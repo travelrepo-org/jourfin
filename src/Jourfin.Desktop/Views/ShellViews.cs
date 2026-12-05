@@ -437,7 +437,7 @@ public static class ShellViews
                 {
                     left = null;
                     var placed = d.Library.Count(x => x.Position is not null);
-                    status = s.Format("MapStatus", placed, d.Library.Count - placed, d.Tracks.Count);
+                    status = s.Format("MapStatus", placed, d.Library.Count - placed, d.Tracks.Count == 1 ? s["OneTrack"] : s.Format("TracksCount", d.Tracks.Count));
                 }
                 break;
             case "Pages":
