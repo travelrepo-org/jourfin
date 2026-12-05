@@ -105,6 +105,11 @@ public partial class MainWindow : Window
             var page = Pages.All[e.Key - Key.D1].Key;
             action = () => { Model.Navigate(page); return Task.CompletedTask; };
         }
+        if (action is null && Model.Page == "TrackEditor" && !typing && (e.KeyModifiers & ~KeyModifiers.Shift) == KeyModifiers.None && TrackEditorView.Shortcut(Model, e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
         if (action is null) return;
         e.Handled = true;
         _ = action();

@@ -44,6 +44,8 @@ public static class PageViews
                 return Ui.Scroll(Chapters(w), 24);
             case "Trips" when d.Trips.Count > 0:
                 return Ui.Scroll(Trips(w), 24);
+            case "TrackEditor":
+                return TrackEditorView.Build(w);
             case "Tracks" when d.Recordings.Count > 0 || d.Tracks.Count > 0:
                 return Ui.Scroll(Recordings(w), 24);
             case "Photos" when d.Library.Count > 0:
@@ -225,7 +227,10 @@ public static class PageViews
         var add = Ui.Button(s["AddRecordings"], "plus", "compact");
         add.IsEnabled = writable;
         add.Click += async (_, _) => await m.AddRecordingsAsync();
-        list.Children.Add(Ui.Columns("*,Auto", Ui.Text(s.Format("RecordingsCount", recordings.Count), "muted").Also(t => t.VerticalAlignment = VerticalAlignment.Center), add).Margin(0, 0, 0, 6));
+        var newTrack = Ui.Button(s["NewTrack"], "pencil", "compact");
+        newTrack.IsEnabled = writable;
+        newTrack.Click += (_, _) => m.NewTrack();
+        list.Children.Add(Ui.Columns("*,Auto", Ui.Text(s.Format("TracksAndRecordings", d.Tracks.Count, recordings.Count), "muted").Also(t => t.VerticalAlignment = VerticalAlignment.Center), Ui.H(6, newTrack, add)).Margin(0, 0, 0, 6));
 
         // "Joined 60 recordings into one track": the suggestion is in place; keeping them separate is one click.
         foreach (var group in recordings.Where(r => r.JoinGroup.Value is not null && !r.JoinGroup.IsOverridden).GroupBy(r => r.JoinGroup.Value!.Value))
@@ -273,8 +278,12 @@ public static class PageViews
             delete.Click += async (_, _) => await m.RemoveTrackAsync(track.Id);
             var body = Ui.V(2, Ui.Line(track.Name, "title"), Ui.Text(string.Join(" · ", facts), "muted").Also(t => t.TextWrapping = TextWrapping.Wrap),
                 Ui.Text(string.Join(" · ", line), "caption").Also(t => t.TextWrapping = TextWrapping.Wrap));
-            var card = Ui.Card(Ui.Columns("Auto,*,Auto", Ui.Icon(Dialogs.ActivityIcon(TrackIconKind(track.Kind)), 20, "Accent"), body.Margin(12, 0), delete), 14);
-            AutomationProperties.SetName(card, track.Name + ", " + string.Join(", ", facts) + ", " + origin);
+            var open = new Button { Content = Ui.Columns("Auto,*", Ui.Icon(Dialogs.ActivityIcon(TrackIconKind(track.Kind)), 20, "Accent"), body.Margin(12, 0)), HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(0) }.Classed("ghost");
+            var id = track.Id;
+            open.Click += (_, _) => m.OpenTrackEditor(id);
+            ToolTip.SetTip(open, s["OpenInEditor"]);
+            var card = Ui.Card(Ui.Columns("*,Auto", open, delete), 14);
+            AutomationProperties.SetName(open, track.Name + ", " + string.Join(", ", facts) + ", " + origin + ". " + s["OpenInEditor"]);
             list.Children.Add(card);
         }
 

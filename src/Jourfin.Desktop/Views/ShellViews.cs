@@ -165,7 +165,7 @@ public static class ShellViews
                     _ => 0,
                 };
                 var label = page.Key == "Timeline" && d.Library.All(x => x.Taken?.Instant is null) && d.Tracks.Count == 0 && d.Trips.Count == 0 ? s["Empty"] : count > 0 ? count.ToString(s.Culture) : null;
-                var button = NavButton(s[page.Key], page.Icon, m.Page == page.Key && m.CurrentOutput is null, label);
+                var button = NavButton(s[page.Key], page.Icon, (m.Page == page.Key || m.Page == "TrackEditor" && page.Key == "Tracks") && m.CurrentOutput is null, label);
                 button.Click += (_, _) => m.Navigate(page.Key);
                 nav.Children.Add(button);
             }
@@ -399,6 +399,20 @@ public static class ShellViews
                 left = null;
                 status = s.Format("ChaptersCount", d.Storyboard.Chapters.Count);
                 actions = Ui.Button(s["NewChapter"], "plus").Also(b => b.Click += async (_, _) => await m.NewChapterAsync());
+                break;
+            case "TrackEditor":
+                {
+                    var back = Ui.Button(s["Tracks"], "arrow-left", "ghost", "compact");
+                    back.Click += (_, _) => m.CloseTrackEditor();
+                    AutomationProperties.SetName(back, s["BackToTracks"]);
+                    var tools = Segmented(
+                        [("Select", s["ToolSelect"], null), ("Draw", s["ToolDraw"], "pencil"), ("Leg", s["ToolLeg"], "plane"), ("Move", s["ToolMove"], "move"), ("Remove", s["ToolRemove"], "x")],
+                        m.EditorTool.ToString(), v => m.SetTool(Enum.Parse<TrackTool>(v)));
+                    left = Ui.H(12, back, tools);
+                    var track = m.OpenTrack;
+                    status = track is null ? "" : track.Name + " · " + s["TrackKind." + track.Kind];
+                    actions = m.EditorTool == TrackTool.Draw ? Ui.Button(s["FinishDrawing"], "check", "primary", "compact").Also(b => { b.IsEnabled = m.DrawnPoints.Count >= 2; b.Click += (_, _) => m.FinishDrawing(); }) : null;
+                }
                 break;
             case "Outputs":
                 left = null;

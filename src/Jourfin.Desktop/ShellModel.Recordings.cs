@@ -177,6 +177,27 @@ public sealed partial class ShellModel
             : $"{day} {a.TimeOfDay.ToString("HH:mm", Strings.Culture)} – {b.Date.ToString("ddd d MMM", Strings.Culture)} {b.TimeOfDay.ToString("HH:mm", Strings.Culture)}";
     }
 
+    /// <summary>A time range in the project's zone: "Sun 5 Apr · 09:40–15:10".</summary>
+    /// <param name="span">The range.</param>
+    public string TrackWhenSpan(TimeRange span)
+    {
+        var zone = HistoryZone();
+        var a = span.From.InZone(zone);
+        var b = span.To.InZone(zone);
+        var day = a.Date.ToString("ddd d MMM", Strings.Culture);
+        return a.Date == b.Date
+            ? $"{day} · {a.TimeOfDay.ToString("HH:mm", Strings.Culture)}–{b.TimeOfDay.ToString("HH:mm", Strings.Culture)}"
+            : $"{day} {a.TimeOfDay.ToString("HH:mm", Strings.Culture)} – {b.Date.ToString("ddd d MMM", Strings.Culture)} {b.TimeOfDay.ToString("HH:mm", Strings.Culture)}";
+    }
+
+    /// <summary>Makes a new, empty track by hand and opens it in the editor.</summary>
+    public void NewTrack()
+    {
+        if (Workspace is not { ReadOnly: false } w) return;
+        var track = new Track { Id = Id<Track>.New(), Name = Strings["NewTrackName"] };
+        if (w.Execute(new CreateTrack(track)).Succeeded) OpenTrackEditor(track.Id);
+    }
+
     /// <summary>Deletes a track; a suggested one stays deleted. One step to undo; the recordings stay.</summary>
     /// <param name="id">The track.</param>
     public async Task RemoveTrackAsync(Id<Track> id)

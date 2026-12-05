@@ -149,6 +149,14 @@ public sealed class MapView : Control
     public override void Render(DrawingContext context)
     {
         if (Scene() is { } scene) context.Custom(new DrawOperation(new Rect(Bounds.Size), scene));
+        if (Crosshair)
+        {
+            var c = new Point(Bounds.Width / 2, Bounds.Height / 2);
+            var pen = new Pen(Brushes.Black, 1.2);
+            context.DrawLine(pen, c - new Point(10, 0), c + new Point(10, 0));
+            context.DrawLine(pen, c - new Point(0, 10), c + new Point(0, 10));
+            context.DrawEllipse(null, new Pen(Brushes.White, 1), c, 4, 4);
+        }
     }
 
     /// <inheritdoc />
@@ -172,7 +180,26 @@ public sealed class MapView : Control
             Camera = c;
             e.Handled = true;
         }
+        else if (e.Key == Key.Space && Crosshair)
+        {
+            // Without a mouse: move the map under the crosshair with the arrow keys, Space clicks the centre.
+            Click(new Point(scene.Width / 2.0, scene.Height / 2.0), e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+            e.Handled = true;
+        }
     }
+
+    /// <summary>Shows a crosshair in the middle, where Space clicks: for tools that place points with the keyboard.</summary>
+    public bool Crosshair
+    {
+        get => crosshair;
+        set
+        {
+            crosshair = value;
+            InvalidateVisual();
+        }
+    }
+
+    private bool crosshair;
 
     /// <inheritdoc />
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -180,7 +207,26 @@ public sealed class MapView : Control
         base.OnPointerPressed(e);
         Focus();
         dragFrom = e.GetPosition(this);
+        pressedAt = dragFrom;
         e.Pointer.Capture(this);
+    }
+
+    /// <summary>
+    /// Raised for a click that did not move the map: where on the globe, how many metres a pixel covers there, and
+    /// whether Alt was held (which turns snapping off while drawing).
+    /// </summary>
+    public event EventHandler<MapClick>? Clicked;
+
+    private Point? pressedAt;
+
+    /// <summary>Clicks the map at a pixel, as a pointer or a keyboard action on the centre does.</summary>
+    /// <param name="pixel">Where in the view.</param>
+    /// <param name="alt">Whether Alt is held.</param>
+    public void Click(Point pixel, bool alt = false)
+    {
+        if (Scene() is not { } scene) return;
+        var at = MapRenderer.FromScreen(scene, new SkiaSharp.SKPoint((float)pixel.X, (float)pixel.Y));
+        Clicked?.Invoke(this, new MapClick(at, 156_543.034 * Math.Cos(at.Latitude * Math.PI / 180) / Math.Pow(2, scene.Camera.Zoom), alt));
     }
 
     /// <inheritdoc />
@@ -197,6 +243,9 @@ public sealed class MapView : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        var at = e.GetPosition(this);
+        if (pressedAt is { } start && Math.Abs(start.X - at.X) + Math.Abs(start.Y - at.Y) < 4) Click(at, e.KeyModifiers.HasFlag(KeyModifiers.Alt));
+        pressedAt = null;
         dragFrom = null;
         e.Pointer.Capture(null);
     }
@@ -231,3 +280,9 @@ public sealed class MapView : Control
         }
     }
 }
+
+/// <summary>A click on a map.</summary>
+/// <param name="At">Where on the globe.</param>
+/// <param name="MetresPerPixel">How many metres a pixel covers there.</param>
+/// <param name="Alt">Whether Alt was held.</param>
+public sealed record MapClick(GeoPoint At, double MetresPerPixel, bool Alt);
