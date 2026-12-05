@@ -244,7 +244,7 @@ public sealed class ProfileView : Control
         {
             var a = ToPx(s.From);
             var b = Math.Max(a + 1, ToPx(s.To));
-            context.FillRectangle(new SolidColorBrush(Colors.Orange, 0.16), new Rect(new Point(a, top), new Point(b, top + plotH)));
+            context.FillRectangle(new SolidColorBrush(Highlight is ISolidColorBrush hb ? hb.Color : Colors.Orange, 0.16), new Rect(new Point(a, top), new Point(b, top + plotH)));
             var edge = new Pen(Highlight, 1.5);
             context.DrawLine(edge, new Point(a, top), new Point(a, top + plotH));
             context.DrawLine(edge, new Point(b, top), new Point(b, top + plotH));

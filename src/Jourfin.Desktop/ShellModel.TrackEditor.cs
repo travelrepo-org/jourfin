@@ -50,17 +50,44 @@ public sealed partial class ShellModel
     /// <summary>The part selected in the parts list, or null.</summary>
     public Guid? EditorPart { get; set; }
 
-    /// <summary>The chapter whose photos the editor shows; all with a position when null.</summary>
-    public Id<Chapter>? EditorPhotoChapter { get; set; }
+    /// <summary>
+    /// Which photos the editor's map shows (TRACKS.md §4): "all", "none", or one selector such as "chapter:&lt;id&gt;",
+    /// "day:2027-04-05", "camera:&lt;model&gt;", "source:&lt;id&gt;" or "tag:&lt;tag&gt;".
+    /// </summary>
+    public string EditorPhotos { get; set; } = "all";
+
+    /// <summary>The photos with a position that <see cref="EditorPhotos"/> selects.</summary>
+    public IEnumerable<MediaItem> EditorPhotoSelection()
+    {
+        if (Workspace is not { } w) return [];
+        var d = w.Document;
+        var zone = HistoryZone();
+        var (kind, value) = EditorPhotos.IndexOf(':') is var i and > 0 ? (EditorPhotos[..i], EditorPhotos[(i + 1)..]) : (EditorPhotos, "");
+        var chapter = kind == "chapter" ? d.Storyboard.Chapters.FirstOrDefault(c => c.Id.Value.ToString() == value)?.Media.Value.ToHashSet() : null;
+        return d.Library.Where(x => x.Position is not null).Where(x => kind switch
+        {
+            "none" => false,
+            "chapter" => chapter?.Contains(x.Id) == true,
+            "day" => x.Taken?.Instant is { } t && t.InZone(zone).Date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) == value,
+            "camera" => x.Camera == value,
+            "source" => x.Source.Value.ToString() == value,
+            "tag" => x.Tags.Contains(value),
+            "output" => d.UsedIn(x.Id).Any(u => u.Production.Value.ToString() == value),
+            _ => true,
+        });
+    }
 
     /// <summary>Points drawn so far with the drawing tool.</summary>
     public List<Waypoint> DrawnPoints { get; } = [];
 
     /// <summary>The first end of a leg drawn by clicks.</summary>
-    public Jourfin.Geo.GeoPoint? LegStart { get; private set; }
+    public LegEnd? LegStart { get; private set; }
 
     /// <summary>The point being moved with the move tool.</summary>
     public (Guid Part, NodaTime.Instant Time)? MovingPoint { get; private set; }
+
+    /// <summary>Where the editor's map looks, kept across rebuilds; null fits the track.</summary>
+    public Jourfin.Rendering.Maps.MapCamera? EditorCamera { get; set; }
 
     /// <summary>The open track, or null when none is open or it is gone.</summary>
     public Track? OpenTrack => EditorTrack is { } id ? Workspace?.Document.Tracks.FirstOrDefault(t => t.Id == id) : null;
@@ -72,8 +99,35 @@ public sealed partial class ShellModel
         EditorTrack = id;
         EditorRange = null;
         EditorPart = null;
+        EditorCamera = null;
+        // The editor has its own panel on the right; the inspector would squeeze the map.
+        Selection = null;
         SetTool(TrackTool.Select);
         Navigate("TrackEditor");
+    }
+
+    /// <summary>The track whose time span holds a moment, such as the time a photo was taken; the shortest when several do.</summary>
+    /// <param name="at">The moment.</param>
+    public Track? TrackAround(NodaTime.Instant at) => Workspace?.Document.Tracks
+        .Select(t => (Track: t, Built: Built(t)))
+        .Select(x => (x.Track, First: x.Built.Points.FirstOrDefault(p => p.Time is not null).Time, Last: x.Built.Points.LastOrDefault(p => p.Time is not null).Time))
+        .Where(x => x.First <= at && at <= x.Last)
+        .OrderBy(x => (x.Last!.Value - x.First!.Value).TotalSeconds).Select(x => x.Track).FirstOrDefault();
+
+    /// <summary>Opens a track with the stretch around a moment selected, about two hundred metres each way.</summary>
+    /// <param name="id">The track.</param>
+    /// <param name="at">The moment, such as when a photo was taken.</param>
+    public void OpenTrackAt(Id<Track> id, NodaTime.Instant at)
+    {
+        OpenTrackEditor(id);
+        if (EditorBuilt() is { } b && TrackEditing.MetresAt(b.Points, at) is { } metres) SelectRange(new TrackRange(metres - 200, metres + 200));
+    }
+
+    /// <summary>Opens the track made for an item of a linked trip, such as the hike to Kegon Falls.</summary>
+    /// <param name="item">The schedule item's id.</param>
+    public void OpenTrackOfItem(Guid item)
+    {
+        if (Workspace?.Document.Tracks.FirstOrDefault(t => t.Source?.Item == item) is { } track) OpenTrackEditor(track.Id);
     }
 
     /// <summary>Back to the Tracks page.</summary>
@@ -182,6 +236,12 @@ public sealed partial class ShellModel
         else if (!up && index >= 0 && index < track.Parts.Count - 1) Edit([new MovePart(track.Id, part, index + 2 < track.Parts.Count ? track.Parts[index + 2].Id : null)]);
     }
 
+    /// <summary>Puts a part before another, or at the end with null: where a drag in the parts list drops it.</summary>
+    public void MovePartBefore(Guid part, Guid? before)
+    {
+        if (OpenTrack is { } track) Edit([new MovePart(track.Id, part, before)]);
+    }
+
     /// <summary>Removes a part.</summary>
     public void RemovePart(Guid part)
     {
@@ -218,6 +278,32 @@ public sealed partial class ShellModel
         if (OpenTrack is { } track) Edit([new AddPart(track.Id, new RecordingPart { Id = Guid.CreateVersion7(), Recording = recording })]);
     }
 
+    /// <summary>
+    /// Adds a part along the photos the map shows (TRACKS.md §3.1): a chapter, a camera or a day as a selector that
+    /// follows the photos, any other choice as the photos themselves.
+    /// </summary>
+    public void AddPhotosPart()
+    {
+        if (OpenTrack is not { } track || Workspace is not { } w) return;
+        var (kind, value) = EditorPhotos.IndexOf(':') is var i and > 0 ? (EditorPhotos[..i], EditorPhotos[(i + 1)..]) : (EditorPhotos, "");
+        var zone = HistoryZone();
+        MediaSelect? select = kind switch
+        {
+            "chapter" when w.Document.Storyboard.Chapters.FirstOrDefault(c => c.Id.Value.ToString() == value) is { } c => new MediaSelect(Chapter: c.Id),
+            "camera" => new MediaSelect(Camera: value),
+            "day" when NodaTime.Text.LocalDatePattern.Iso.Parse(value) is { Success: true } day =>
+                new MediaSelect(Range: new TimeRange(day.Value.AtStartOfDayInZone(zone).ToInstant(), day.Value.PlusDays(1).AtStartOfDayInZone(zone).ToInstant())),
+            _ => null,
+        };
+        var photos = EditorPhotoSelection().Where(x => x.Taken?.Instant is not null).Select(x => x.Id).ToValueList();
+        if (select is null && photos.Count < 2)
+        {
+            Interaction.Toast(Strings["PhotosPartNeedsTwo"]);
+            return;
+        }
+        Edit([new AddPart(track.Id, new PhotosPart { Id = Guid.CreateVersion7(), Join = TrackJoin.Gap, Select = select ?? new MediaSelect(Media: photos) })]);
+    }
+
     /// <summary>Adds a leg from a journey of a linked trip.</summary>
     public void AddLegFromTrip(TripLeg leg)
     {
@@ -235,12 +321,22 @@ public sealed partial class ShellModel
         var radius = 24 * click.MetresPerPixel;
         switch (EditorTool)
         {
+            case TrackTool.Select:
+                // Two clicks on the track select the stretch between them, as a drag in the profile does.
+                if (EditorBuilt() is not { } sb || sb.Points.Count == 0) break;
+                var near = sb.Points.Select(p => (p.Along, Metres: Jourfin.Geo.Geodesy.DistanceKm(click.At, new Jourfin.Geo.GeoPoint(p.Point.Latitude, p.Point.Longitude)) * 1000))
+                    .Where(x => x.Metres <= radius).OrderBy(x => x.Metres).Select(x => (double?)x.Along).FirstOrDefault();
+                if (near is not { } along) EditorRange = null;
+                else if (EditorRange is { Length: 0 } anchor) EditorRange = new TrackRange(Math.Min(anchor.From, along), Math.Max(anchor.From, along));
+                else EditorRange = new TrackRange(along, along);
+                Refresh();
+                break;
             case TrackTool.Draw:
                 DrawnPoints.Add(click.Alt ? new Waypoint(at) : TrackEditing.Snap(w.Document, at, radius));
                 Refresh();
                 break;
-            case TrackTool.Leg when LegStart is not { } start:
-                LegStart = click.At;
+            case TrackTool.Leg when LegStart is null:
+                LegStart = click.Alt ? new LegEnd(Point: at) : TrackEditing.LegEndAt(w.Document, at, radius);
                 Refresh();
                 break;
             case TrackTool.Leg:
@@ -248,10 +344,10 @@ public sealed partial class ShellModel
                 {
                     Id = Guid.CreateVersion7(),
                     Join = TrackJoin.Gap,
-                    Kind = track.Kind == "flight" ? "flight" : "other",
-                    From = new LegEnd(Point: new GeoPosition(LegStart!.Value.Latitude, Jourfin.Geo.Geodesy.Normalize(LegStart.Value.Longitude))),
-                    To = new LegEnd(Point: at),
-                    Shape = LegShape.GreatCircle,
+                    Kind = track.Kind is "flight" or "train" or "ferry" or "bus" or "car" ? track.Kind : "other",
+                    From = LegStart,
+                    To = click.Alt ? new LegEnd(Point: at) : TrackEditing.LegEndAt(w.Document, at, radius),
+                    Shape = track.Kind == "flight" ? LegShape.GreatCircle : LegShape.Straight,
                 };
                 LegStart = null;
                 Edit([new AddPart(track.Id, leg)]);
@@ -282,6 +378,6 @@ public sealed partial class ShellModel
         // A drawing that ends before a part begins is put before it, as a retraced start is.
         var before = track.Parts.Select(p => (p, Start: TrackEdits.StartOf(p, Workspace!.Document)))
             .FirstOrDefault(x => x.Start is { } s && part.Waypoints.LastOrDefault(w => w.Time is not null)?.Time is { } end && end <= s).p?.Id;
-        Edit([new AddPart(track.Id, before is null ? part : part with { Join = TrackJoin.Direct }, before)]);
+        if (Edit([new AddPart(track.Id, before is null ? part : part with { Join = TrackJoin.Direct }, before)])) SetTool(TrackTool.Select);
     }
 }

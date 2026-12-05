@@ -48,6 +48,8 @@
       <SolidColorBrush x:Key="Danger">#B42318</SolidColorBrush>
       <SolidColorBrush x:Key="Danger.Soft">#FDECEA</SolidColorBrush>
       <SolidColorBrush x:Key="Warning">#8A5300</SolidColorBrush>
+      <!-- A selection on a map or profile, apart from the track's accent. -->
+      <SolidColorBrush x:Key="Highlight">#D9731A</SolidColorBrush>
       <SolidColorBrush x:Key="Warning.Soft">#FFF4DB</SolidColorBrush>
       <SolidColorBrush x:Key="Warning.Line">#F0C56A</SolidColorBrush>
       <SolidColorBrush x:Key="Success">#1B7348</SolidColorBrush>
@@ -108,6 +110,7 @@
       <SolidColorBrush x:Key="Danger">#F2877C</SolidColorBrush>
       <SolidColorBrush x:Key="Danger.Soft">#3A1C23</SolidColorBrush>
       <SolidColorBrush x:Key="Warning">#F5D08A</SolidColorBrush>
+      <SolidColorBrush x:Key="Highlight">#F0A24A</SolidColorBrush>
       <SolidColorBrush x:Key="Warning.Soft">#352B15</SolidColorBrush>
       <SolidColorBrush x:Key="Warning.Line">#7A6020</SolidColorBrush>
       <SolidColorBrush x:Key="Success">#76D7A4</SolidColorBrush>

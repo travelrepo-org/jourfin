@@ -37,33 +37,7 @@ public sealed class TrackBuilderTests
     /// </summary>
     internal static (Recording Recording, List<RecordedPoint> Walking) Kegon()
     {
-        var start = Instant.FromUtc(2027, 4, 5, 0, 40);
-        var points = new List<RecordedPoint>();
-        var walking = new List<RecordedPoint>();
-        var (lat, lon) = (36.7450, 139.4930);
-        for (var t = start; t < start + Duration.FromMinutes(135); t += Duration.FromSeconds(30))
-        {
-            lat -= 0.00012; lon += 0.00004;           // about 4 km/h
-            points.Add(new RecordedPoint(t, lat, lon, 1270 + 0.05 * points.Count));
-        }
-        walking.AddRange(points);
-        var (restaurantLat, restaurantLon) = (lat, lon);
-        for (var t = start + Duration.FromMinutes(135); t < start + Duration.FromMinutes(190); t += Duration.FromSeconds(30))
-        {
-            points.Add(new RecordedPoint(t, restaurantLat + 0.00002 * (points.Count % 3 - 1), restaurantLon + 0.00002 * (points.Count % 2), 1280));
-        }
-        var afterLunch = points.Count;
-        for (var t = start + Duration.FromMinutes(190); t < start + Duration.FromMinutes(270); t += Duration.FromSeconds(30))
-        {
-            lat -= 0.00012; lon += 0.00004;
-            points.Add(new RecordedPoint(t, lat, lon, 1280 - 0.05 * (points.Count - afterLunch)));
-        }
-        walking.AddRange(points.Skip(afterLunch));
-        for (var t = start + Duration.FromMinutes(270); t <= start + Duration.FromMinutes(330); t += Duration.FromSeconds(30))
-        {
-            lat -= 0.0012; lon -= 0.0006;              // the bus, about 40 km/h
-            points.Add(new RecordedPoint(t, lat, lon, 1000));
-        }
+        var (points, walking) = RecordingSamples.Kegon();
         return (Recording(points, "2027-04-05-kegon.gpx"), walking);
     }
 

@@ -146,7 +146,15 @@ public static class InspectorView
             no.Click += (_, _) => m.SetProjection(item.Id.Value, false);
             ask = Ui.Card(Ui.V(8, Ui.Text(s["Treat360Question"], "strong"), Ui.Text(s["Treat360Why"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap), Ui.H(6, yes, no)), 12);
         }
-        return Ui.V(14, preview, ask, Ui.Section(s["Section.Photo"], Ui.V(2,
+        Control? toTrack = null;
+        if (item.Taken?.Instant is { } taken && m.TrackAround(taken) is { } track)
+        {
+            var open = Ui.Button(s.Format("ShowOnTrack", track.Name), "route", "compact");
+            open.HorizontalAlignment = HorizontalAlignment.Left;
+            open.Click += (_, _) => m.OpenTrackAt(track.Id, taken);
+            toTrack = open;
+        }
+        return Ui.V(14, preview, ask, toTrack, Ui.Section(s["Section.Photo"], Ui.V(2,
             Row(s["Field.Taken"], when),
             Row(s["Field.Place"], place),
             Row(s["Field.Camera"], item.Camera ?? s["UnknownCamera"]),

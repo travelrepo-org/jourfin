@@ -141,8 +141,14 @@ public sealed class MapView : Control
         if (w > 0 && h > 0) Camera = FitCamera(w, h);
     }
 
+    /// <summary>The margin in pixels that fitting keeps around the content; small for thumbnails.</summary>
+    public double FitPadding { get; set; } = 24;
+
+    /// <summary>The least margin in degrees that fitting adds around the content, so one point is not shown at street level.</summary>
+    public double FitMinimumDegrees { get; set; } = 0.005;
+
     private MapCamera FitCamera(int w, int h) => Content is { } c
-        ? MapRenderer.Fit(c.Pad(0.1), w, h)
+        ? MapRenderer.Fit(c.Pad(0.1, FitMinimumDegrees), w, h, FitPadding)
         : MapRenderer.Fit(new GeoBounds(-50, -170, 72, 190), w, h, 8);
 
     /// <inheritdoc />

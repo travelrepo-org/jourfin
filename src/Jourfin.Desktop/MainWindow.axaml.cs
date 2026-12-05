@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -60,7 +61,11 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) => Model.Dispose();
         if (this.GetPlatformSettings() is { } platform) platform.ColorValuesChanged += (_, _) => Dispatcher.UIThread.Post(Render);
-        SizeChanged += (_, _) => UpdateScale();
+        SizeChanged += (_, _) =>
+        {
+            UpdateScale();
+            if (Model.HasProject && CompactSidebar != compactShown) QueueRender();
+        };
         if (OperatingSystem.IsWindows())
         {
             ExtendClientAreaToDecorationsHint = true;
@@ -153,12 +158,36 @@ public partial class MainWindow : Window
             return;
         }
         StartHost.Content = null;
+        compactShown = CompactSidebar;
+        Sidebar.Width = compactShown ? 60 : 236;
+        // A rebuild replaces every control; one with an automation id that had the focus gets it back, so keyboard
+        // work such as moving a range in the track profile goes on across changes.
+        var focusedId = FocusManager?.GetFocusedElement() is Control focused ? AutomationProperties.GetAutomationId(focused) : null;
         Sidebar.Child = ShellViews.Sidebar(this);
         Header.Child = ShellViews.Header(this);
         ToolbarHost.Child = ShellViews.Toolbar(this);
         MainContent.Content = PageViews.Build(this);
         InspectorHost.IsVisible = Model.Selection is not null;
         InspectorHost.Child = Model.Selection is { } selection ? InspectorView.Build(this, selection) : null;
+        if (!string.IsNullOrEmpty(focusedId)) RestoreFocus(focusedId);
+    }
+
+    /// <summary>Whether the sidebar shows icons only: in the track editor when the window is narrow.</summary>
+    public bool CompactSidebar => Model.Page == "TrackEditor" && ClientSize.Width < 1500;
+
+    private bool compactShown;
+
+    private void RestoreFocus(string automationId, bool afterLayout = false)
+    {
+        var again = ProjectShell.GetVisualDescendants().OfType<Control>().FirstOrDefault(c => AutomationProperties.GetAutomationId(c) == automationId);
+        if (again is null)
+        {
+            // Inside a scroll viewer or another template the new control appears only after layout.
+            if (!afterLayout) Dispatcher.UIThread.Post(() => RestoreFocus(automationId, afterLayout: true), DispatcherPriority.Loaded);
+            return;
+        }
+        if (TopLevel.GetTopLevel(again) is not null) again.Focus(NavigationMethod.Tab);
+        else again.AttachedToVisualTree += (_, _) => again.Focus(NavigationMethod.Tab);
     }
 
     /// <summary>A short message at the bottom of the window, read out by screen readers.</summary>

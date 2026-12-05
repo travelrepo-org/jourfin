@@ -209,6 +209,26 @@ public static class PageViews
         return list;
     }
 
+    /// <summary>A small offline map of a track for its card: the line by provenance, no tiles, not interactive.</summary>
+    private static Control SmallMap(Jourfin.Geo.Tracks.BuiltTrack built)
+    {
+        var all = built.Points.Select(p => new Jourfin.Geo.GeoPoint(p.Latitude, p.Longitude)).ToList();
+        if (all.Count < 2) return new Border { Width = 0 };
+        var map = new MapView
+        {
+            Width = 148,
+            Height = 84,
+            Lines = [.. built.Sections.SelectMany(TrackEditorView.ByProvenance)],
+            Content = Jourfin.Geo.GeoBounds.Of(all),
+            IsHitTestVisible = false,
+            Focusable = false,
+            FitPadding = 6,
+            FitMinimumDegrees = 0.0003,
+        };
+        Avalonia.Automation.AutomationProperties.SetAccessibilityView(map, Avalonia.Automation.AccessibilityView.Raw);
+        return new Border { Child = map, CornerRadius = new CornerRadius(6), ClipToBounds = true, Margin = new Thickness(0, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+    }
+
     /// <summary>
     /// Tracks and recordings (T05, T06; mockup Tracks): joined recordings first, with "Keep separate"; then the tracks
     /// with their kind, where they come from, time, distance and ascent; then the recordings no track uses, such as a
@@ -278,7 +298,7 @@ public static class PageViews
             delete.Click += async (_, _) => await m.RemoveTrackAsync(track.Id);
             var body = Ui.V(2, Ui.Line(track.Name, "title"), Ui.Text(string.Join(" · ", facts), "muted").Also(t => t.TextWrapping = TextWrapping.Wrap),
                 Ui.Text(string.Join(" · ", line), "caption").Also(t => t.TextWrapping = TextWrapping.Wrap));
-            var open = new Button { Content = Ui.Columns("Auto,*", Ui.Icon(Dialogs.ActivityIcon(TrackIconKind(track.Kind)), 20, "Accent"), body.Margin(12, 0)), HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(0) }.Classed("ghost");
+            var open = new Button { Content = Ui.Columns("Auto,*,Auto", Ui.Icon(Dialogs.ActivityIcon(TrackIconKind(track.Kind)), 20, "Accent"), body.Margin(12, 0), SmallMap(built)), HorizontalAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(0) }.Classed("ghost");
             var id = track.Id;
             open.Click += (_, _) => m.OpenTrackEditor(id);
             ToolTip.SetTip(open, s["OpenInEditor"]);
@@ -427,6 +447,26 @@ public static class PageViews
                 actions.Children.Add(unlink);
             }
 
+            // Items of the trip that have a track of their own lead to it, such as a hike with its GPX.
+            Control? itemTracks = null;
+            if (snapshot is not null)
+            {
+                var withTracks = snapshot.Items.Where(i => d.Tracks.Any(tr => tr.Source?.Item == i.Id)).ToList();
+                if (withTracks.Count > 0)
+                {
+                    var flow = Ui.Flow(6, Ui.Text(s["TripItemTracks"], "caption").Also(x => x.VerticalAlignment = VerticalAlignment.Center));
+                    foreach (var item in withTracks)
+                    {
+                        var itemId = item.Id;
+                        var go = Ui.Button(item.Title, "route", "ghost", "compact");
+                        AutomationProperties.SetName(go, s.Format("OpenTrackOfItem", item.Title));
+                        go.Click += (_, _) => m.OpenTrackOfItem(itemId);
+                        flow.Children.Add(go);
+                    }
+                    itemTracks = flow;
+                }
+            }
+
             // The folder is a detail: shown when it is missing, otherwise on hover.
             var heading = Ui.Text(title, "title");
             ToolTip.SetTip(heading, t.Path);
@@ -435,6 +475,7 @@ public static class PageViews
                 Ui.Text(string.Join(" · ", facts), "muted").Also(x => x.TextWrapping = TextWrapping.Wrap),
                 state.Status == TripStatusKind.Missing ? Ui.Text(t.Path, "caption").Also(x => x.TextTrimming = TextTrimming.PrefixCharacterEllipsis) : null,
                 Ui.H(6, Ui.Icon(icon, 14, tone), Ui.Text(line, tone == "Warning" ? "warning" : "caption").Also(x => x.TextWrapping = TextWrapping.Wrap), version is null ? null : Ui.Text(version, "caption")),
+                itemTracks,
                 actions.Margin(0, 6, 0, 0));
             var card = Ui.Card(Ui.Columns("Auto,*", Ui.Icon("map-pin", 20, "Accent"), body.Margin(12, 0, 0, 0)), 14);
             AutomationProperties.SetName(card, title + ", " + line);

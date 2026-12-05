@@ -715,5 +715,21 @@
   "StatAscent": "Ascent · descent",
   "StatHighest": "Highest point",
   "StatSpeed": "Average speed",
-  "SortPartsByTime": "Sort parts by time"
+  "SortPartsByTime": "Sort parts by time",
+  "PhotosAll": "All photos ({0})",
+  "PhotosNone": "No photos",
+  "PhotosOnMap": "Photos on the map",
+  "Day": "Day",
+  "Camera": "Camera",
+  "Source": "Source",
+  "SourceAdded": "Added by hand",
+  "EditorPartStats": "PART",
+  "ProvenanceLegend": "Recorded stretches are solid, drawn ones dashed, legs long-dashed and gaps dotted.",
+  "ShowOnTrack": "Show on the track “{0}”",
+  "TripItemTracks": "Tracks:",
+  "OpenTrackOfItem": "Open the track of {0}",
+  "UsedInOutput": "Used in {0}",
+  "AddPartPhotos": "A way along the photos shown",
+  "PhotosPartNeedsTwo": "A way along photos needs at least two photos with a time.",
+  "EditorMapSelect": "Click two points of the track to select the stretch between them."
 }

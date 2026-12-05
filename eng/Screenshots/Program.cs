@@ -166,6 +166,36 @@ try
                 await Capture("shell-de");
                 m.SetSetting("language", "en");
             }
+
+            // The track editor: the hike to Kegon Falls with its lunch break, the stretch around the lunch selected.
+            var (kegon, _) = Jourfin.Tests.Geo.RecordingSamples.Kegon();
+            var hike = Path.Combine(tracks, "Kegon Falls.gpx");
+            File.WriteAllBytes(hike, Jourfin.Geo.Recordings.GpxWriter.Write(new Jourfin.Geo.Recordings.RecordingData("gpx", "Kegon Falls", "Forerunner 265",
+                [kegon.Select(p => new Jourfin.Geo.Recordings.GeoSample(p.Time, p.Latitude, p.Longitude, p.Elevation)).ToList()], [], [])));
+            await m.ImportRecordingsAsync([hike]);
+            // The whole hike, not the short track the trip's Kegon Falls item suggests from the same recording.
+            var kegonTrack = m.Workspace!.Document.Tracks.Where(t => t.Name.Contains("Kegon", StringComparison.Ordinal)).MaxBy(t => m.Built(t).Total.DistanceMetres)!;
+            m.OpenTrackEditor(kegonTrack.Id);
+            if (m.EditorBuilt() is { } editing)
+            {
+                var from = Jourfin.Application.Recordings.TrackEditing.MetresAt(editing.Points, NodaTime.Instant.FromUtc(2027, 4, 5, 2, 40)) ?? 0;
+                var to = Jourfin.Application.Recordings.TrackEditing.MetresAt(editing.Points, NodaTime.Instant.FromUtc(2027, 4, 5, 4, 0)) ?? 0;
+                m.SelectRange(new Jourfin.Application.Recordings.TrackRange(from, to));
+            }
+            await Settle(400);
+            await Capture("track-editor");
+            if (all)
+            {
+                m.SetSetting("theme", "Dark");
+                await Settle(300);
+                await Capture("track-editor-dark");
+                m.SetSetting("theme", "Light");
+                m.SetTool(TrackTool.Draw);
+                await Settle(200);
+                await Capture("track-draw");
+                m.SetTool(TrackTool.Select);
+            }
+            m.CloseTrackEditor();
             if (all)
             {
                 m.Navigate("Storyboard");

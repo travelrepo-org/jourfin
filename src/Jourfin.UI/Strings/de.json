@@ -715,5 +715,21 @@
   "StatAscent": "Aufstieg · Abstieg",
   "StatHighest": "Höchster Punkt",
   "StatSpeed": "Durchschnitt",
-  "SortPartsByTime": "Teile nach Zeit sortieren"
+  "SortPartsByTime": "Teile nach Zeit sortieren",
+  "PhotosAll": "Alle Fotos ({0})",
+  "PhotosNone": "Keine Fotos",
+  "PhotosOnMap": "Fotos auf der Karte",
+  "Day": "Tag",
+  "Camera": "Kamera",
+  "Source": "Quelle",
+  "SourceAdded": "Von Hand hinzugefügt",
+  "EditorPartStats": "TEIL",
+  "ProvenanceLegend": "Aufgezeichnete Abschnitte sind durchgezogen, gezeichnete gestrichelt, Strecken lang gestrichelt und Lücken gepunktet.",
+  "ShowOnTrack": "Auf dem Track „{0}“ zeigen",
+  "TripItemTracks": "Tracks:",
+  "OpenTrackOfItem": "Track von {0} öffnen",
+  "UsedInOutput": "Verwendet in {0}",
+  "AddPartPhotos": "Ein Weg entlang der gezeigten Fotos",
+  "PhotosPartNeedsTwo": "Ein Weg entlang von Fotos braucht mindestens zwei Fotos mit Zeit.",
+  "EditorMapSelect": "Klicken Sie zwei Punkte des Tracks, um den Abschnitt dazwischen zu wählen."
 }

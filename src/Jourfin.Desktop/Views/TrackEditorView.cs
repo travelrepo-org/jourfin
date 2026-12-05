@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -57,6 +58,8 @@ public static class TrackEditorView
         }
     }
 
+    private static (Guid Part, Point From)? dragging;
+
     // ---- left: parts, filters, pauses ----
 
     private static Control Parts(MainWindow w, Track track, BuiltTrack built)
@@ -91,6 +94,32 @@ public static class TrackEditorView
             }.Classed("row").Named(title + ", " + string.Join(", ", facts));
             if (m.EditorPart == part.Id) row.Classes.Add("selected");
             row.Click += (_, _) => { m.EditorPart = part.Id; m.Refresh(); };
+            AutomationProperties.SetAutomationId(row, "part-" + part.Id);
+            if (writable)
+            {
+                // Alt+↑/↓ moves the part; dragging it onto another puts it before that one.
+                row.KeyDown += (_, e) =>
+                {
+                    if (e.KeyModifiers != Avalonia.Input.KeyModifiers.Alt || e.Key is not (Avalonia.Input.Key.Up or Avalonia.Input.Key.Down)) return;
+                    m.EditorPart = part.Id;
+                    m.MovePartBy(part.Id, up: e.Key == Avalonia.Input.Key.Up);
+                    e.Handled = true;
+                };
+                row.AddHandler(Avalonia.Input.InputElement.PointerPressedEvent, (_, e) => dragging = (part.Id, e.GetPosition(list)), Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+                row.AddHandler(Avalonia.Input.InputElement.PointerReleasedEvent, (_, e) =>
+                {
+                    if (dragging is not { } drag || drag.Part != part.Id) return;
+                    dragging = null;
+                    var at = e.GetPosition(list);
+                    if (Math.Abs(at.Y - drag.From.Y) < 8) return;
+                    var target = list.GetVisualAt(at) is Avalonia.Visual hit ? hit.GetSelfAndVisualAncestors().OfType<Button>().FirstOrDefault(b => b.Tag is Guid) : null;
+                    if (target?.Tag is not Guid over || over == part.Id) return;
+                    var parts = track.Parts.Select(p => p.Id).ToList();
+                    var before = parts.IndexOf(over) > parts.IndexOf(part.Id) ? parts.ElementAtOrDefault(parts.IndexOf(over) + 1) : over;
+                    m.MovePartBefore(part.Id, before == Guid.Empty ? null : before);
+                    e.Handled = true;
+                }, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+            }
             list.Children.Add(row);
             if (m.EditorPart == part.Id && writable)
             {
@@ -164,6 +193,7 @@ public static class TrackEditorView
         recordings.IsEnabled = recordings.Items.Count > 0;
         menu.Items.Add(recordings);
         menu.Items.Add(new MenuItem { Header = s["AddPartDraw"], Icon = Ui.Icon("pencil", 16) }.Also(x => x.Click += (_, _) => m.SetTool(TrackTool.Draw)));
+        menu.Items.Add(new MenuItem { Header = s["AddPartPhotos"], Icon = Ui.Icon("images", 16) }.Also(x => x.Click += (_, _) => m.AddPhotosPart()));
         var legs = new MenuItem { Header = s["AddPartLegFromTrip"], Icon = Ui.Icon("plane", 16) };
         foreach (var snapshot in d.TripSnapshots)
         {
@@ -203,18 +233,21 @@ public static class TrackEditorView
         // Recordings no track part uses are shown faintly, as references.
         foreach (var r in d.Recordings.Where(r => !track.Recordings.Contains(r.Id)))
         {
-            foreach (var segment in r.Segments) lines.Add(new MapLine([.. segment.Points.Select(p => new GeoPoint(p.Latitude, p.Longitude))], MapLineKind.Interpolated, "@map-border"));
+            foreach (var segment in r.Segments) lines.Add(new MapLine([.. segment.Points.Select(p => new GeoPoint(p.Latitude, p.Longitude))], MapLineKind.Measured, "@inferred"));
         }
         foreach (var section in built.Sections) lines.AddRange(ByProvenance(section));
+        var photos = m.EditorPhotoSelection().ToList();
+        // Photos as thumbnails while they are few enough to tell apart; beyond that as dots.
+        var thumbnails = photos.Count <= 80;
+        var markers = photos.Select(x => new MapMarker(new GeoPoint(x.Position!.Latitude, x.Position.Longitude), x.Position.Provenance != Provenance.Measured, thumbnails ? m.MapThumbnail(x) : null)).ToList();
+        markers.AddRange(m.DrawnPoints.Select(p => new MapMarker(new GeoPoint(p.At.Latitude, p.At.Longitude), p.Media is null)));
         if (m.EditorRange is { } range)
         {
             var selected = points.Where(p => p.Along >= range.From && p.Along <= range.To).Select(p => new GeoPoint(p.Point.Latitude, p.Point.Longitude)).ToList();
-            if (selected.Count > 1) lines.Add(new MapLine(selected, MapLineKind.Measured, "@accent"));
+            var highlight = w.TryFindResource("Highlight", w.ActualThemeVariant, out var hb) && hb is ISolidColorBrush brush ? "#" + brush.Color.ToString()[3..] : "#D9731A";
+            if (selected.Count > 1) lines.Add(new MapLine(selected, MapLineKind.Measured, highlight));
         }
         if (m.DrawnPoints.Count > 1) lines.Add(new MapLine([.. m.DrawnPoints.Select(p => new GeoPoint(p.At.Latitude, p.At.Longitude))], MapLineKind.Manual));
-        var photos = d.Library.Where(x => x.Position is not null && (m.EditorPhotoChapter is not { } c || d.Storyboard.Chapters.FirstOrDefault(ch => ch.Id == c)?.Media.Value.Contains(x.Id) == true)).ToList();
-        var markers = photos.Select(x => new MapMarker(new GeoPoint(x.Position!.Latitude, x.Position.Longitude), x.Position.Provenance != Provenance.Measured)).ToList();
-        markers.AddRange(m.DrawnPoints.Select(p => new MapMarker(new GeoPoint(p.At.Latitude, p.At.Longitude), p.Media is null)));
         var all = built.Points.Select(p => new GeoPoint(p.Latitude, p.Longitude)).ToList();
         var map = new MapView
         {
@@ -227,7 +260,10 @@ public static class TrackEditorView
             Crosshair = m.EditorTool != TrackTool.Select,
         };
         AutomationProperties.SetName(map, s["EditorMap"]);
-        AutomationProperties.SetHelpText(map, m.EditorTool == TrackTool.Select ? s["MapKeys"] : s["EditorMapKeys"]);
+        AutomationProperties.SetAutomationId(map, "track-map");
+        if (m.EditorCamera is { } camera) map.Camera = camera;
+        map.CameraChanged += (_, _) => m.EditorCamera = map.Camera;
+        AutomationProperties.SetHelpText(map, m.EditorTool == TrackTool.Select ? s["MapKeys"] + " " + s["EditorMapSelect"] : s["EditorMapKeys"]);
         map.Clicked += (_, click) => m.MapClicked(click);
         var background = PageViews.BackgroundMenu(w);
         background.HorizontalAlignment = HorizontalAlignment.Right;
@@ -241,7 +277,7 @@ public static class TrackEditorView
             TrackTool.Remove => s["ToolRemoveHint"],
             _ => null,
         };
-        var mapArea = new Grid { Children = { map, background } };
+        var mapArea = new Grid { Children = { map, background, PhotoSelector(w).Also(x => { x.HorizontalAlignment = HorizontalAlignment.Left; x.VerticalAlignment = VerticalAlignment.Bottom; x.Margin = new Thickness(12); }) } };
         if (hint is not null)
         {
             mapArea.Children.Add(new Border
@@ -261,8 +297,36 @@ public static class TrackEditorView
         return rows;
     }
 
+    /// <summary>Which photos the map shows: all, none, a chapter, a day, a camera, a source or a tag.</summary>
+    private static Control PhotoSelector(MainWindow w)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var d = m.Workspace!.Document;
+        var located = d.Library.Where(x => x.Position is not null).ToList();
+        var zone = m.HistoryZone();
+        var options = new List<(string Key, string Label)> { ("all", s.Format("PhotosAll", located.Count)), ("none", s["PhotosNone"]) };
+        options.AddRange(d.Storyboard.Chapters.Select(c => ("chapter:" + c.Id.Value, s["Chapter"] + ": " + c.Title.Value)));
+        options.AddRange(located.Where(x => x.Taken?.Instant is not null).Select(x => x.Taken!.Instant!.Value.InZone(zone).Date).Distinct().Order()
+            .Select(day => ("day:" + day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), s["Day"] + ": " + day.ToString("ddd d MMM", s.Culture))));
+        options.AddRange(located.Select(x => x.Camera).OfType<string>().Distinct().Order().Select(c => ("camera:" + c, s["Camera"] + ": " + c)));
+        var sources = located.Select(x => x.Source).Distinct().ToList();
+        if (sources.Count > 1) options.AddRange(sources.Select(id => ("source:" + id.Value, s["Source"] + ": " + (d.Sources.FirstOrDefault(x => x.Id == id)?.Name ?? s["SourceAdded"]))));
+        options.AddRange(located.SelectMany(x => x.Tags).Distinct().Order().Select(t => ("tag:" + t, "#" + t)));
+        options.AddRange(d.Productions.Where(p => located.Any(x => d.UsedIn(x.Id).Any(u => u.Production == p.Id))).Select(p => ("output:" + p.Id.Value, s.Format("UsedInOutput", p.Title))));
+        var box = new ComboBox { ItemsSource = options.Select(o => o.Label).ToList(), SelectedIndex = Math.Max(0, options.FindIndex(o => o.Key == m.EditorPhotos)), MinWidth = 160, MaxWidth = 280 };
+        AutomationProperties.SetName(box, s["PhotosOnMap"]);
+        box.SelectionChanged += (_, _) =>
+        {
+            if (box.SelectedIndex < 0 || options[box.SelectedIndex].Key == m.EditorPhotos) return;
+            m.EditorPhotos = options[box.SelectedIndex].Key;
+            m.Refresh();
+        };
+        return box;
+    }
+
     /// <summary>A section drawn in pieces by how each stretch is known: recorded solid, drawn dashed, legs dashed, gaps dotted.</summary>
-    private static IEnumerable<MapLine> ByProvenance(ValueList<BuiltPoint> section)
+    internal static IEnumerable<MapLine> ByProvenance(ValueList<BuiltPoint> section)
     {
         if (section.Count < 2) yield break;
         static MapLineKind Kind(BuiltPoint p) => p.Lead switch
@@ -318,21 +382,27 @@ public static class TrackEditorView
             var hit = points.FirstOrDefault(p => p.Point.Time is { } t && built.Axis(t).TotalSeconds >= x);
             return hit.Point.Time is null ? points[^1].Along : hit.Along;
         }
+        var length = points.Count > 0 ? points[^1].Along : 0;
         var view = new ProfileView
         {
             Height = 170,
             Samples = samples,
             Pauses = [.. built.Pauses.Select(p => (ToX(TrackEditing.MetresAt(points, p.From) ?? 0), ToX(TrackEditing.MetresAt(points, p.To) ?? 0)))],
             Breaks = [.. points.Where((p, i) => i > 0 && p.Section != points[i - 1].Section).Select(p => X(p))],
+            Photos = [.. m.EditorPhotoSelection().Select(x => x.Taken?.Instant).OfType<NodaTime.Instant>()
+                .Where(t => points.Count > 0 && points[0].Point.Time <= t && t <= points[^1].Point.Time)
+                .Select(t => TrackEditing.MetresAt(points, t)).OfType<double>().Select(ToX)],
             Selection = m.EditorRange is { } r ? (ToX(r.From), ToX(r.To)) : null,
             FormatY = v => speed ? v.ToString("0", s.Culture) + " km/h" : v.ToString("#,0", s.Culture) + " m",
-            FormatX = v => byTime ? $"{(int)(v / 3600)}:{(int)(v % 3600 / 60):00}" : (v / 1000).ToString(v < 10_000 ? "0.0" : "0", s.Culture) + " km",
+            FormatX = v => byTime ? $"{(int)(v / 3600)}:{(int)(v % 3600 / 60):00}" : (v / 1000).ToString(length < 2_000 ? "0.00" : length < 20_000 ? "0.0" : "0", s.Culture) + " km",
             Describe = r => TrackEditing.Describe(points, new TrackRange(ToMetres(r.From), ToMetres(r.To)), s),
             Margin = new Thickness(8, 0, 8, 4),
         };
         if (w.TryFindResource("Accent", w.ActualThemeVariant, out var accent) && accent is IBrush line) view.Line = line;
+        if (w.TryFindResource("Highlight", w.ActualThemeVariant, out var highlightBrush) && highlightBrush is IBrush hl) view.Highlight = hl;
         if (w.TryFindResource("Text.Muted", w.ActualThemeVariant, out var muted) && muted is IBrush mutedBrush) view.Muted = mutedBrush;
         AutomationProperties.SetName(view, speed ? s["ProfileSpeed"] : s["ProfileElevation"]);
+        AutomationProperties.SetAutomationId(view, "track-profile");
         AutomationProperties.SetHelpText(view, m.EditorRange is { } sel ? TrackEditing.Describe(points, sel, s) : s["ProfileKeys"]);
         view.SelectionChanged += (_, sel) => m.SelectRange(sel is { } x ? new TrackRange(ToMetres(x.From), ToMetres(x.To)) : null);
         if (built.Points.All(p => p.Elevation is null) && !speed) view.IsVisible = false;
@@ -384,6 +454,19 @@ public static class TrackEditorView
         else
         {
             panel.Children.Add(Ui.Text(s["SelectRangeHint"], "muted").Also(t => t.TextWrapping = TextWrapping.Wrap));
+            panel.Children.Add(Ui.Divider().Margin(0, 6));
+        }
+        if (m.EditorPart is { } partId && track.Parts.FirstOrDefault(p => p.Id == partId) is { } part && built.Parts.FirstOrDefault(x => x.Part == partId).Statistics is { } ps)
+        {
+            panel.Children.Add(Ui.Text(s["EditorPartStats"], "label"));
+            if (part is RecordingPart rp && m.Workspace.Document.Recordings.FirstOrDefault(r => r.Id == rp.Recording) is { } recording)
+            {
+                panel.Children.Add(Ui.Text(recording.Name, "strong").Also(t => t.TextWrapping = TextWrapping.Wrap));
+                panel.Children.Add(Ui.Text(string.Join(" · ", new string?[] { recording.SourceName, recording.Device, recording.SourceFormat.ToUpperInvariant() }.Where(x => !string.IsNullOrEmpty(x))), "caption"));
+            }
+            panel.Children.Add(Ui.Columns("*,Auto", Ui.Text(s["StatDistance"], "muted"), Ui.Text((ps.DistanceMetres / 1000).ToString("0.0", s.Culture) + " km", "strong")));
+            if (ps.Ascent is { } pu && ps.Descent is { } pd) panel.Children.Add(Ui.Columns("*,Auto", Ui.Text(s["StatAscent"], "muted"), Ui.Text($"↑ {pu.ToString("#,0", s.Culture)} m · ↓ {pd.ToString("#,0", s.Culture)} m", "strong")));
+            panel.Children.Add(Ui.Text(s["ProvenanceLegend"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap));
             panel.Children.Add(Ui.Divider().Margin(0, 6));
         }
         panel.Children.Add(Ui.Text(s["EditorTrackStats"], "label"));

@@ -91,6 +91,7 @@ public static class ShellViews
         var s = m.Strings;
         var d = m.Workspace!.Document;
         var root = new DockPanel { LastChildFill = true };
+        if (w.CompactSidebar) return CompactSidebar(w);
 
         var logo = new Image { Source = Lockup(w), Height = 30, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(logo, "Jourfin");
@@ -185,6 +186,33 @@ public static class ShellViews
         }
         root.Children.Add(new ScrollViewer { Content = nav });
         return root;
+    }
+
+    /// <summary>
+    /// The sidebar as icons only, for the track editor in a narrow window (T08): every page with its name for screen
+    /// readers and as a tooltip, search and settings.
+    /// </summary>
+    private static Control CompactSidebar(MainWindow w)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var nav = Ui.V(4);
+        nav.Margin = new Thickness(8, 16, 8, 8);
+        Button Icon(string label, string icon, bool selected, Action click)
+        {
+            var b = new ChoiceButton { Content = Ui.Icon(icon, 18), IsSelected = selected, HorizontalAlignment = HorizontalAlignment.Center, Padding = new Thickness(10) }.Classed("nav");
+            AutomationProperties.SetName(b, label);
+            ToolTip.SetTip(b, label);
+            b.Click += (_, _) => click();
+            return b;
+        }
+        nav.Children.Add(Icon(s["Palette"], "search", false, () => _ = m.PaletteAsync()));
+        foreach (var page in Pages.All)
+        {
+            nav.Children.Add(Icon(s[page.Key], page.Icon, m.Page == page.Key || m.Page == "TrackEditor" && page.Key == "Tracks", () => m.Navigate(page.Key)));
+        }
+        nav.Children.Add(Icon(s["Settings"], "settings", false, () => _ = m.Interaction.SettingsAsync(m)));
+        return new ScrollViewer { Content = nav };
     }
 
     private static MenuFlyout ProjectMenu(MainWindow w)

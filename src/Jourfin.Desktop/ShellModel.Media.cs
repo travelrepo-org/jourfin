@@ -97,6 +97,31 @@ public sealed partial class ShellModel
         return bitmap;
     }
 
+    private readonly Dictionary<ContentHash, SkiaSharp.SKImage?> mapThumbnails = [];
+
+    /// <summary>A small picture of an item for a map marker, from the thumbnail cache, or null while there is none.</summary>
+    /// <param name="item">The item.</param>
+    public SkiaSharp.SKImage? MapThumbnail(MediaItem item)
+    {
+        if (mapThumbnails.TryGetValue(item.Hash, out var known)) return known;
+        var path = Cache.ThumbnailPath(item.Hash, 256);
+        SkiaSharp.SKImage? image = null;
+        if (File.Exists(path))
+        {
+            try
+            {
+                image = SkiaSharp.SKImage.FromEncodedData(path);
+            }
+            catch (Exception e) when (e is IOException or ArgumentException)
+            {
+                image = null;
+            }
+        }
+        if (mapThumbnails.Count > 500) mapThumbnails.Clear();
+        if (image is not null) mapThumbnails[item.Hash] = image;
+        return image;
+    }
+
     /// <summary>Lets the person pick photos and videos and imports them into "Added files".</summary>
     public async Task AddPhotosAsync()
     {

@@ -147,4 +147,23 @@ public sealed class TrackEditingTests
         Assert.Equal(walk.Count - 1, TrackBuilder.Instance.Build(project.Tracks[0], project).Points.Count());
         Assert.Null(TrackEditing.NearestRecorded(track, points, new GeoPosition(35.0, 135.0), 20));
     }
+
+    [Fact]
+    public void ALegByClicksTakesTripPlacesThenPhotosThenThePointClicked()
+    {
+        var airport = new TripPlace(Guid.CreateVersion7(), "Frankfurt Airport", null, 50.0379, 8.5622, "Europe/Berlin");
+        var haneda = new TripPlace(Guid.CreateVersion7(), "Haneda Airport", "羽田空港", 35.5494, 139.7798, "Asia/Tokyo");
+        var project = Empty() with
+        {
+            TripSnapshots = [new TripSnapshot { Id = new Id<TripLink>(Guid.CreateVersion7()), Title = "Spring in Japan", Places = [airport, haneda] }],
+        };
+        // Clicked about 300 m from the terminal at zoom 12, where 24 pixels cover about 900 m: the place.
+        var radius = 24 * TrackEditing.MetresPerPixel(12, 50.04);
+        Assert.Equal(airport.Id, TrackEditing.LegEndAt(project, new GeoPosition(50.0400, 8.5650), radius).Place);
+        Assert.Equal(haneda.Id, TrackEditing.LegEndAt(project, new GeoPosition(35.5480, 139.7810), radius).Place);
+        // Far from any place: the point as clicked, with no place.
+        var open = TrackEditing.LegEndAt(project, new GeoPosition(30.0, 150.0), radius);
+        Assert.Null(open.Place);
+        Assert.Equal(30.0, open.Point!.Value.Latitude);
+    }
 }

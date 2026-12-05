@@ -170,6 +170,21 @@ public static class TrackEditing
         End = leg.End,
     };
 
+    /// <summary>
+    /// An end of a leg drawn by clicks: a place of a linked trip within the radius (place to place, such as Frankfurt
+    /// airport to Tokyo), else a photo with a measured or manual position, else the point as clicked.
+    /// </summary>
+    public static LegEnd LegEndAt(Project project, GeoPosition clicked, double radiusMetres)
+    {
+        var at = new GeoPoint(clicked.Latitude, clicked.Longitude);
+        var place = project.TripSnapshots.SelectMany(t => t.Places).Where(p => p.Latitude is not null && p.Longitude is not null)
+            .Select(p => (Place: p, Metres: Geodesy.DistanceKm(at, new GeoPoint(p.Latitude!.Value, p.Longitude!.Value)) * 1000))
+            .Where(x => x.Metres <= radiusMetres).OrderBy(x => x.Metres).Select(x => x.Place).FirstOrDefault();
+        if (place is not null) return new LegEnd(Place: place.Id);
+        var photo = Snap(project, clicked, radiusMetres);
+        return photo.Media is { } media ? new LegEnd(Media: media) : new LegEnd(Point: clicked);
+    }
+
     /// <summary>The recorded point nearest to a position, for "move" and "remove", when one lies within the radius.</summary>
     public static (Guid Part, Instant Time)? NearestRecorded(Track track, IReadOnlyList<AlongPoint> points, GeoPosition at, double radiusMetres)
     {

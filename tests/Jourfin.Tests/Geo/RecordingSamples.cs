@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
+using Jourfin.Core.Model;
 using Jourfin.Geo.Recordings;
 using NodaTime;
 using NodaTime.Text;
@@ -152,5 +153,41 @@ public static class RecordingSamples
         ".FIT"u8.CopyTo(file.AsSpan(8));
         body.CopyTo(file, 14);
         return file;
+    }
+
+    /// <summary>
+    /// The hike to Kegon Falls near Nikko: walking from 09:40 (JST), lunch at a restaurant from 11:55 to 12:50 with the
+    /// watch still recording, walking on, then the bus back from 14:10, all in one recording every 30 seconds.
+    /// </summary>
+    public static (List<RecordedPoint> All, List<RecordedPoint> Walking) Kegon()
+    {
+        var start = Instant.FromUtc(2027, 4, 5, 0, 40);
+        var points = new List<RecordedPoint>();
+        var walking = new List<RecordedPoint>();
+        var (lat, lon) = (36.7450, 139.4930);
+        for (var t = start; t < start + Duration.FromMinutes(135); t += Duration.FromSeconds(30))
+        {
+            lat -= 0.00012; lon += 0.00004;           // about 4 km/h
+            points.Add(new RecordedPoint(t, lat, lon, 1270 + 0.05 * points.Count));
+        }
+        walking.AddRange(points);
+        var (restaurantLat, restaurantLon) = (lat, lon);
+        for (var t = start + Duration.FromMinutes(135); t < start + Duration.FromMinutes(190); t += Duration.FromSeconds(30))
+        {
+            points.Add(new RecordedPoint(t, restaurantLat + 0.00002 * (points.Count % 3 - 1), restaurantLon + 0.00002 * (points.Count % 2), 1280));
+        }
+        var afterLunch = points.Count;
+        for (var t = start + Duration.FromMinutes(190); t < start + Duration.FromMinutes(270); t += Duration.FromSeconds(30))
+        {
+            lat -= 0.00012; lon += 0.00004;
+            points.Add(new RecordedPoint(t, lat, lon, 1280 - 0.05 * (points.Count - afterLunch)));
+        }
+        walking.AddRange(points.Skip(afterLunch));
+        for (var t = start + Duration.FromMinutes(270); t <= start + Duration.FromMinutes(330); t += Duration.FromSeconds(30))
+        {
+            lat -= 0.0012; lon -= 0.0006;              // the bus, about 40 km/h
+            points.Add(new RecordedPoint(t, lat, lon, 1000));
+        }
+        return (points, walking);
     }
 }

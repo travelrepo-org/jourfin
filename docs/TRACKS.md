@@ -242,8 +242,21 @@ the selected part, filter or pause.
   transport, from place to place, from click to click).
 - **Statistics** in the inspector: distance, times, ascent and descent, per part and in total.
 - Every action is a command (§8): undoable, visible in the bell's history and available to an assistant. The
-  canvas has keyboard equivalents: arrow keys move the range handles and points, Enter applies a tool, and the
-  parts list works with the keyboard. Screen readers hear the parts list, the selected range ("from 1.2 km to
+  canvas has keyboard equivalents: in the profile ←/→ move the end of the range, Ctrl+←/→ its start,
+  Shift+←/→ both, Home and End go to the ends and Escape clears it; on the map the arrow keys move the map
+  under a crosshair and Space places a point there (Alt+Space without snapping), so drawing, legs and moving
+  or removing points need no mouse. Tools have keys: C cut out, K keep only, S split, P trim the pause in the
+  range, D draw, L leg, M move a point, X remove a point, V select; Enter finishes a drawing, Escape goes back
+  to selecting. In the parts list Alt+↑/↓ moves a part; dragging a part onto another puts it before that one.
+  A rebuild of the window keeps the focus where it was. In a window narrower than 1,500 pixels the sidebar
+  shows icons only while the editor is open.
+- Two clicks on the track select the stretch between them on the map as well; the map's photos can be a way
+  of their own ("A way along the photos shown"): a chapter, camera or day as a selector that follows the
+  photos, any other choice as the photos themselves. Leg ends clicked near a trip's place or a photo become
+  that place or photo.
+- From elsewhere: a photo's inspector offers "Show on the track" when a track spans its time (the stretch
+  around it is selected), a trip on the Trips page lists the items that have a track, and each track on the
+  Tracks page opens the editor. The parts list and the selection are announced with the keyboard focus. Screen readers hear the parts list, the selected range ("from 1.2 km to
   3.8 km, 2.6 km, 41 minutes") and the statistics. State is never shown by colour alone: provenance also changes
   the line pattern.
 
