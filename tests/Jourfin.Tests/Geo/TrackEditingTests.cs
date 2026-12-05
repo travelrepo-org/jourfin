@@ -20,7 +20,7 @@ public sealed class TrackEditingTests
     {
         foreach (var command in commands)
         {
-            Assert.Empty(command.Validate(project).Where(d => d.Severity == Severity.Error));
+            Assert.DoesNotContain(command.Validate(project), d => d.Severity == Severity.Error);
             project = command.Apply(project).Document;
         }
         return project;
