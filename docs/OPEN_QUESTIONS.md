@@ -59,11 +59,9 @@ the few items still open are at the end.
 | 48 | Online map providers | Outputs use only OpenFreeMap's vector tiles, drawn by Jourfin (from 0.3), behind an `IMapTileProvider` interface so more providers can follow. Editors use OpenStreetMap's raster tiles exactly as Jourfold does (from 0.2), with a configurable server so both apps can move to an alternative together; editor tiles never reach an output. | GEO.md §8, TRACKS.md §7 |
 | 49 | Order towards the first real book | The first real use is a photo book of a trip whose photos are on an Immich server, with Sam's photos as files, Sam's Dawarich export, sporadic GPX tracks and stitched 360° photos, made by hand or by an assistant. So 0.3 also takes the Immich source (from 0.6) and a first MCP server (from 0.4); the time tools follow with slideshows in 0.4. Stickers are an idea, not scheduled. | ROADMAP, MEDIA_SOURCES §3, mcp.md |
 | 50 | Immich access | Read-only: a key with reading rights for assets, thumbnails, originals and albums is enough and recommended; one with all rights works. Filters by album, time and place, combinable, defaulting to the trip's dates and places; the place radius is computed locally. | MEDIA_SOURCES §3 |
+| 51 | Fonts for books | Plus Jakarta Sans and Outfit (already bundled), plus Source Serif 4 for a serif and Caveat for handwriting, all under the SIL Open Font License; more only on request, and anyone can add font files to a project. | PROJECT_FORMAT §4, docs/tasks/0.3/T01 |
 
 ## Still open
 
-New questions go here with the assumption the documents currently make, so work can continue while they wait.
-
-| # | Question | Assumption meanwhile | Where |
-| --- | --- | --- | --- |
-| 51 | Fonts bundled for books | Plus Jakarta Sans and Outfit (already bundled), plus Source Serif 4 for a serif and Caveat for handwriting, all under the SIL Open Font License; more only on request. | docs/tasks/0.3/T01, PROJECT_FORMAT §4 |
+Nothing at the moment. New questions go here with the assumption the documents currently make, so work can continue while they
+wait.

@@ -45,7 +45,7 @@ Rendering (T02), the gallery in the editor (T06), motion and transitions in use 
   of the same id; a project that embeds a template opens with it on another computer.
 - `jourfin template validate` names the slot and the rule for each broken template in the tests' set.
 
-## Assumptions while questions wait
+## Fonts
 
-Fonts bundled for books (OPEN_QUESTIONS, "Still open" #51): Plus Jakarta Sans, Outfit and, assumed, Source
-Serif 4 and Caveat, all under the SIL Open Font License.
+Bundled for books (OPEN_QUESTIONS #51): Plus Jakarta Sans and Outfit (already in `assets/fonts`), Source Serif 4
+and Caveat, each with its SIL Open Font License text in `assets/fonts` and in the About window's notices.
