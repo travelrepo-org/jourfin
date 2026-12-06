@@ -808,5 +808,9 @@
   "Cli.Template.Valid": "{0} is valid.",
   "Command.ReplacePage": "Change page layout",
   "Command.SetEmbeddedTemplates": "Update templates in the project",
-  "Diagnostic.TrackInUse": "The track {0} is shown on a page ({1}); take it off that page's map or profile first."
+  "Diagnostic.TrackInUse": "The track {0} is shown on a page ({1}); take it off that page's map or profile first.",
+  "Command.ReplaceElement": "Change element",
+  "Command.SetStill": "Choose frame",
+  "Command.SetView": "Change 360° view",
+  "Command.SetInitialView": "Set initial view"
 }

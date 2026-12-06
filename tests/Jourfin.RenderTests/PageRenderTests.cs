@@ -21,7 +21,7 @@ public sealed class PageRenderTests
     {
         public Func<MediaItem, bool> Missing { get; init; } = _ => false;
 
-        public SKImage? Image(MediaItem item, int longestSide)
+        public SKImage? Image(MediaItem item, int longestSide, Duration? still = null)
         {
             if (Missing(item)) return null;
             var landscape = item.Width >= item.Height;

@@ -209,6 +209,14 @@ public sealed class ProjectWorkspace : IDisposable
         return null;
     }, cancellation);
 
+    /// <summary>Opens an asset by its hash: registered just now, or stored in the project file. Null when it is in neither.</summary>
+    /// <param name="hash">The asset's hash.</param>
+    /// <param name="cancellation">Stops it.</param>
+    public Task<Stream?> OpenAssetAsync(ContentHash hash, CancellationToken cancellation = default) => Task.Run<Stream?>(() =>
+        assetBytes.TryGetValue(hash, out var bytes) ? new MemoryStream(bytes, writable: false)
+        : assetFiles.TryGetValue(hash, out var file) && File.Exists(file) ? File.OpenRead(file)
+        : File.Exists(Path) ? ProjectFile.OpenAsset(Path, hash) : null, cancellation);
+
     private sealed class FileAssets(System.Collections.Concurrent.ConcurrentDictionary<ContentHash, string> files, System.Collections.Concurrent.ConcurrentDictionary<ContentHash, byte[]> bytes) : IAssetProvider
     {
         public Stream? Open(ContentHash hash) =>

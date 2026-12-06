@@ -38,6 +38,9 @@ public sealed class MediaCache : IMediaCache, IDisposable
     public string ThumbnailPath(ContentHash hash, int size) => Path.Combine(Root, "thumbs", hash.Value[..2], $"{hash.Value}-{size}.jpg");
 
     /// <inheritdoc />
+    public string StillPath(ContentHash hash, NodaTime.Duration at, int size) => Path.Combine(Root, "stills", hash.Value[..2], $"{hash.Value}-{(long)at.TotalMilliseconds}-{size}.png");
+
+    /// <inheritdoc />
     public string ClipPath(ContentHash hash) => Path.Combine(Root, "clips", hash.Value[..2], hash.Value + ".mp4");
 
     /// <summary>Whether the thumbnail exists.</summary>

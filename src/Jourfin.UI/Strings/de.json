@@ -808,5 +808,9 @@
   "Cli.Template.Valid": "{0} ist gültig.",
   "Command.ReplacePage": "Seitenlayout ändern",
   "Command.SetEmbeddedTemplates": "Vorlagen im Projekt aktualisieren",
-  "Diagnostic.TrackInUse": "Der Track {0} wird auf einer Seite gezeigt ({1}); nehmen Sie ihn zuerst von der Karte oder dem Profil dieser Seite."
+  "Diagnostic.TrackInUse": "Der Track {0} wird auf einer Seite gezeigt ({1}); nehmen Sie ihn zuerst von der Karte oder dem Profil dieser Seite.",
+  "Command.ReplaceElement": "Element ändern",
+  "Command.SetStill": "Bild wählen",
+  "Command.SetView": "360°-Ansicht ändern",
+  "Command.SetInitialView": "Startansicht festlegen"
 }

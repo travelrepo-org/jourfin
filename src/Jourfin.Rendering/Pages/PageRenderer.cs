@@ -1,4 +1,5 @@
 using Jourfin.Core;
+using Jourfin.Core.Commands;
 using Jourfin.Core.Model;
 using Jourfin.Geo;
 using Jourfin.Geo.Tracks;
@@ -13,10 +14,31 @@ namespace Jourfin.Rendering.Pages;
 /// <summary>Pictures of media items at a size: from the thumbnail cache for the canvas, the original for print.</summary>
 public interface IMediaImages
 {
-    /// <summary>The item's picture with its longest side at least the given size where it has that many pixels, or null when there is none.</summary>
+    /// <summary>
+    /// The item's picture with its longest side at least the given size where it has that many pixels, or null when there
+    /// is none. With a still, the frame at that time of the video or of the motion photo's clip.
+    /// </summary>
     /// <param name="item">The item.</param>
     /// <param name="longestSide">The pixels the frame needs.</param>
-    SKImage? Image(MediaItem item, int longestSide);
+    /// <param name="still">The time in the clip, or null for the picture itself.</param>
+    SKImage? Image(MediaItem item, int longestSide, Duration? still = null);
+}
+
+/// <summary>Which picture of an item an element shows (VIDEO_AND_360.md §2).</summary>
+public static class Stills
+{
+    /// <summary>
+    /// The time in the clip: the element's still; else a third into a video; a motion photo shows the photo itself (null)
+    /// unless a frame was chosen; a photo has none.
+    /// </summary>
+    /// <param name="element">The element.</param>
+    /// <param name="item">The item.</param>
+    public static Duration? For(MediaElement element, MediaItem item) => item.Kind switch
+    {
+        MediaKind.Video => element.Still ?? (item.Duration is { } d ? d / 3 : Duration.Zero),
+        _ when item.Motion is not null => element.Still,
+        _ => null,
+    };
 }
 
 /// <summary>Something a render could not do as asked: a stable code, the element, and what.</summary>
@@ -140,7 +162,7 @@ public static class PageRenderer
     {
         switch (e.Mask)
         {
-            case "circle":
+            case "circle" or "ellipse":
                 using (var path = new SKPath())
                 {
                     path.AddOval(frame);
@@ -162,7 +184,19 @@ public static class PageRenderer
         var item = e.Media is { } id ? context.Project.Library.FirstOrDefault(m => m.Id == id) : null;
         Clip(canvas, e, frame);
         var longest = (int)Math.Ceiling(Math.Max(frame.Width, frame.Height) * scale * Math.Max(1, e.Transform.Scale) * (e.Transform.Rotate % 180 == 0 ? 1 : 1.5));
-        var image = item is null ? null : context.Images.Image(item, longest);
+        var still = item is null ? null : Stills.For(e, item);
+        SKImage? image;
+        var owned = false;
+        if (item is not null && item.Projection.Value == Projection.Equirectangular)
+        {
+            // A 360° picture: projected at the frame's size in pixels, then drawn like any picture.
+            var view = SphericalViews.For(e, item);
+            var (width, height) = ((int)Math.Ceiling(frame.Width * scale), (int)Math.Ceiling(frame.Height * scale));
+            var sphere = context.Images.Image(item, Spherical.SourceWidthFor(view, width, frame.Width / frame.Height), still);
+            image = sphere is null ? null : Spherical.Project(sphere, view, width, height);
+            owned = image is not null;
+        }
+        else image = item is null ? null : context.Images.Image(item, longest, still);
         if (image is null)
         {
             // An empty slot or a missing picture: a quiet placeholder, and for a missing one a problem with its name.
@@ -195,6 +229,7 @@ public static class PageRenderer
         canvas.Scale(e.Transform.MirrorX ? -cover : cover, cover);
         var destination = SKRect.Create(-frame.Width / 2, -frame.Height / 2, frame.Width, frame.Height);
         canvas.DrawImage(image, source, destination, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        if (owned) image.Dispose();
     }
 
     private static void DrawText(SKCanvas canvas, PageRenderContext context, TextElement e, List<RenderProblem> problems)

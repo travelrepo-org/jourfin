@@ -110,6 +110,10 @@ public sealed record Applied(Project Document, DocumentCommand Inverse, ValueLis
 [JsonDerivedType(typeof(SetEmbeddedTemplates), "set_embedded_templates")]
 [JsonDerivedType(typeof(AddElement), "add_element")]
 [JsonDerivedType(typeof(RemoveElement), "remove_element")]
+[JsonDerivedType(typeof(ReplaceElement), "replace_element")]
+[JsonDerivedType(typeof(SetStill), "set_still")]
+[JsonDerivedType(typeof(SetView), "set_view")]
+[JsonDerivedType(typeof(SetInitialView), "set_initial_view")]
 [JsonDerivedType(typeof(CommandGroup), "group")]
 public abstract record DocumentCommand : IDocumentCommand
 {
