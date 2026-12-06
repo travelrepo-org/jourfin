@@ -117,7 +117,7 @@ public sealed class ClocksFixture
             .Concat(p.Library.OrderBy(m => m.Name, StringComparer.Ordinal).Select(m => $"{m.Name} {m.Taken?.Instant} {m.Taken?.Basis} {m.Position?.Provenance} {m.Position?.Latitude:0.0000} {m.Position?.Longitude:0.0000} {m.Gps is not null}")));
 
     /// <summary>Writes the saved project into the fixture folder: text as text, assets byte for byte.</summary>
-    private static void Extract(string file, string folder)
+    internal static void Extract(string file, string folder)
     {
         Directory.CreateDirectory(folder);
         foreach (var old in Directory.EnumerateFileSystemEntries(folder).Where(e => Path.GetFileName(e) != "README.md"))

@@ -1,0 +1,9 @@
+id: 01a24950-4524-7c66-922e-10d9e35c2579
+type: track
+name: Dotonbori
+kind: walk
+source: {kind: recording, recording: 01a24950-451d-7a21-b00a-d7e5105f2914}
+parts:
+  - id: 01a24950-4524-77b6-b0f4-905e454cb50c
+    type: recording
+    recording: 01a24950-451d-7a21-b00a-d7e5105f2914

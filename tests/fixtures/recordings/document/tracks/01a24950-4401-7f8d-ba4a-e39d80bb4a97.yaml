@@ -1,0 +1,9 @@
+id: 01a24950-4401-7f8d-ba4a-e39d80bb4a97
+type: track
+name: toshogu
+kind: walk
+source: {kind: recording, recording: 01a24950-431e-7e0f-bb67-56a8747257bd}
+parts:
+  - id: 01a24950-4401-776d-934c-3a91c0c4ba8f
+    type: recording
+    recording: 01a24950-431e-7e0f-bb67-56a8747257bd

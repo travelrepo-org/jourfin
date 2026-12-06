@@ -1,0 +1,8 @@
+id: 0195f36c-4d2c-7000-8000-0000000f0001
+type: track
+name: Toshogu Shrine
+kind: walk
+parts:
+  - id: 95edc345-ab42-81be-b485-5e44e2d43b02
+    type: recording
+    recording: f9b29441-8c54-8293-a0ae-ebd59c483c99

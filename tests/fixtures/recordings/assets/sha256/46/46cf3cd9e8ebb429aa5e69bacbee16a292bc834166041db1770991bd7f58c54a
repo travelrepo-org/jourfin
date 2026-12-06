@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gpx version="1.1" creator="Jourfin" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Dotonbori</name>
+  </metadata>
+  <trk>
+    <name>Dotonbori</name>
+    <trkseg>
+      <trkpt lat="35.6852" lon="139.7671">
+        <time>2027-04-06T15:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6862" lon="139.7671">
+        <time>2027-04-06T16:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6872" lon="139.7671">
+        <time>2027-04-06T17:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6812" lon="139.7671">
+        <time>2027-04-06T18:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6822" lon="139.7671">
+        <time>2027-04-06T19:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6832" lon="139.7671">
+        <time>2027-04-06T20:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6842" lon="139.7671">
+        <time>2027-04-06T21:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6852" lon="139.7671">
+        <time>2027-04-06T22:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6862" lon="139.7671">
+        <time>2027-04-06T23:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6872" lon="139.7671">
+        <time>2027-04-07T00:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6812" lon="139.7671">
+        <time>2027-04-07T01:00:00Z</time>
+      </trkpt>
+      <trkpt lat="34.6687" lon="135.5013">
+        <ele>100</ele>
+        <time>2027-04-07T01:00:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66883" lon="135.501197">
+        <ele>100.4</ele>
+        <time>2027-04-07T01:01:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66896" lon="135.501092">
+        <ele>100.8</ele>
+        <time>2027-04-07T01:02:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66909" lon="135.500987">
+        <ele>101.2</ele>
+        <time>2027-04-07T01:03:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66922" lon="135.500879">
+        <ele>101.6</ele>
+        <time>2027-04-07T01:04:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66935" lon="135.50077">
+        <ele>102</ele>
+        <time>2027-04-07T01:05:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66948" lon="135.500658">
+        <ele>102.4</ele>
+        <time>2027-04-07T01:06:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66961" lon="135.500544">
+        <ele>102.8</ele>
+        <time>2027-04-07T01:07:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66974" lon="135.500429">
+        <ele>103.2</ele>
+        <time>2027-04-07T01:08:00Z</time>
+      </trkpt>
+      <trkpt lat="34.66987" lon="135.500313">
+        <ele>103.6</ele>
+        <time>2027-04-07T01:09:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67" lon="135.500196">
+        <ele>104</ele>
+        <time>2027-04-07T01:10:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67013" lon="135.50008">
+        <ele>104.4</ele>
+        <time>2027-04-07T01:11:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67026" lon="135.499965">
+        <ele>104.8</ele>
+        <time>2027-04-07T01:12:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67039" lon="135.499851">
+        <ele>105.2</ele>
+        <time>2027-04-07T01:13:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67052" lon="135.49974">
+        <ele>105.6</ele>
+        <time>2027-04-07T01:14:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67065" lon="135.499631">
+        <ele>106</ele>
+        <time>2027-04-07T01:15:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67078" lon="135.499524">
+        <ele>106.4</ele>
+        <time>2027-04-07T01:16:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67091" lon="135.499418">
+        <ele>106.8</ele>
+        <time>2027-04-07T01:17:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67104" lon="135.499314">
+        <ele>107.2</ele>
+        <time>2027-04-07T01:18:00Z</time>
+      </trkpt>
+      <trkpt lat="34.67117" lon="135.499211">
+        <ele>107.6</ele>
+        <time>2027-04-07T01:19:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6822" lon="139.7671">
+        <time>2027-04-07T02:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6832" lon="139.7671">
+        <time>2027-04-07T03:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6842" lon="139.7671">
+        <time>2027-04-07T04:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6852" lon="139.7671">
+        <time>2027-04-07T05:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6862" lon="139.7671">
+        <time>2027-04-07T06:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6872" lon="139.7671">
+        <time>2027-04-07T07:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6812" lon="139.7671">
+        <time>2027-04-07T08:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6822" lon="139.7671">
+        <time>2027-04-07T09:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6832" lon="139.7671">
+        <time>2027-04-07T10:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6842" lon="139.7671">
+        <time>2027-04-07T11:00:00Z</time>
+      </trkpt>
+      <trkpt lat="35.6852" lon="139.7671">
+        <time>2027-04-07T12:00:00Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

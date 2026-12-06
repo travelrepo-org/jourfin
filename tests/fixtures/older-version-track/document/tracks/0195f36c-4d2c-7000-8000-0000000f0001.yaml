@@ -1,0 +1,12 @@
+id: 0195f36c-4d2c-7000-8000-0000000f0001
+type: track
+name: Toshogu Shrine
+device: Forerunner 265
+source_name: toshogu.gpx
+original: {algorithm: sha256, value: 63dd4c6d2fa20d6721d45a159c91a06fec6fa96b63a9ecc3d5bafd87bf934e3c}
+segments:
+  - points:
+      - ['2027-04-03T01:00:00Z', 36.7581, 139.5989, 634]
+      - ['2027-04-03T01:01:00Z', 36.7586, 139.5984, 637]
+      - ['2027-04-03T01:02:00Z', 36.759, 139.5978, 641]
+heart_rate_zone: 2

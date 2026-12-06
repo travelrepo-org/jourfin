@@ -40,8 +40,9 @@ fixes:
 A fix or feature pull request never changes the version and never adds release notes. A release gets its
 own pull request from `release/<version>`, holding the fix or feature branches plus one release commit:
 `Version` in `Directory.Build.props`, `docs/releases/<version>.yaml`, `CHANGELOG.md`, and anything else
-labelled with the version (README screenshots of changed views). Its description says which pull requests
-to merge first. Anything that can count as a patch stays a patch (0.x.y+1); a new minor version only when
+labelled with the version (README screenshots of changed views), and the release's file samples: a copy of
+`samples/*.jourfin` in `samples/compat/<version>/`, which `CompatibilityTests` opens with every later version
+(PROJECT_FORMAT §7). Its description says which pull requests to merge first. Anything that can count as a patch stays a patch (0.x.y+1); a new minor version only when
 the change clearly is one, and only after asking (AGENTS.md, "Releases").
 
 ## 3. Publishing

@@ -1,0 +1,9 @@
+id: 01a24950-4401-7464-9d8e-d5b7c04382f2
+type: track
+name: arashiyama
+kind: walk
+source: {kind: recording, recording: 01a24950-4364-7edb-b055-fb3175a944f8}
+parts:
+  - id: 01a24950-4401-79b2-bca7-83d50a3e7bcf
+    type: recording
+    recording: 01a24950-4364-7edb-b055-fb3175a944f8
