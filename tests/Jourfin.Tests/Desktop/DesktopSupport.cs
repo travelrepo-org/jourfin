@@ -57,7 +57,7 @@ public sealed class TestInteraction(Dialogs real) : IInteraction
     public Queue<IReadOnlyList<string>> PickedRecordings { get; } = new();
     public Task<IReadOnlyList<string>> PickRecordingsAsync() => Task.FromResult(PickedRecordings.Count > 0 ? PickedRecordings.Dequeue() : []);
     public Queue<Func<Jourfin.Application.Recordings.HistoryFile, IReadOnlyList<(string Label, Jourfin.Core.Model.TimeRange Range)>, Jourfin.Core.Model.TimeRange?>> Ranges { get; } = new();
-    public Task<Jourfin.Core.Model.TimeRange?> HistoryRangeAsync(Jourfin.Application.Recordings.HistoryFile history, IReadOnlyList<(string Label, Jourfin.Core.Model.TimeRange Range)> suggestions, NodaTime.DateTimeZone zone) =>
+    public Task<Jourfin.Core.Model.TimeRange?> HistoryRangeAsync(Jourfin.Application.Recordings.HistoryFile history, IReadOnlyList<(string Label, Jourfin.Core.Model.TimeRange Range)> suggestions, Jourfin.Application.Timeline.DayZones zones) =>
         Task.FromResult(Ranges.Count > 0 ? Ranges.Dequeue()(history, suggestions) : null);
     public Task<string?> PromptAsync(string title, string initial = "") => Task.FromResult(Answers.Count > 0 ? Answers.Dequeue() : null);
     public Task<bool> ConfirmAsync(string title, string message, string confirm, bool danger = false) => Task.FromResult(Confirms.Count > 0 && Confirms.Dequeue());

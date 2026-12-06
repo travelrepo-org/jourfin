@@ -30,11 +30,12 @@ public sealed partial class Dialogs
     }
 
     /// <inheritdoc />
-    public async Task<TimeRange?> HistoryRangeAsync(HistoryFile history, IReadOnlyList<(string Label, TimeRange Range)> suggestions, DateTimeZone zone)
+    public async Task<TimeRange?> HistoryRangeAsync(HistoryFile history, IReadOnlyList<(string Label, TimeRange Range)> suggestions, Jourfin.Application.Timeline.DayZones zones)
     {
         var s = S;
         var span = history.Span!;
-        LocalDate Day(Instant i) => i.InZone(zone).Date;
+        // Each day is the day where the trip was: a day in Vancouver runs from midnight to midnight in Vancouver.
+        LocalDate Day(Instant i) => zones.DateOf(i);
         var initial = suggestions.Count > 0 ? suggestions[0].Range : new TimeRange(span.To - Duration.FromDays(7), span.To);
         var from = new CalendarDatePicker { SelectedDate = Day(initial.From).ToDateTimeUnspecified(), DisplayDateStart = Day(span.From).ToDateTimeUnspecified(), DisplayDateEnd = Day(span.To).ToDateTimeUnspecified(), Width = 180 };
         var to = new CalendarDatePicker { SelectedDate = Day(initial.To - Duration.FromSeconds(1)).ToDateTimeUnspecified(), DisplayDateStart = Day(span.From).ToDateTimeUnspecified(), DisplayDateEnd = Day(span.To).ToDateTimeUnspecified(), Width = 180 };
@@ -52,7 +53,7 @@ public sealed partial class Dialogs
             var first = LocalDate.FromDateTime(a);
             var last = LocalDate.FromDateTime(b);
             if (last < first) return null;
-            return new TimeRange(zone.AtStartOfDay(first).ToInstant(), zone.AtStartOfDay(last.PlusDays(1)).ToInstant());
+            return zones.Days(first, last);
         }
         void Update()
         {
@@ -71,7 +72,7 @@ public sealed partial class Dialogs
             AutomationProperties.SetName(ok, s.Format("ImportDays", days));
             foreach (var activity in history.Data.Within(range.From, range.To).Activities.Take(8))
             {
-                var when = activity.From.InZone(zone);
+                var when = zones.Local(activity.From);
                 found.Children.Add(Ui.Columns("Auto,*,Auto",
                     Ui.Icon(ActivityIcon(activity.Kind), 15, "Text.Muted").Margin(0, 0, 10, 0),
                     Ui.Text(s["Activity." + activity.Kind]),

@@ -61,8 +61,7 @@ public sealed partial class ShellModel
 
     /// <summary>The zone of a day: the trip's that day, else the project's.</summary>
     /// <param name="date">The day.</param>
-    public DateTimeZone ZoneOf(LocalDate date) =>
-        Fusion.ZoneAt(Workspace!.Document.TripSnapshots, date) is { } id && DateTimeZoneProviders.Tzdb.GetZoneOrNull(id) is { } zone ? zone : HistoryZone();
+    public DateTimeZone ZoneOf(LocalDate date) => HistoryZones().ZoneOf(date);
 
     /// <summary>The days of the Timeline: the trips' days, widened to every photo and track with a time.</summary>
     public IReadOnlyList<TimelineDay> TimelineDays()
@@ -73,7 +72,7 @@ public sealed partial class ShellModel
         {
             if (trip.Start is { } s && trip.End is { } e) for (var x = s; x <= e; x = x.PlusDays(1)) dates.Add(x);
         }
-        var zone = HistoryZone();
+        var zones = HistoryZones();
         foreach (var m in d.Library) if (m.Taken?.Instant is { } t) dates.Add(LocalOf(t));
         foreach (var r in d.Recordings.Where(r => !r.ReferenceOnly.Value)) if (r.Span is { } span) for (var x = LocalOf(span.From); x <= LocalOf(span.To); x = x.PlusDays(1)) dates.Add(x);
         // A long gap of empty days between two trips is not drawn day by day.
@@ -102,7 +101,7 @@ public sealed partial class ShellModel
             return new TimelineDay(date, z, items, coverage, photos, place);
         })];
 
-        LocalDate LocalOf(Instant t) => t.InZone(ZoneOf(t.InZone(zone).Date)).Date;
+        LocalDate LocalOf(Instant t) => zones.DateOf(t);
     }
 
     /// <summary>"+9 h 00 m 12 s": a clock offset for people.</summary>
