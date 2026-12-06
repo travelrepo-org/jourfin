@@ -78,14 +78,23 @@ Dates are not promised.
 - Launchable from Jourfold (Jourfold change: launcher file detection, menu entry, strings, test).
 - Free order from day one: a project without trip, times or positions builds the same book from named
   chapters in the user's order; the Timeline page shows its empty state; fixture `no-times`.
+- Immich source (moved here from 0.6, OPEN_QUESTIONS #49, #50): server address and a read-only API key in the OS
+  secret store; the import browser lists what the server has by album, time range and place, combinable, with
+  the trip's dates and places as the default; server thumbnails, originals downloaded only for what is
+  imported; Live Photos as one item; a health check that names missing permissions.
+- MCP server, first version (moved here from 0.4, #49): attached to the running app and headless; the reading
+  tools, the editing tools for media, places, clocks, chapters, pages and elements, `render_preview`, the agent
+  guide, and "Connect an AI assistant" in Settings.
 
-**First usable release**: a trip from Jourfold plus a folder of photos becomes a PDF photo book.
+**First usable release**: a trip from Jourfold plus photos from a folder or from Immich become a PDF photo book,
+built by hand or by an assistant.
 
 ## 0.4 Slideshow and assistant
 
 - Time in productions: durations, transitions; slideshow HTML output, slideshow PDF target (one slide
   per landscape page) and in-app presentation mode.
-- MCP server (attached and headless), `render_preview`, agent guide, "Connect an AI assistant".
+- MCP tools for time (moved forward with the server, #49): durations, transitions and `render_preview` of a
+  frame at a time.
 - Video clips in slides (trim, volume, speed) in HTML and presentation mode, motion photo clips, moving
   360° views by keyframes; audio playback decision (ADR).
 - Route animation in slideshows and the presentation mode: the track draws itself, paced by time or
@@ -105,9 +114,10 @@ Dates are not promised.
 - Chapter and trip statistics.
 - Linked mode and re-link flow; missing originals diagnostics.
 
-## 0.6 Immich and polish
+## 0.6 Polish
 
-- Immich source with secret store, albums and time ranges, server thumbnails.
+- Immich follow-ups (the source itself is in 0.3): noticing new photos in a chosen album, re-linking when the
+  server moves.
 - Routing opt-in (drawn parts and legs follow roads or paths).
 - Privacy options in exports (strip metadata, hide places, round coordinates).
 - Screenshot capture tool and README screenshots; user guide; macOS notarisation and Windows code
@@ -155,6 +165,8 @@ Recorded so they are not forgotten; none is planned for v1 or the release after 
 - A second `.jourfin` project as a media source.
 - Historical weather on chapter pages.
 - Photo book service upload through a provider API.
+- Stickers: small decorative pictures (a bundled set and the user's own transparent PNG or SVG) placed on
+  pages like photos. Wanted, but not important.
 
 ## After 1.0: mobile companion and collaboration
 
