@@ -6,12 +6,12 @@ merges them into one timeline, and helps you lay out pages with maps, pictures a
 [Jourfold](https://github.com/travelrepo-org/jourfold), the trip planner, and shares its look. Windows, macOS
 and Linux. GPL-3.0-or-later.
 
-Jourfin is at an early stage (milestone 0.2 under way): the window, the project file and the command line
-work, photos come in from folders and by dropping them, an offline map shows where they were taken, and a
-trip from Jourfold links in with its days, places and journeys and follows new versions within seconds, and
-recordings come in from GPX, FIT, TCX, KML, GeoJSON, Dawarich, OwnTracks and Google location history and become
-tracks: files of one device joined, cuts, pauses, drawn lines and flights, with distance and ascent; the track
-editor, pages and exports come next (docs/ROADMAP.md).
+Jourfin is at an early stage (0.2 “Collect” released): the window, the project file and the command line work,
+photos and videos come in from folders and by dropping them, a trip from Jourfold links in with its days, places
+and journeys and follows new versions within seconds, and recordings come in from GPX, FIT, TCX, KML, GeoJSON,
+Dawarich, OwnTracks and Google location history. The track editor makes the route you want from them, and the
+Timeline gives every photo its place, with cameras' clocks corrected, on offline maps. Pages and exports come
+next, with 0.3 (docs/ROADMAP.md).
 
 ![The start screen with three projects](docs/screenshots/start.png)
 
