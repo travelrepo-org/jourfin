@@ -45,9 +45,21 @@ Sources never write. They never contact anything the user has not configured. A 
 
 ## 3. Immich source
 
-- Server URL plus API key (secret store). Capabilities: Albums, TimeRange, ServerThumbnails, Videos.
-- Enumerates an album or a time range (the trip's dates by default) through the Immich REST API, uses
-  server thumbnails for the browser and downloads originals only for placed items or on request.
+- Server URL plus API key (secret store). Capabilities: Albums, TimeRange, Place, ServerThumbnails, Videos.
+- **Access is read-only** (#50). Jourfin never writes to the server, so the key needs only reading rights:
+  reading assets and their metadata, their thumbnails, downloading originals, and reading albums. Current Immich
+  servers let a key be limited to such permissions; the exact names are pinned with the API version when the
+  source is built. The dialog that adds the server says which to tick, and the health check names any that
+  are missing instead of failing vaguely. A key with all rights works too, and the dialog says that less is
+  enough; an older server that only offers keys with all rights is accepted with that note.
+- **Filters** (the import browser, §5): album (one or several), time range and place, each optional and
+  combinable. The default is "suggested for the trip": the linked trip's dates, widened by a day, and its
+  places. Album and time are asked of the server; place filters by Immich's place names (city, region,
+  country) or by a radius around a point or the trip's places, computed on this computer from the GPS Immich
+  reports, so no location is sent to the server. Photos without a position pass a place filter only when the
+  user includes them.
+- Enumerates through the Immich REST API into the source catalogue, uses server thumbnails for the browser
+  and downloads originals only for imported items or on request.
 - Immich already has EXIF, GPS and often reverse-geocoded place names; Jourfin takes them as `measured`
   positions when they come from the file and as `inferred` when Immich derived them from an album
   location. Clock calibration still applies to the wall time.
