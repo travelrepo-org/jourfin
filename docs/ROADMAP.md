@@ -51,6 +51,8 @@ Dates are not promised.
 - Fixtures: `tokyo`, `hamburg`, `new-zealand` with synthetic media and recordings; `tracks`; one recording
   fixture per format; `older-version-track` for the 1.0 → 1.1 migration.
 
+- Tasks for this milestone: `docs/tasks/0.2/`.
+
 ## 0.3 Arrange and the first book
 
 - Template packages, built-in page templates (cover, chapter opener with map, one to four photos, text
@@ -88,6 +90,8 @@ Dates are not promised.
 
 **First usable release**: a trip from Jourfold plus photos from a folder or from Immich become a PDF photo book,
 built by hand or by an assistant.
+
+Tasks for this milestone: `docs/tasks/0.3/`.
 
 ## 0.4 Slideshow and assistant
 

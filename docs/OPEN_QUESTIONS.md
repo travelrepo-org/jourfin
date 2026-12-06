@@ -62,5 +62,8 @@ the few items still open are at the end.
 
 ## Still open
 
-Nothing at the moment. New questions go here with the assumption the documents currently make, so work can continue while they
-wait.
+New questions go here with the assumption the documents currently make, so work can continue while they wait.
+
+| # | Question | Assumption meanwhile | Where |
+| --- | --- | --- | --- |
+| 51 | Fonts bundled for books | Plus Jakarta Sans and Outfit (already bundled), plus Source Serif 4 for a serif and Caveat for handwriting, all under the SIL Open Font License; more only on request. | docs/tasks/0.3/T01, PROJECT_FORMAT §4 |
