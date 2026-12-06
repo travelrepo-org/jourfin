@@ -71,8 +71,8 @@ public sealed partial class ShellModel
         var added = result.Added;
         foreach (var history in result.Histories)
         {
-            var zone = HistoryZone();
-            if (await Interaction.HistoryRangeAsync(history, RangeSuggestions(history, zone), zone) is { } range)
+            var zones = HistoryZones();
+            if (await Interaction.HistoryRangeAsync(history, RangeSuggestions(history, zones), zones) is { } range)
             {
                 added += import.ImportRange(history, range).Added;
             }
@@ -85,31 +85,33 @@ public sealed partial class ShellModel
         Navigate("Tracks");
     }
 
-    /// <summary>The zone dates of a history are picked in: the trip's, else this computer's.</summary>
+    /// <summary>The zone of each day: where the trip was that day, else <see cref="HistoryZone"/>.</summary>
+    public Jourfin.Application.Timeline.DayZones HistoryZones() => new(Workspace?.Document.TripSnapshots ?? [], HistoryZone());
+
+    /// <summary>The zone of days outside every trip: the first trip's, else this computer's.</summary>
     public DateTimeZone HistoryZone() =>
         Workspace?.Document.TripSnapshots.FirstOrDefault()?.Zone is { } id && DateTimeZoneProviders.Tzdb.GetZoneOrNull(id) is { } zone ? zone : DateTimeZoneProviders.Tzdb.GetSystemDefault();
 
     /// <summary>
     /// The ranges the dialog suggests (TRACKS.md §2.3): each linked trip's dates, and the span of the selected photos,
-    /// where the history covers them.
+    /// where the history covers them. Each day is a day where the trip was that day.
     /// </summary>
     /// <param name="history">The history.</param>
-    /// <param name="zone">The zone of the dates.</param>
-    public IReadOnlyList<(string Label, TimeRange Range)> RangeSuggestions(HistoryFile history, DateTimeZone zone)
+    /// <param name="zones">The zone of each day.</param>
+    public IReadOnlyList<(string Label, TimeRange Range)> RangeSuggestions(HistoryFile history, Jourfin.Application.Timeline.DayZones zones)
     {
         var list = new List<(string, TimeRange)>();
         if (Workspace is not { } w || history.Span is not { } span) return list;
         foreach (var trip in w.Document.TripSnapshots)
         {
             if (trip.Start is not { } first || trip.End is not { } last) continue;
-            var tripZone = trip.Zone is { } id && DateTimeZoneProviders.Tzdb.GetZoneOrNull(id) is { } z ? z : zone;
-            var range = new TimeRange(tripZone.AtStartOfDay(first).ToInstant(), tripZone.AtStartOfDay(last.PlusDays(1)).ToInstant());
+            var range = zones.Days(first, last);
             if (range.To > span.From && range.From < span.To) list.Add((w.Document.TripSnapshots.Count == 1 ? Strings["TripDates"] : trip.Title, range));
         }
         var selected = w.Document.Library.Where(m => SelectedMedia.Contains(m.Id.Value)).Select(m => m.Taken?.Instant).OfType<Instant>().ToList();
         if (selected.Count > 0)
         {
-            var range = new TimeRange(zone.AtStartOfDay(selected.Min().InZone(zone).Date).ToInstant(), zone.AtStartOfDay(selected.Max().InZone(zone).Date.PlusDays(1)).ToInstant());
+            var range = zones.Days(zones.DateOf(selected.Min()), zones.DateOf(selected.Max()));
             if (range.To > span.From && range.From < span.To) list.Add((Strings["SelectedPhotos"], range));
         }
         return list;

@@ -189,8 +189,9 @@ public sealed class Fusion
     }
 
     /// <summary>
-    /// The zone of the trip on a day: the zone of the night's stay, else of the day's first item with a zone, else the
-    /// trip's; a day before or after a trip counts as its first or last. Null outside every trip.
+    /// The zone of the trip on a day: the zone of the night's stay, else of the day's first item with a zone, else of
+    /// the stay of the night before (the day of leaving starts there), else the trip's; a day before or after a trip
+    /// counts as its first or last. Null outside every trip.
     /// </summary>
     public static string? ZoneAt(IReadOnlyList<TripSnapshot> trips, LocalDate date)
     {
@@ -200,6 +201,7 @@ public sealed class Fusion
             var places = trip.Places.ToDictionary(p => p.Id);
             if (trip.Stays.FirstOrDefault(s => s.Nights.Contains(date)) is { } stay && places.TryGetValue(stay.Place, out var place) && place.Zone is not null) return place.Zone;
             if (trip.Days.FirstOrDefault(d => d.Date == date)?.Items.FirstOrDefault(i => i.Zone is not null)?.Zone is { } itemZone) return itemZone;
+            if (trip.Stays.FirstOrDefault(s => s.Nights.Contains(date.PlusDays(-1))) is { } before && places.TryGetValue(before.Place, out var last) && last.Zone is not null) return last.Zone;
             if (trip.Zone is not null) return trip.Zone;
         }
         return null;

@@ -65,7 +65,8 @@ How it is done (`Jourfin.Geo.Timeline.ClockCalibrator`, T09):
 - **From journeys**: a photo within 3 km of a flight's departure airport was taken in the four hours before
   the departure, one at the arrival airport in the four hours after. The quarter hour that agrees with all of
   them wins; of several, the one nearest the place's own offset.
-- **Assumed**: the trip's zone on that day (the night's stay, else the day's items, else the trip's zone),
+- **Assumed**: the trip's zone on that day (the night's stay, else the day's items, else the stay of the night
+  before, as on the day of leaving, else the trip's zone),
   per photo, so a camera set to local time follows the trip's zones. Without a trip on that day the photo
   has no instant and falls out of the timeline; that is a normal result.
 - **Anchors**: "taken at 09:14" gives the instant; "taken during this visit" moves the time the photo would

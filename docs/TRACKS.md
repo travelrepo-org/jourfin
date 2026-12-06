@@ -57,7 +57,11 @@ derives: it can be overridden and the override survives.
 The history often spans years, and so do a Dawarich export and an OwnTracks Recorder file; all three are imported this way. and other people's travels may be mixed in. The import therefore:
 
 - asks for the **time range** first. It suggests the linked trip's dates, the chapter's days or the span of the
-  selected photos, and shows a map preview of only that range;
+  selected photos, and shows a map preview of only that range. A day is the day where the trip was: from
+  midnight to midnight in the zone of that day's stay (else of its schedule items, else of the night before,
+  else the trip's zone; outside every trip the first trip's zone, else this computer's), so on a trip from Tokyo
+  on to Vancouver a day in Vancouver is cut in Vancouver, and the whole trip runs from midnight of its first
+  day in Tokyo to midnight after its last day in Vancouver. Files of two days or less are imported whole;
 - stores **only that range** in the project, as a GPX the import writes (the recording's original). The file
   that was read is never copied into the project and never kept in the cache. The recording notes the source
   file's name and the range;
