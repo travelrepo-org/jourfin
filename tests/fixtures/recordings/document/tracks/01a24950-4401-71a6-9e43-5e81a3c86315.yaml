@@ -1,0 +1,9 @@
+id: 01a24950-4401-71a6-9e43-5e81a3c86315
+type: track
+name: nishiki-market-dawarich
+kind: walk
+source: {kind: recording, recording: 01a24950-436d-76dd-8bab-6a4a8961f824}
+parts:
+  - id: 01a24950-4401-732b-8ba6-022aa80c8325
+    type: recording
+    recording: 01a24950-436d-76dd-8bab-6a4a8961f824

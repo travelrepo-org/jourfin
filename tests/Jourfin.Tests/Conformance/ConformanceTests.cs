@@ -22,7 +22,8 @@ public sealed class ConformanceTests
     [Fact]
     public void TheSuiteCoversTheFixturesTheFormatDocumentNames()
     {
-        Assert.Equal(["clocks", "hamburg", "linked", "minimal", "new-zealand", "no-times", "no-trip", "older-version", "tokyo", "tracks", "two-outputs", "unknown-extensions"], ConformanceSuite.Names());
+        Assert.Equal(["clocks", "hamburg", "linked", "minimal", "new-zealand", "no-times", "no-trip", "older-version", "older-version-track", "older-version-track-migrated", "recordings", "tokyo", "tracks", "two-outputs", "unknown-extensions"],
+            ConformanceSuite.Names());
         var format = File.ReadAllText(Path.Combine(FormatSupport.Root, "docs", "PROJECT_FORMAT.md"));
         Assert.All(ConformanceSuite.Names(), name => Assert.Contains($"`{name}`", format, StringComparison.Ordinal));
     }
@@ -42,6 +43,36 @@ public sealed class ConformanceTests
         await File.WriteAllLinesAsync(media, (await File.ReadAllLinesAsync(media, TestContext.Current.CancellationToken)).Where(l => !l.TrimStart().StartsWith("media_type:", StringComparison.Ordinal)), TestContext.Current.CancellationToken);
         var failures = await ConformanceSuite.CheckAsync(folder, TestContext.Current.CancellationToken);
         Assert.Contains(failures, f => f.Contains("media_type", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("name")]
+    [InlineData("parts")]
+    public async Task ATrackWithoutARequiredFieldFailsTheSuiteWithItsName(string field)
+    {
+        using var temp = new TempFolder();
+        var source = Path.Combine(ConformanceSuite.Fixtures, "tracks");
+        var folder = Path.Combine(temp.Path, "broken");
+        foreach (var file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(folder, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.Copy(file, target);
+        }
+        // The hand-drawn walk to Todai-ji loses the field, with whatever belongs to it.
+        var track = Path.Combine(folder, "document", "tracks", "0195f36c-4d2c-7000-8000-0000000a0001.yaml");
+        var lines = await File.ReadAllLinesAsync(track, TestContext.Current.CancellationToken);
+        var kept = new List<string>();
+        var skipping = false;
+        foreach (var line in lines)
+        {
+            if (line.StartsWith(field + ":", StringComparison.Ordinal)) skipping = true;
+            else if (skipping && !line.StartsWith(' ') && !line.StartsWith('-')) skipping = false;
+            if (!skipping) kept.Add(line);
+        }
+        await File.WriteAllLinesAsync(track, kept, TestContext.Current.CancellationToken);
+        var failures = await ConformanceSuite.CheckAsync(folder, TestContext.Current.CancellationToken);
+        Assert.Contains(failures, f => f.Contains(field, StringComparison.Ordinal) && f.Contains("0195f36c-4d2c-7000-8000-0000000a0001", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -1,0 +1,9 @@
+id: 01a24950-43ff-7a52-82f4-155caa05c1fa
+type: track
+name: Senso-ji
+kind: walk
+source: {kind: recording, recording: 01a24950-430c-7781-ad3b-62f84f2e55fd}
+parts:
+  - id: 01a24950-4400-76a1-9d36-187cb41c5e09
+    type: recording
+    recording: 01a24950-430c-7781-ad3b-62f84f2e55fd

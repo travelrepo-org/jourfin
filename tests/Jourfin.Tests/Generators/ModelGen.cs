@@ -108,8 +108,18 @@ public static class ModelGen
                 Projection = a.flat ? new Suggested<Projection>(Projection.Flat) : Suggested<Projection>.Of(new Suggestion<Projection>(Projection.Equirectangular, SuggestionBasis.Metadata, 1, "Suggestion.Test")),
                 InitialView = a.flat ? null : new ViewAngles(0, 0, 0),
                 Motion = kind == MediaKind.Photo && size % 3 == 0 ? new MotionClip(b.motion, "video/mp4", b.length, NodaTime.Duration.Zero) : null,
-                Taken = a.taken is { } t ? new CaptureTime(null, null, t, TimeConfidence.Exact, TimeBasis.Utc) : null,
-                Position = a.lat is { } lat ? new TimelinePosition(Math.Round(lat, 5), Math.Round(lat * 2 % 180, 5), null, Provenance.Interpolated, 25) : null,
+                // Times in turn: UTC, a wall time with the offset the file recorded, a wall time a clock corrected.
+                Taken = a.taken is { } t
+                    ? (size % 3) switch
+                    {
+                        0 => new CaptureTime(null, null, t, TimeConfidence.Exact, TimeBasis.Utc),
+                        1 => new CaptureTime(t.InUtc().LocalDateTime.PlusHours(9), null, t, TimeConfidence.Exact, TimeBasis.Zoned, Offset.FromHours(9)),
+                        _ => new CaptureTime(t.InUtc().LocalDateTime.PlusHours(2), null, t, TimeConfidence.Exact, TimeBasis.LocalCalibrated),
+                    }
+                    : null,
+                // Positions in turn: derived with the device's own fix kept aside, or set by hand.
+                Position = a.lat is { } lat ? new TimelinePosition(Math.Round(lat, 5), Math.Round(lat * 2 % 180, 5), null, size % 2 == 0 ? Provenance.Interpolated : Provenance.Manual, 25, size % 2 == 0 ? id : null) : null,
+                Gps = a.lat is { } fix && size % 4 < 2 ? new TimelinePosition(Math.Round(fix / 2, 5), Math.Round(fix % 90, 5), size % 5 == 0 ? 12.5 : null, Provenance.Measured, 10) : null,
                 Tags = b.tags.ToValueList(),
                 Caption = size % 2 == 0 ? name : null,
                 Extensions = a.ext,
@@ -246,6 +256,15 @@ public static class ModelGen
                             Filters = i % 2 == 0 ? TrackFilters.Default : TrackFilters.Default with { Smooth = SmoothStrength.Strong, Simplify = true, Decisions = [new PauseDecision(t.Item3, PauseAction.Trim)], Offsets = [new ElevationOffset(t.Item1, -4)] },
                             Extensions = ext,
                         }).OrderBy(t => t.Id).ToValueList(),
+                        // Clocks: calibrated with its anchor and residual, and manual with photo anchors and a drift.
+                        Clocks = items.Count == 0 ? [] :
+                        [
+                            new ClockOffset { Id = new Id<ClockOffset>(RecordingId(projectId)), Camera = "SONY ILCE-7M4", Offset = NodaTime.Duration.FromHours(7), Zone = "Asia/Tokyo", Basis = ClockBasis.Calibrated,
+                                Anchor = new ClockAnchor(items[0].Id, created), Residual = NodaTime.Duration.FromSeconds(8), Reference = created.InUtc().LocalDateTime, Extensions = ext },
+                            new ClockOffset { Id = new Id<ClockOffset>(RecordingId(items[0].Id.Value)), Camera = "OM Digital Solutions TG-7", Offset = NodaTime.Duration.FromMinutes(-5), Zone = portable ? "Asia/Tokyo" : null, Basis = ClockBasis.Manual,
+                                Drift = portable ? NodaTime.Duration.FromSeconds(-20) : null, Reference = portable ? created.InUtc().LocalDateTime : null,
+                                Anchors = [new PhotoAnchor(items[0].Id, created), new PhotoAnchor(items[^1].Id, null, projectId)] },
+                        ],
                         DeclinedTracks = portable ? [] : ["join:" + projectId.ToString("D")],
                         Storyboard = new Storyboard(chapters.DistinctBy(c => c.Id).ToValueList()),
                         Productions = productions.DistinctBy(p => p.Id).ToValueList(),
@@ -266,7 +285,7 @@ public static class ModelGen
 
     private static bool UniqueIds(Project p)
     {
-        var ids = p.Library.Select(e => e.Id.Value).Concat(p.Storyboard.Chapters.Select(e => e.Id.Value)).Concat(p.Tracks.Select(e => e.Id.Value)).Concat(p.Recordings.Select(e => e.Id.Value))
+        var ids = p.Library.Select(e => e.Id.Value).Concat(p.Clocks.Select(c => c.Id.Value)).Concat(p.Storyboard.Chapters.Select(e => e.Id.Value)).Concat(p.Tracks.Select(e => e.Id.Value)).Concat(p.Recordings.Select(e => e.Id.Value))
             .Concat(p.Productions.SelectMany(x => x.Pages.SelectMany(pg => pg.Elements.Select(e => e.Id.Value).Prepend(pg.Id.Value)).Prepend(x.Id.Value)))
             .Concat(p.Sources.Select(s => s.Id.Value)).Append(p.Id.Value).ToList();
         return ids.Count == ids.Distinct().Count();

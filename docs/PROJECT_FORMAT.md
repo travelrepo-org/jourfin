@@ -529,7 +529,9 @@ Validation and semantic checks are separate, as in TravelRepo.
 - **Unknown fields** anywhere are preserved through read, edit and write: on entities, inside nested
   values (a `frame`, a `taken`, a keyframe in a list) and on documents. The reader keeps what it did not
   read with the entity, in the shape it had; the writer merges it back in place, after the known keys and
-  in its original order. An element type this version does not know is kept whole and not drawn.
+  in its original order. An element type this version does not know is kept whole and not drawn. A document that
+  is rewritten (edited, or migrated from an older version) keeps every value; a plain scalar the writer cannot
+  emit plain where it stands, such as `2027-10-03T19:00:00Z` inside an inline map, comes out quoted, once.
 - **Extension namespaces**: `extensions.<vendor>.<key>` for anything not in the schema. Jourfin's own
   experimental data uses `extensions.jourfin.*`.
 - **Format version**: `jourfin/1.x` readers open any `1.y` file. Features a reader must understand to show
@@ -570,6 +572,9 @@ their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 | `hamburg` | "Autumn in Hamburg" linked: a night walk in the hour that happens twice when summer time ends, a day without plans that still gets a chapter. |
 | `tracks` | Tracks as recipes (1.1): three one-minute recordings joined into one track, the Kegon Falls hike with the bus ride cut and the lunch pause trimmed, a walk drawn by hand and a flight leg as an arc; the file lists the feature `tracks`. |
 | `new-zealand` | "Summer in New Zealand" linked: the Picton–Wellington ferry and a flight from Auckland across the date line that lands on the same date it left. |
+| `recordings` | One recording per format Jourfin reads (GPX, FIT, TCX, KML, KMZ, GeoJSON, a Dawarich export, an OwnTracks `.rec` file, one day of a Google location history), each a short walk at another place and day of the sample trip, with its original in the asset store and its suggested track. |
+| `older-version-track` | A 1.0 file with two tracks as 1.0 wrote them (points in `document/tracks/`): one from a watch with its GPX original and a field this version does not know, one in two segments. |
+| `older-version-track-migrated` | What the 1.0 → 1.1 step makes of `older-version-track`, saved as 1.1: a recording and a track with one recording part each, the ids derived from the track's. `MigrationPairTests` checks that the step gives exactly these bytes. |
 | `clocks` | Clocks and places (GEO.md §§3–6): a camera on German summer time in Kyoto calibrated against a walk (offset, zone, residual, reference), a phone with `taken.offset` whose stale fix is kept in `gps` while the walk gives its place, a camera dated by two anchors with its drift, and a photo placed by hand. Fusing it again changes nothing. |
 
 The three trip fixtures are written by `TripProjectFixtures` from the TravelRepo trips the tests build
@@ -580,11 +585,17 @@ tests comes with templates in 0.3.
 **The conformance suite** (`tests/Jourfin.Tests/Conformance`, `dotnet test --filter Category=Conformance`)
 puts every fixture through the same checks: it validates with exactly the expected diagnostics, opens, saves
 and reads back to a structurally equal project, compares the bytes of every untouched document and unknown
-entry, validates the written file again, and migrates through a test step to 1.1. Every change to the format
+entry, validates the written file again, and migrates through a test step to 1.2. Every change to the format
 must keep it green. Generated projects (`tests/Jourfin.Tests/Generators/ModelGen.cs`: all element kinds,
-suggestions, 360° views, clips, motion photos, unknown data at every level) round-trip 1000 times per run.
-From 0.2 on each release adds its samples to `samples/compat/`, and a test opens them all with the current
-code.
+suggestions, 360° views, clips, motion photos, recordings with every optional field, tracks with every part
+kind, join and filter, clocks calibrated and anchored, times with recorded offsets, fixes kept aside, unknown data
+at every level) round-trip 1000 times per run. Deleting a required field of a track (`name`, `parts`) fails the
+suite with the field and the track's id.
+
+**Compatibility with released files**: `samples/compat/<version>/` holds the packed samples of every released
+version as it committed them (`0.1.0/` from the start). `CompatibilityTests` opens each with the current code for
+editing, validates it, saves it and reads it back with every value; each release pull request adds its folder
+(RELEASES.md §2).
 
 ## 9. Format changelog
 
@@ -594,8 +605,12 @@ code.
   with one recording part; the new ids are derived from the track's, so it is deterministic. Files that have
   tracks list the feature `tracks` in `features`, so Jourfin 0.1 opens them read-only and says why. Also read and
   written since 0.2: `document/trip/<id>.yaml` (`trip.schema.json`, §3.4), which Jourfin 0.1 carried over
-  unchanged. Fixtures `tokyo`, `hamburg`, `new-zealand`, `tracks`; the `elevation_profile` element and the map element's
-  `tracks` come with outputs in 0.3.
+  unchanged. Also in 1.1, from T09: a media item's `gps` (its own fix while its position is something else),
+  `taken.offset` (the offset the file recorded), and a clock's `residual`, `reference`, `drift` and `anchors`;
+  readers that do not know them keep them as unknown fields. Fixtures `tokyo`, `hamburg`, `new-zealand`, `tracks`,
+  `recordings`, `clocks` and the migration pair `older-version-track` / `older-version-track-migrated`; the 0.1.0
+  samples in `samples/compat/0.1.0/`. The `elevation_profile` element and the map element's `tracks` come with
+  outputs in 0.3.
 
 - 1.0 (draft): initial. Fixed in 0.1: fonts in `project.yaml` with bytes in the asset store; `outputs`
   orders the productions; suggested values as value, `_suggestion` and `_by`; an unknown element type is

@@ -1,0 +1,9 @@
+id: 01a24950-4401-7c18-8450-4cefc3483c11
+type: track
+name: Kyoto Station
+kind: walk
+source: {kind: recording, recording: 01a24950-432d-72b9-870d-967a0bf4eb69}
+parts:
+  - id: 01a24950-4401-78a4-8450-8b3014b51b26
+    type: recording
+    recording: 01a24950-432d-72b9-870d-967a0bf4eb69

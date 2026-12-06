@@ -1,0 +1,18 @@
+id: 0195f36c-4d2c-7000-8000-00000000a030
+type: production
+kind: photobook
+title: Spring in Japan
+preset: jourfin.presets.a4-landscape
+unit: mm
+page_size: {width: 297, height: 210}
+bleed_mm: 3
+pages:
+  - id: 0195f36c-4d2c-7000-8000-00000000a040
+    type: page
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-00000000a050
+        type: photo
+        frame: {x: 12, y: 12, width: 273, height: 186}
+        media: 0195f36c-4d2c-7000-8000-00000000a010
+        caption: "{{media.caption}}"
+        alt: "{{media.alt}}"

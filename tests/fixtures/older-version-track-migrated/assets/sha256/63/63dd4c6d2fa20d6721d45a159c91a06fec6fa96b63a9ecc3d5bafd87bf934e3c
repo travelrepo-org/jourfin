@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Forerunner 265" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk><name>Toshogu Shrine</name><trkseg>
+    <trkpt lat="36.7581" lon="139.5989"><ele>634</ele><time>2027-04-03T01:00:00Z</time></trkpt>
+    <trkpt lat="36.7586" lon="139.5984"><ele>637</ele><time>2027-04-03T01:01:00Z</time></trkpt>
+    <trkpt lat="36.7590" lon="139.5978"><ele>641</ele><time>2027-04-03T01:02:00Z</time></trkpt>
+  </trkseg></trk>
+</gpx>
