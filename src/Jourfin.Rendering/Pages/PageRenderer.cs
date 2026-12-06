@@ -1,0 +1,371 @@
+using Jourfin.Core;
+using Jourfin.Core.Model;
+using Jourfin.Geo;
+using Jourfin.Geo.Tracks;
+using Jourfin.Rendering.Maps;
+using Jourfin.Templates;
+using NodaTime;
+using SkiaSharp;
+using Theme = Jourfin.Templates.Theme;
+
+namespace Jourfin.Rendering.Pages;
+
+/// <summary>Pictures of media items at a size: from the thumbnail cache for the canvas, the original for print.</summary>
+public interface IMediaImages
+{
+    /// <summary>The item's picture with its longest side at least the given size where it has that many pixels, or null when there is none.</summary>
+    /// <param name="item">The item.</param>
+    /// <param name="longestSide">The pixels the frame needs.</param>
+    SKImage? Image(MediaItem item, int longestSide);
+}
+
+/// <summary>Something a render could not do as asked: a stable code, the element, and what.</summary>
+/// <param name="Code">Such as <c>media.missing</c>, <c>font.system</c>, <c>text.overflow</c>, <c>profile.no-elevation</c>.</param>
+/// <param name="Element">The element, or null.</param>
+/// <param name="Detail">The name, font or value concerned.</param>
+public sealed record RenderProblem(string Code, Guid? Element, string Detail);
+
+/// <summary>What a page render needs besides the page.</summary>
+public sealed class PageRenderContext
+{
+    /// <summary>The project.</summary>
+    public required Project Project { get; init; }
+
+    /// <summary>The production the page belongs to.</summary>
+    public required Production Production { get; init; }
+
+    /// <summary>The production's theme.</summary>
+    public required Theme Theme { get; init; }
+
+    /// <summary>The templates as the project sees them, for map styles.</summary>
+    public required TemplateCatalog Templates { get; init; }
+
+    /// <summary>Pictures of the media.</summary>
+    public required IMediaImages Images { get; init; }
+
+    /// <summary>The fonts.</summary>
+    public FontLibrary Fonts { get; init; } = FontLibrary.Default;
+
+    /// <summary>Built tracks, from a cache when there is one.</summary>
+    public Func<Track, BuiltTrack>? Tracks { get; init; }
+
+    /// <summary>The language of map labels.</summary>
+    public string Language => Project.Language;
+}
+
+/// <summary>
+/// The one scene renderer for pages (ARCHITECTURE §9): a page and its elements drawn onto any Skia canvas, the editor's
+/// raster, the PDF document or a video frame, the same way. Drawing happens in the production's unit, scaled to the
+/// canvas; deterministic for the same inputs.
+/// </summary>
+public static class PageRenderer
+{
+    /// <summary>Draws a page.</summary>
+    /// <param name="canvas">The canvas; its origin is the page's top left, or the bleed's when <paramref name="bleed"/>.</param>
+    /// <param name="context">What the render needs.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="scale">Canvas pixels (or PDF points) per production unit.</param>
+    /// <param name="bleed">Whether to draw the bleed around the page.</param>
+    public static IReadOnlyList<RenderProblem> Draw(SKCanvas canvas, PageRenderContext context, Page page, float scale, bool bleed = false)
+    {
+        var problems = new List<RenderProblem>();
+        var production = context.Production;
+        var bleedUnits = bleed ? (float)LayoutResolver.Millimetres(production.BleedMm ?? 0, production.Unit) : 0;
+        canvas.Save();
+        canvas.Scale(scale);
+        canvas.Translate(bleedUnits, bleedUnits);
+        using (var background = new SKPaint { Color = Color(context.Theme, "@bg") ?? SKColors.White })
+        {
+            canvas.DrawRect(new SKRect(-bleedUnits, -bleedUnits, (float)production.PageSize.Width + bleedUnits, (float)production.PageSize.Height + bleedUnits), background);
+        }
+        foreach (var element in page.Elements)
+        {
+            canvas.Save();
+            try
+            {
+                switch (element)
+                {
+                    case MediaElement media:
+                        DrawPhoto(canvas, context, media, scale, problems);
+                        break;
+                    case TextElement text:
+                        DrawText(canvas, context, text, problems);
+                        break;
+                    case ShapeElement shape:
+                        DrawShape(canvas, context, shape);
+                        break;
+                    case MapElement map:
+                        DrawMap(canvas, context, page, map, scale, problems);
+                        break;
+                    case ElevationProfileElement profile:
+                        ProfileDrawer.Draw(canvas, context, page, profile, problems);
+                        break;
+                }
+            }
+            finally
+            {
+                canvas.Restore();
+            }
+        }
+        canvas.Restore();
+        return problems;
+    }
+
+    /// <summary>Renders a page to a bitmap of a width in pixels.</summary>
+    /// <param name="context">What the render needs.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="width">The bitmap's width.</param>
+    /// <param name="bleed">Whether to include the bleed.</param>
+    public static (SKBitmap Bitmap, IReadOnlyList<RenderProblem> Problems) Render(PageRenderContext context, Page page, int width, bool bleed = false)
+    {
+        var production = context.Production;
+        var bleedUnits = bleed ? LayoutResolver.Millimetres(production.BleedMm ?? 0, production.Unit) : 0;
+        var units = (production.PageSize.Width + 2 * bleedUnits, production.PageSize.Height + 2 * bleedUnits);
+        var scale = (float)(width / units.Item1);
+        var bitmap = new SKBitmap(new SKImageInfo(width, (int)Math.Round(units.Item2 * scale), SKColorType.Rgba8888, SKAlphaType.Premul));
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.White);
+        var problems = Draw(canvas, context, page, scale, bleed);
+        return (bitmap, problems);
+    }
+
+    // ---- elements ----
+
+    private static SKRect RectOf(Rect r) => new((float)r.X, (float)r.Y, (float)(r.X + r.Width), (float)(r.Y + r.Height));
+
+    /// <summary>A colour from a theme token or a literal, or null for none.</summary>
+    internal static SKColor? Color(Theme theme, string? value) => theme.Resolve(value) is { } hex && SKColor.TryParse(hex, out var c) ? c : null;
+
+    private static void Clip(SKCanvas canvas, MediaElement e, SKRect frame)
+    {
+        switch (e.Mask)
+        {
+            case "circle":
+                using (var path = new SKPath())
+                {
+                    path.AddOval(frame);
+                    canvas.ClipPath(path, antialias: true);
+                }
+                break;
+            case "rounded" when e.CornerRadius > 0:
+                canvas.ClipRoundRect(new SKRoundRect(frame, (float)e.CornerRadius), antialias: true);
+                break;
+            default:
+                canvas.ClipRect(frame, antialias: true);
+                break;
+        }
+    }
+
+    private static void DrawPhoto(SKCanvas canvas, PageRenderContext context, MediaElement e, float scale, List<RenderProblem> problems)
+    {
+        var frame = RectOf(e.Frame);
+        var item = e.Media is { } id ? context.Project.Library.FirstOrDefault(m => m.Id == id) : null;
+        Clip(canvas, e, frame);
+        var longest = (int)Math.Ceiling(Math.Max(frame.Width, frame.Height) * scale * Math.Max(1, e.Transform.Scale) * (e.Transform.Rotate % 180 == 0 ? 1 : 1.5));
+        var image = item is null ? null : context.Images.Image(item, longest);
+        if (image is null)
+        {
+            // An empty slot or a missing picture: a quiet placeholder, and for a missing one a problem with its name.
+            using var fill = new SKPaint { Color = Color(context.Theme, "@accent-soft") ?? new SKColor(0xE0, 0xF2, 0xF0) };
+            canvas.DrawRect(frame, fill);
+            if (item is not null) problems.Add(new RenderProblem("media.missing", e.Id.Value, item.Name));
+            return;
+        }
+        // The crop is the part of the picture shown; the whole picture means "fill the frame", centred.
+        var crop = e.Crop;
+        SKRect source;
+        if (crop == new Rect(0, 0, 1, 1))
+        {
+            var frameAspect = frame.Width / frame.Height;
+            var imageAspect = (float)image.Width / image.Height;
+            source = imageAspect > frameAspect
+                ? SKRect.Create((image.Width - image.Height * frameAspect) / 2, 0, image.Height * frameAspect, image.Height)
+                : SKRect.Create(0, (image.Height - image.Width / frameAspect) / 2, image.Width, image.Width / frameAspect);
+        }
+        else
+        {
+            source = SKRect.Create((float)(crop.X * image.Width), (float)(crop.Y * image.Height), (float)(crop.Width * image.Width), (float)(crop.Height * image.Height));
+        }
+        // Scale 1 fills the frame, turned or not: a turned picture grows until no corner of the frame is left empty.
+        var angle = e.Transform.Rotate * Math.PI / 180;
+        var (cos, sin) = (Math.Abs(Math.Cos(angle)), Math.Abs(Math.Sin(angle)));
+        var cover = (float)(Math.Max((frame.Width * cos + frame.Height * sin) / frame.Width, (frame.Width * sin + frame.Height * cos) / frame.Height) * e.Transform.Scale);
+        canvas.Translate(frame.MidX, frame.MidY);
+        canvas.RotateDegrees((float)e.Transform.Rotate);
+        canvas.Scale(e.Transform.MirrorX ? -cover : cover, cover);
+        var destination = SKRect.Create(-frame.Width / 2, -frame.Height / 2, frame.Width, frame.Height);
+        canvas.DrawImage(image, source, destination, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+    }
+
+    private static void DrawText(SKCanvas canvas, PageRenderContext context, TextElement e, List<RenderProblem> problems)
+    {
+        var text = e.ResolvedText ?? e.Text;
+        if (string.IsNullOrEmpty(text)) return;
+        var frame = RectOf(e.Frame);
+        var (face, problem) = context.Fonts.Resolve(e.Style.Font, e.Style.Weight);
+        if (problem is not null) problems.Add(new RenderProblem(problem, e.Id.Value, e.Style.Font));
+        var unit = context.Production.Unit;
+        var size = (float)LayoutResolver.Points(e.Style.SizePt, unit);
+        var role = context.Theme.Type.Values.FirstOrDefault(r => r.Font == e.Style.Font && Math.Abs(r.SizePt - e.Style.SizePt) < 0.01);
+        using var layout = new TextLayout(text, face, size, frame.Width, (float)(role?.LineHeight ?? 1.3));
+        if (layout.Height > frame.Height + size * 0.25f) problems.Add(new RenderProblem("text.overflow", e.Id.Value, text.Length > 40 ? text[..40] + "…" : text));
+        canvas.ClipRect(SKRect.Inflate(frame, size * 0.2f, size * 0.2f));
+        using var paint = new SKPaint { Color = Color(context.Theme, e.Style.Color) ?? Color(context.Theme, "@text") ?? SKColors.Black, IsAntialias = true };
+        static float Of(Alignment a) => a switch { Alignment.Center => 0.5f, Alignment.End => 1, _ => 0 };
+        layout.Draw(canvas, frame, Of(e.Align.Horizontal), Of(e.Align.Vertical), paint);
+    }
+
+    private static void DrawShape(SKCanvas canvas, PageRenderContext context, ShapeElement e)
+    {
+        var frame = RectOf(e.Frame);
+        var unit = context.Production.Unit;
+        using var fill = Color(context.Theme, e.Fill) is { } f ? new SKPaint { Color = f, IsAntialias = true } : null;
+        using var stroke = Color(context.Theme, e.Stroke) is { } s ? new SKPaint { Color = s, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = (float)LayoutResolver.Points(0.75, unit) } : null;
+        switch (e.Shape)
+        {
+            case "ellipse" or "circle":
+                if (fill is not null) canvas.DrawOval(frame, fill);
+                if (stroke is not null) canvas.DrawOval(frame, stroke);
+                break;
+            case "line":
+                if ((stroke ?? fill) is { } line)
+                {
+                    line.Style = SKPaintStyle.Stroke;
+                    canvas.DrawLine(frame.Left, frame.MidY, frame.Right, frame.MidY, line);
+                }
+                break;
+            case "rounded":
+                var radius = (float)LayoutResolver.Millimetres(context.Theme.PhotoRadiusMm, unit);
+                if (fill is not null) canvas.DrawRoundRect(frame, radius, radius, fill);
+                if (stroke is not null) canvas.DrawRoundRect(frame, radius, radius, stroke);
+                break;
+            default:
+                if (fill is not null) canvas.DrawRect(frame, fill);
+                if (stroke is not null) canvas.DrawRect(frame, stroke);
+                break;
+        }
+    }
+
+    // ---- maps ----
+
+    /// <summary>The tracks an element shows: its own list, else those of the page's chapter, else all.</summary>
+    internal static IReadOnlyList<(Track Track, BuiltTrack Built)> TracksFor(PageRenderContext context, Page page, IReadOnlyList<Id<Track>> chosen)
+    {
+        var project = context.Project;
+        var build = context.Tracks ?? (t => TrackBuilder.Instance.Build(t, project));
+        IEnumerable<Track> tracks;
+        if (chosen.Count > 0) tracks = project.Tracks.Where(t => chosen.Contains(t.Id));
+        else if (ChapterSpan(project, page) is { } span)
+        {
+            var chapter = page.Chapter;
+            tracks = project.Tracks.Where(t => t.Chapter == chapter || build(t).Points.Any(p => p.Time is { } time && time >= span.From && time < span.To));
+        }
+        else tracks = project.Tracks;
+        return [.. tracks.Select(t => (t, build(t)))];
+    }
+
+    /// <summary>The time the page's chapter covers, in the trip's zone, or null.</summary>
+    internal static (Instant From, Instant To)? ChapterSpan(Project project, Page page)
+    {
+        if (page.Chapter is not { } id || project.Storyboard.Chapters.FirstOrDefault(c => c.Id == id) is not { } chapter || chapter.Span.Value.Days.Count == 0) return null;
+        var zone = project.TripSnapshots.FirstOrDefault()?.Zone is { } z && DateTimeZoneProviders.Tzdb.GetZoneOrNull(z) is { } tz ? tz : DateTimeZone.Utc;
+        var days = chapter.Span.Value.Days;
+        return (days.Min().AtStartOfDayInZone(zone).ToInstant(), days.Max().PlusDays(1).AtStartOfDayInZone(zone).ToInstant());
+    }
+
+    private static void DrawMap(SKCanvas canvas, PageRenderContext context, Page page, MapElement e, float scale, List<RenderProblem> problems)
+    {
+        var frame = RectOf(e.Frame);
+        var (width, height) = ((int)Math.Max(1, Math.Round(frame.Width * scale)), (int)Math.Max(1, Math.Round(frame.Height * scale)));
+        var style = context.Templates.MapStyle(e.Style) ?? BuiltInTemplates.MapStyle(e.Style) ?? BuiltInTemplates.MapStyle("jourfin.maps.outline")!;
+        if (!style.ForOutputs) problems.Add(new RenderProblem("map.editor-only-style", e.Id.Value, e.Style));
+        if (e.Layers.Count > 0) style = style with { Layers = style.Layers.Where(l => e.Layers.Contains(l.Key) || l.Key is "land" or "lakes" or "coastline" && e.Layers.Contains("land")).ToDictionary() };
+
+        var tracks = TracksFor(context, page, e.Tracks);
+        var lines = tracks.SelectMany(t => t.Built.Sections).SelectMany(TrackLines.Of).ToList();
+        var span = ChapterSpan(context.Project, page);
+        foreach (var trip in context.Project.TripSnapshots)
+        {
+            var places = trip.Places.Where(p => p.Latitude is not null && p.Longitude is not null).ToDictionary(p => p.Id);
+            foreach (var leg in trip.Legs.Where(l => span is null || l.Start < span.Value.To && l.End > span.Value.From))
+            {
+                if (!places.TryGetValue(leg.From, out var a) || !places.TryGetValue(leg.To, out var b)) continue;
+                var (from, to) = (new GeoPoint(a.Latitude!.Value, a.Longitude!.Value), new GeoPoint(b.Latitude!.Value, b.Longitude!.Value));
+                lines.Add(new MapLine(leg.Kind == "flight" ? Geodesy.GreatCircle(from, to, 64) : [from, to], MapLineKind.Leg));
+            }
+        }
+        var chapterMedia = page.Chapter is { } cid && context.Project.Storyboard.Chapters.FirstOrDefault(c => c.Id == cid) is { } ch ? ch.Media.Value.ToHashSet() : null;
+        var markers = context.Project.Library
+            .Where(m => m.Position is { } p && !(p.Provenance == Provenance.Inferred && p.AccuracyMetres >= 1000) && (chapterMedia is null ? page.Elements.OfType<MediaElement>().Any(x => x.Media == m.Id) : chapterMedia.Contains(m.Id)))
+            .Select(m => new MapMarker(new GeoPoint(m.Position!.Latitude, m.Position.Longitude), m.Position.Provenance is not (Provenance.Measured or Provenance.Manual))).ToList();
+
+        var points = lines.SelectMany(l => l.Points).Concat(markers.Select(m => m.At)).ToList();
+        var pixelsPerPoint = scale * LayoutResolver.Points(1, context.Production.Unit);
+        MapCamera camera;
+        if (!e.Region.Auto && e.Region.Bounds is { } fixedBounds) camera = MapRenderer.Fit(new Jourfin.Geo.GeoBounds(fixedBounds.South, fixedBounds.West, fixedBounds.North, fixedBounds.East), width, height, 0);
+        else if (Jourfin.Geo.GeoBounds.Of(points) is { } bounds) camera = MapRenderer.Fit(bounds.Pad(e.Region.Padding, 0.002), width, height, 0);
+        else camera = MapRenderer.Fit(new Jourfin.Geo.GeoBounds(-50, -170, 72, 190), width, height, 0);
+        var scene = new MapScene(camera, width, height, style, context.Theme) { Lines = lines, Markers = markers, Language = context.Language, PixelsPerPoint = pixelsPerPoint };
+
+        canvas.ClipRect(frame);
+        canvas.Translate(frame.Left, frame.Top);
+        canvas.Scale(1 / scale);
+        MapRenderer.Draw(canvas, scene);
+        // Where the route starts and ends, and where it paused: drawn over the map, with shapes, not colour alone.
+        var radius = (float)(2.2 * pixelsPerPoint);
+        using var ring = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        using var dark = new SKPaint { Color = Color(context.Theme, "@text") ?? SKColors.Black, IsAntialias = true };
+        using var accent = new SKPaint { Color = Color(context.Theme, "@track") ?? SKColors.Teal, IsAntialias = true };
+        foreach (var (_, built) in tracks)
+        {
+            if (built.Points.FirstOrDefault() is { } first && built.Points.LastOrDefault() is { } last && built.Points.Any())
+            {
+                var start = MapRenderer.ToScreen(scene, new GeoPoint(first.Latitude, first.Longitude));
+                var end = MapRenderer.ToScreen(scene, new GeoPoint(last.Latitude, last.Longitude));
+                canvas.DrawCircle(start, radius + 1, ring);
+                canvas.DrawCircle(start, radius, accent);
+                canvas.DrawRect(SKRect.Create(end.X - radius - 1, end.Y - radius - 1, 2 * radius + 2, 2 * radius + 2), ring);
+                canvas.DrawRect(SKRect.Create(end.X - radius, end.Y - radius, 2 * radius, 2 * radius), dark);
+            }
+            foreach (var pause in built.Pauses)
+            {
+                var at = MapRenderer.ToScreen(scene, new GeoPoint(pause.At.Latitude, pause.At.Longitude));
+                canvas.DrawCircle(at, radius + 1, ring);
+                canvas.DrawRect(SKRect.Create(at.X - radius * 0.55f, at.Y - radius * 0.6f, radius * 0.35f, radius * 1.2f), dark);
+                canvas.DrawRect(SKRect.Create(at.X + radius * 0.2f, at.Y - radius * 0.6f, radius * 0.35f, radius * 1.2f), dark);
+            }
+        }
+    }
+}
+
+/// <summary>A built track's sections as map lines, one per stretch of the same provenance, so the pattern shows how it is known.</summary>
+public static class TrackLines
+{
+    /// <summary>The lines of one section.</summary>
+    /// <param name="section">The section.</param>
+    public static IEnumerable<MapLine> Of(ValueList<BuiltPoint> section)
+    {
+        if (section.Count < 2) yield break;
+        static MapLineKind Kind(BuiltPoint p) => p.Lead switch
+        {
+            Provenance.Interpolated => MapLineKind.Interpolated,
+            Provenance.Inferred => MapLineKind.Leg,
+            Provenance.Manual => MapLineKind.Manual,
+            _ => p.Provenance switch { Provenance.Inferred => MapLineKind.Leg, Provenance.Manual => MapLineKind.Manual, _ => MapLineKind.Measured },
+        };
+        var current = new List<GeoPoint> { new(section[0].Latitude, section[0].Longitude) };
+        var kind = Kind(section[1]);
+        for (var i = 1; i < section.Count; i++)
+        {
+            var k = Kind(section[i]);
+            if (k != kind)
+            {
+                yield return new MapLine(current, kind);
+                current = [current[^1]];
+                kind = k;
+            }
+            current.Add(new GeoPoint(section[i].Latitude, section[i].Longitude));
+        }
+        yield return new MapLine(current, kind);
+    }
+}

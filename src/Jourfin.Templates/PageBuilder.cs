@@ -77,6 +77,7 @@ public static class PageBuilder
                         Style = (before as MapElement)?.Style ?? Expressions.Format(Expressions.Value(slot.Slot.Text("style") ?? "jourfin.maps.outline", scope), scope.Culture),
                         Region = (before as MapElement)?.Region ?? Region(slot.Slot.Map("region")),
                         Layers = [.. TemplateYaml.List(p, "layers").OfType<YamlScalarNode>().Select(x => x.Value!)],
+                        Tracks = (before as MapElement)?.Tracks ?? [],
                     },
                     "shape" => new ShapeElement
                     {
@@ -86,6 +87,24 @@ public static class PageBuilder
                         Shape = slot.Slot.Text("shape") ?? "rect",
                         Fill = slot.Slot.Text("fill") is { } fill ? Expressions.Format(Expressions.Value(fill, scope), scope.Culture) : null,
                         Stroke = slot.Slot.Text("stroke") is { } stroke ? Expressions.Format(Expressions.Value(stroke, scope), scope.Culture) : null,
+                    },
+                    "elevation_profile" => new ElevationProfileElement
+                    {
+                        Id = id,
+                        Slot = slot.Slot.Id,
+                        Frame = frame,
+                        Tracks = (before as ElevationProfileElement)?.Tracks ?? [],
+                        X = slot.Slot.Text("x") ?? "distance",
+                        Pauses = slot.Slot.Text("pauses") ?? "trim",
+                        Units = slot.Slot.Text("units") ?? "metric",
+                        YFrom = slot.Slot.Map("y") is { } yf && TemplateYaml.Text(yf, "from") is { } from && from != "auto" ? TemplateYaml.Number(yf, "from") : null,
+                        YTo = slot.Slot.Map("y") is { } yt && TemplateYaml.Text(yt, "to") is { } to && to != "auto" ? TemplateYaml.Number(yt, "to") : null,
+                        Exaggeration = slot.Slot.Map("y") is { } ye ? TemplateYaml.Number(ye, "exaggeration") ?? 1 : 1,
+                        Fill = slot.Slot.Text("fill"),
+                        Stroke = slot.Slot.Map("line") is { } line ? TemplateYaml.Text(line, "stroke") : null,
+                        WidthPt = slot.Slot.Map("line") is { } width ? TemplateYaml.Number(width, "width_pt") ?? 1.4 : 1.4,
+                        Markers = [.. TemplateYaml.List(p, "markers").OfType<YamlScalarNode>().Select(x => x.Value!)],
+                        Labels = [.. TemplateYaml.List(p, "labels").OfType<YamlScalarNode>().Select(x => x.Value!)],
                     },
                     "calendar_grid" => new CalendarGridElement { Id = id, Slot = slot.Slot.Id, Frame = frame, Month = slot.Slot.Text("month") ?? "{{page.month}}", Marks = (before as CalendarGridElement)?.Marks ?? [] },
                     _ => null,

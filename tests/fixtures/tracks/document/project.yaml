@@ -1,8 +1,9 @@
-id: 01a243fd-d523-7b68-81fb-5abe62160593
+id: 01a24d53-11db-7944-8900-68f81290c217
 type: project
 title: Spring in Japan
 language: en
 sources:
-  - id: 01a243fd-d534-7ee3-af07-d6c297961df4
+  - id: 01a24d53-11ed-7773-adbc-ae398a829752
     type: source
     kind: added
+outputs: [0195f36c-4d2c-7000-8000-0000000a0010]

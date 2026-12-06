@@ -15,6 +15,7 @@ colors:
   map-border: "#4A6A86"
   map-label: "#A8BACA"
   track: "#3EC6B0"
+  track-soft: "#16413F"
   inferred: "#7D93A7"
   drawn: "#A9A4F2"
 type:

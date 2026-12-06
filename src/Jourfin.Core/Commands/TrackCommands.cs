@@ -33,7 +33,10 @@ public sealed record RemoveTrack(Id<Track> Id) : DocumentCommand
     public override string LabelKey => "Command.RemoveTrack";
 
     /// <inheritdoc />
-    public override ValueList<Diagnostic> Validate(Project document) => Positions.Has(document.Tracks, Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        !Positions.Has(document.Tracks, Id.Value) ? Invalid(DiagnosticCodes.NotFound, Id.Value)
+        : TrackUse.PageShowing(document, Id) is { } page ? Invalid(DiagnosticCodes.TrackInUse, Id.Value, document.Tracks.First(t => t.Id == Id).Name, page)
+        : Valid;
 
     /// <inheritdoc />
     public override Applied Apply(Project document)
@@ -76,7 +79,8 @@ public sealed record RemoveSuggestedTrack(Id<Track> Id) : DocumentCommand
     public override string LabelKey => "Command.UpdateTracks";
 
     /// <inheritdoc />
-    public override ValueList<Diagnostic> Validate(Project document) => Positions.Has(document.Tracks, Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        Positions.Has(document.Tracks, Id.Value) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
 
     /// <inheritdoc />
     public override Applied Apply(Project document)
@@ -444,7 +448,9 @@ public sealed record JoinTracks(Id<Track> First, Id<Track> Second) : DocumentCom
     public override ValueList<Diagnostic> Validate(Project document) =>
         !Positions.Has(document.Tracks, First.Value) ? Invalid(DiagnosticCodes.NotFound, First.Value)
         : !Positions.Has(document.Tracks, Second.Value) ? Invalid(DiagnosticCodes.NotFound, Second.Value)
-        : First == Second ? Invalid(DiagnosticCodes.DuplicateId, First.Value) : Valid;
+        : First == Second ? Invalid(DiagnosticCodes.DuplicateId, First.Value)
+        : TrackUse.PageShowing(document, Second) is { } page ? Invalid(DiagnosticCodes.TrackInUse, Second.Value, document.Tracks.First(t => t.Id == Second).Name, page)
+        : Valid;
 
     /// <inheritdoc />
     public override Applied Apply(Project document)
@@ -489,5 +495,27 @@ public static class TrackEdits
             default:
                 return null;
         }
+    }
+}
+
+/// <summary>Where a track is shown on pages.</summary>
+public static class TrackUse
+{
+    /// <summary>"Spring in Japan, page 4" for the first page whose map or elevation profile shows the track by its id, or null.</summary>
+    /// <param name="project">The project.</param>
+    /// <param name="track">The track.</param>
+    public static string? PageShowing(Project project, Id<Track> track)
+    {
+        foreach (var production in project.Productions)
+        {
+            for (var i = 0; i < production.Pages.Count; i++)
+            {
+                if (production.Pages[i].Elements.Any(e => e is MapElement m && m.Tracks.Contains(track) || e is ElevationProfileElement p && p.Tracks.Contains(track)))
+                {
+                    return $"{production.Title}, {i + 1}";
+                }
+            }
+        }
+        return null;
     }
 }

@@ -1,0 +1,25 @@
+id: 0195f36c-4d2c-7000-8000-0000000a0010
+type: production
+kind: photobook
+title: Spring in Japan
+preset: jourfin.presets.a4-landscape
+unit: mm
+page_size: {width: 297, height: 210}
+bleed_mm: 3
+pages:
+  - id: 0195f36c-4d2c-7000-8000-0000000a0011
+    type: page
+    elements:
+      - id: 0195f36c-4d2c-7000-8000-0000000a0012
+        type: map
+        frame: {x: 12, y: 12, width: 273, height: 130}
+        style: jourfin.maps.outline
+        layers: [land, track, media_markers, attribution]
+        tracks: [01a24d53-1336-7475-93ad-5c7af75a8cc5]
+      - id: 0195f36c-4d2c-7000-8000-0000000a0013
+        type: elevation_profile
+        frame: {x: 12, y: 150, width: 273, height: 48}
+        tracks: [01a24d53-1336-7475-93ad-5c7af75a8cc5]
+        x: time
+        markers: [highest, pauses]
+        labels: [start, end, highest]

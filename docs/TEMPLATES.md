@@ -146,6 +146,7 @@ colors:
   map-land: "#EEF1EC"
   map-water: "#DCE8EA"
   track: "#0F7B7A"
+  track-soft: "#D7ECEA"
   inferred: "#76889A"
 type:
   heading: {font: "Plus Jakarta Sans", weight: 700, size_pt: 22, tracking: -0.02}

@@ -140,7 +140,30 @@
           "if": { "properties": { "type": { "const": "map" } } },
           "then": {
             "required": ["style"],
-            "properties": { "style": { "type": "string" }, "region": { "$ref": "common.schema.json#/$defs/region" }, "layers": { "$ref": "common.schema.json#/$defs/texts" } }
+            "properties": {
+              "style": { "type": "string" }, "region": { "$ref": "common.schema.json#/$defs/region" }, "layers": { "$ref": "common.schema.json#/$defs/texts" },
+              "tracks": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } }
+            }
+          }
+        },
+        {
+          "if": { "properties": { "type": { "const": "elevation_profile" } } },
+          "then": {
+            "properties": {
+              "tracks": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } },
+              "x": { "enum": ["distance", "time"] }, "pauses": { "enum": ["keep", "trim"] }, "units": { "enum": ["metric", "imperial"] },
+              "y": {
+                "type": "object",
+                "properties": {
+                  "from": { "oneOf": [{ "const": "auto" }, { "type": "number" }] }, "to": { "oneOf": [{ "const": "auto" }, { "type": "number" }] },
+                  "exaggeration": { "type": "number", "exclusiveMinimum": 0 }
+                }
+              },
+              "fill": { "type": "string" },
+              "line": { "type": "object", "properties": { "stroke": { "type": "string" }, "width_pt": { "type": "number", "exclusiveMinimum": 0 } } },
+              "markers": { "type": "array", "items": { "enum": ["highest", "photos", "pauses"] } },
+              "labels": { "type": "array", "items": { "enum": ["start", "end", "highest"] } }
+            }
           }
         },
         {

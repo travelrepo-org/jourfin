@@ -447,7 +447,13 @@ pages:
         frame: {...}
         tracks: [<track id>]
         x: distance                                      # distance | time
-        pauses: trim
+        pauses: trim                                     # with x: time: keep | trim
+        y: {from: auto, to: auto, exaggeration: 1.0}     # metres; a fitted range is at least 200 m ÷ exaggeration
+        units: metric                                    # metric | imperial
+        fill: "@track-soft"
+        line: {stroke: "@track", width_pt: 1.4}
+        markers: [highest, photos, pauses]
+        labels: [start, end, highest]
       - id: ...
         type: text
         frame: {...}
@@ -610,7 +616,10 @@ editing, validates it, saves it and reads it back with every value; each release
 
 - 1.1, since 0.3: embedded templates are read and written (§5), fixture
   `embedded-templates`. The container layout of `templates/` was specified from 1.0; older versions keep the
-  entries unchanged, so the format version stays 1.1.
+  entries unchanged, so the format version stays 1.1. Also since 0.3: the map element's `tracks` and the
+  `elevation_profile` element (§3.6, TRACKS.md §5.1–5.2); Jourfin 0.2 keeps `tracks` as an unknown field and the
+  profile as an unknown element. A track a page shows by its id cannot be removed or joined away
+  (`track.in-use`), and a suggested one stays when its recording is re-read. Fixture `tracks` has such a page.
 - 1.1 (0.2): `document/recordings/` (imported recordings, `type: recording`, from T05) and track recipes in
   `document/tracks/` (`type: track` with parts, joins and filters, T06); `declined_tracks` in `project.yaml`.
   The 1.0 → 1.1 migration turns a 1.0 `type: track` document (points) into a recording and a track of the same id
@@ -621,8 +630,7 @@ editing, validates it, saves it and reads it back with every value; each release
   `taken.offset` (the offset the file recorded), and a clock's `residual`, `reference`, `drift` and `anchors`;
   readers that do not know them keep them as unknown fields. Fixtures `tokyo`, `hamburg`, `new-zealand`, `tracks`,
   `recordings`, `clocks` and the migration pair `older-version-track` / `older-version-track-migrated`; the 0.1.0
-  samples in `samples/compat/0.1.0/`. The `elevation_profile` element and the map element's `tracks` come with
-  outputs in 0.3.
+  samples in `samples/compat/0.1.0/`.
 
 - 1.0 (draft): initial. Fixed in 0.1: fonts in `project.yaml` with bytes in the asset store; `outputs`
   orders the productions; suggested values as value, `_suggestion` and `_by`; an unknown element type is

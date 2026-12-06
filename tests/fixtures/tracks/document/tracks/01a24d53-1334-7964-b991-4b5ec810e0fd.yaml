@@ -1,0 +1,15 @@
+id: 01a24d53-1334-7964-b991-4b5ec810e0fd
+type: track
+name: Nara Park
+kind: walk
+source: {kind: join, group: 01a24d53-1318-7796-b234-2e51c0779942}
+parts:
+  - id: 01a24d53-1336-7abd-baef-7e162c7defaa
+    type: recording
+    recording: 01a24d53-12da-7634-8b79-7e4b6d186345
+  - id: 01a24d53-1336-7710-ab6b-e1c9bc22d365
+    type: recording
+    recording: 01a24d53-12e2-71f1-96c5-bc9656bf4ca3
+  - id: 01a24d53-1336-784e-9eb9-b2d71da0c787
+    type: recording
+    recording: 01a24d53-12e2-757f-aefc-604c0e59096e

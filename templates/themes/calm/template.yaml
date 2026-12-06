@@ -16,6 +16,7 @@ colors:
   map-border: "#A3B1B8"
   map-label: "#4D6170"
   track: "#0F7B7A"
+  track-soft: "#D7ECEA"
   inferred: "#76889A"
   drawn: "#5A55B5"
 dark_variant: jourfin.themes.calm-night

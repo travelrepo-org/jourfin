@@ -47,7 +47,8 @@ public static class TrackSuggestions
             }));
         }
         var wanted = desired.Select(d => d.Source.Key).ToHashSet();
-        foreach (var track in document.Tracks.Where(t => t.Source is not null && !t.Edited && !wanted.Contains(t.Source.Key)))
+        // A suggested track a page shows stays, as if someone had edited it.
+        foreach (var track in document.Tracks.Where(t => t.Source is not null && !t.Edited && !wanted.Contains(t.Source.Key) && TrackUse.PageShowing(document, t.Id) is null))
         {
             commands.Add(new RemoveSuggestedTrack(track.Id));
         }
@@ -140,7 +141,7 @@ public static class RecordingEdits
     public static DocumentCommand? Remove(Project document, Id<Recording> id)
     {
         var users = document.Tracks.Where(t => t.Recordings.Contains(id)).ToList();
-        if (users.Any(t => t.Source is null || t.Edited)) return null;
+        if (users.Any(t => t.Source is null || t.Edited || TrackUse.PageShowing(document, t.Id) is not null)) return null;
         var commands = new List<DocumentCommand>();
         foreach (var track in users)
         {

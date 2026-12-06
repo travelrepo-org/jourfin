@@ -60,6 +60,39 @@ public sealed class TracksFixture
                 Parts = [new LegPart { Id = new Guid("0195f36c-4d2c-7000-8000-0000000a0004"), From = new LegEnd(Point: new GeoPosition(34.4320, 135.2304)), To = new LegEnd(Point: new GeoPosition(50.0379, 8.5622)),
                     Shape = LegShape.Arc, Start = Instant.FromUtc(2027, 4, 9, 2, 15), End = Instant.FromUtc(2027, 4, 9, 15, 5) }],
             })).Succeeded);
+            // A page that shows the hike: a map of that track and its elevation profile (PROJECT_FORMAT §3.6, format 1.1 since 0.3).
+            var book = new Id<Production>(new Guid("0195f36c-4d2c-7000-8000-0000000a0010"));
+            Assert.True(workspace.Execute(new AddProduction(new Production
+            {
+                Id = book,
+                Kind = ProductionKind.PhotoBook,
+                Title = "Spring in Japan",
+                Unit = PageUnit.Millimetres,
+                PageSize = new Size(297, 210),
+                BleedMm = 3,
+                Preset = "jourfin.presets.a4-landscape",
+            })).Succeeded);
+            var page = new Id<Page>(new Guid("0195f36c-4d2c-7000-8000-0000000a0011"));
+            Assert.True(workspace.Execute(new AddPage(book, new Page { Id = page })).Succeeded);
+            Assert.True(workspace.Execute(new AddElement(page, new MapElement
+            {
+                Id = new Id<Element>(new Guid("0195f36c-4d2c-7000-8000-0000000a0012")),
+                Frame = new Rect(12, 12, 273, 130),
+                Style = "jourfin.maps.outline",
+                Layers = ["land", "track", "media_markers", "attribution"],
+                Tracks = [hike.Id],
+            })).Succeeded);
+            Assert.True(workspace.Execute(new AddElement(page, new ElevationProfileElement
+            {
+                Id = new Id<Element>(new Guid("0195f36c-4d2c-7000-8000-0000000a0013")),
+                Frame = new Rect(12, 150, 273, 48),
+                Tracks = [hike.Id],
+                X = "time",
+                Pauses = "trim",
+                Markers = ["highest", "pauses"],
+                Labels = ["start", "end", "highest"],
+            })).Succeeded);
+            Assert.False(workspace.Execute(new RemoveTrack(hike.Id)).Succeeded);
             await workspace.SaveAsync(TestContext.Current.CancellationToken);
         }
         var folder = Path.Combine(FormatSupport.Root, "tests", "fixtures", "tracks");
@@ -79,5 +112,17 @@ public sealed class TracksFixture
             return $"{t.Name} {t.Kind} {t.Source?.Kind} {t.Parts.Count} {built.Points.Count()} {Math.Round(built.Total.DistanceMetres)} {built.Total.MovingTime} {built.Pauses.Count}";
         }));
         Assert.Equal(Shape(expected), Shape(fresh));
+        // Track ids are new in every import; the page shows the same track by name.
+        string Pages(Project p)
+        {
+            string Names(IEnumerable<Id<Track>> ids) => string.Join(",", ids.Select(id => p.Tracks.Single(t => t.Id == id).Name));
+            return string.Join("\n", p.Productions.SelectMany(x => x.Pages).SelectMany(x => x.Elements).Select(e => e switch
+            {
+                MapElement m => $"map {Names(m.Tracks)}",
+                ElevationProfileElement e2 => $"profile {e2.X} {e2.Pauses} {Names(e2.Tracks)} {string.Join(",", e2.Markers)} {string.Join(",", e2.Labels)}",
+                _ => e.GetType().Name,
+            }));
+        }
+        Assert.Equal(Pages(expected), Pages(fresh));
     }
 }

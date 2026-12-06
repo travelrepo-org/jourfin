@@ -81,6 +81,9 @@ public static class DiagnosticCodes
     /// <summary>Tracks still use a recording.</summary>
     public const string RecordingInUse = "recording.in-use";
 
+    /// <summary>A track a map or an elevation profile on a page shows cannot be removed.</summary>
+    public const string TrackInUse = "track.in-use";
+
     /// <summary>A track command was given a part of another kind, such as a cut for a drawn part.</summary>
     public const string PartKind = "track.part-kind";
 
@@ -114,6 +117,7 @@ public static class DiagnosticCodes
         [ProjectExists] = "Diagnostic.ProjectExists",
         [SourceInUse] = "Diagnostic.SourceInUse",
         [RecordingInUse] = "Diagnostic.RecordingInUse",
+        [TrackInUse] = "Diagnostic.TrackInUse",
         [PartKind] = "Diagnostic.PartKind",
         [NothingToSplit] = "Diagnostic.NothingToSplit",
         [EditorOnlyStyle] = "Diagnostic.EditorOnlyStyle",
