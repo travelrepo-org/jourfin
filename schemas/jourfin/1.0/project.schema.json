@@ -48,6 +48,15 @@
             "type": "object", "required": ["media", "track_point_time"],
             "properties": { "media": { "$ref": "common.schema.json#/$defs/id" }, "track_point_time": { "$ref": "common.schema.json#/$defs/instant" } }
           },
+          "residual": { "$ref": "common.schema.json#/$defs/duration" }, "drift": { "$ref": "common.schema.json#/$defs/duration" },
+          "reference": { "$ref": "common.schema.json#/$defs/local_date_time" },
+          "anchors": {
+            "type": "array",
+            "items": {
+              "type": "object", "required": ["media"],
+              "properties": { "media": { "$ref": "common.schema.json#/$defs/id" }, "at": { "$ref": "common.schema.json#/$defs/instant" }, "item": { "$ref": "common.schema.json#/$defs/id" } }
+            }
+          },
           "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
         }
       }

@@ -67,8 +67,8 @@ Writing (not offered with `--read-only`):
 | Tool | Purpose |
 | --- | --- |
 | `set_caption`, `set_rating`, `tag_media` | Metadata on media items. |
-| `place_media` | Manual position for media (one, a list, or a time range). |
-| `calibrate_camera` | Set a camera's clock offset from an anchor photo and a known time or place. |
+| `place_media`, `clear_placement` | Manual position for media (one, a list, or a time range), and back to the derived one (`PlaceMedia`, `ClearPlacement`). |
+| `calibrate_camera` | Set a camera's clock: an offset in a zone (`SetCameraOffset`), or an anchor photo with a known time or the schedule item it was taken during (`AnchorPhoto`); two anchors give the drift. |
 | `create_chapter`, `update_chapter`, `merge_chapters`, `choose_media` | Storyboard edits. |
 | `build_draft` | Create or rebuild a storyboard and production from templates with options. |
 | `create_production`, `update_production` | Kind, preset, theme. |

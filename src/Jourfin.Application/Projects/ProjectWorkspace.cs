@@ -25,7 +25,8 @@ public sealed class ProjectWorkspace : IDisposable
     private ProjectWorkspace(string path, Project document, ProjectOrigin? origin, ProjectLock? held, LockOwner? heldBy, bool readOnly, ValueList<Diagnostic> fileDiagnostics, IClock clock)
     {
         Path = path;
-        Bus = new CommandBus(document);
+        // Fusion follows every change that touches times, tracks, trips or positions (GEO.md §5), in the same undo step.
+        Bus = new CommandBus(document) { Follow = Fusion.Follow };
         saved = document;
         this.origin = origin;
         this.held = held;
@@ -42,6 +43,9 @@ public sealed class ProjectWorkspace : IDisposable
 
     /// <summary>The command bus; every change goes through it.</summary>
     public CommandBus Bus { get; }
+
+    /// <summary>Fusion of this workspace: its clocks, times and places, and the trip path for maps.</summary>
+    public Jourfin.Application.Timeline.Fusion Fusion { get; } = new();
 
     /// <summary>The current document.</summary>
     public Project Document => Bus.Document;
@@ -80,7 +84,7 @@ public sealed class ProjectWorkspace : IDisposable
             .Concat(Document.Library.Where(m => m.Motion is not null).Select(m => m.Motion!.Hash))
             .Concat(Document.Recordings.Where(r => r.Original is not null).Select(r => r.Original!))
             .Concat(Document.Fonts.Select(f => f.File)).ToHashSet();
-        return [.. FileDiagnostics, .. Semantics.Check(Document, present)];
+        return [.. FileDiagnostics, .. Semantics.Check(Document, present), .. Timeline.Fusion.Checks(Document)];
     }
 
     /// <summary>Opens a project. A file another Jourfin has open is opened read-only with the owner named.</summary>

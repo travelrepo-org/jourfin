@@ -17,11 +17,13 @@ editor, pages and exports come next (docs/ROADMAP.md).
 
 ![The Photos page: 24 painted sample photos in a grid, one selected, its time, place and camera in the inspector](docs/screenshots/photos.png)
 
-![The Map page: the sample photos with a place as markers between Tokyo, Nikko, Kyoto and Nara on the offline map](docs/screenshots/map.png)
+![The Map page: the whole sample trip on the offline map, the flights from Frankfurt to Tokyo and back from Osaka as dashed arcs and the photos as small pictures in Japan](docs/screenshots/map.png)
 
 ![The Trips page: the sample trip Spring in Japan linked, with its dates, time zone, eight days, 18 places and five journeys, up to date, and a link to the track of its Kegon Falls walk](docs/screenshots/trips.png)
 
 ![The Tracks page: five recordings of a phone logger joined into one track, the walk at Kegon Falls from the trip, a walk in Nara Park from a watch with its distance and ascent, each with a small map, and the phone's duplicate of it kept as a reference](docs/screenshots/tracks.png)
+
+![The Timeline: the days of the sample trip with the plan, the recorded tracks and the photos per day, and below the day in Nara with its map, the camera and its clock](docs/screenshots/timeline.png)
 
 ![The track editor: the hike to Kegon Falls with its parts, filters and the lunch break as a pause, the map, the elevation profile with the stretch around the lunch selected, and the tools for that range](docs/screenshots/track-editor.png)
 

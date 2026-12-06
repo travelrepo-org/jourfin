@@ -90,6 +90,15 @@ public static class DiagnosticCodes
     /// <summary>A page's map asks for a style only the editors may use.</summary>
     public const string EditorOnlyStyle = "map.editor-only-style";
 
+    /// <summary>A photo without a camera or a wall time cannot set a camera's clock.</summary>
+    public const string NoCameraClock = "clock.no-camera";
+
+    /// <summary>A time zone that is not in the time zone database.</summary>
+    public const string UnknownZone = "time.unknown-zone";
+
+    /// <summary>A value outside its range, such as a latitude beyond 90°.</summary>
+    public const string OutOfRange = "value.out-of-range";
+
     /// <summary>The message key for each code.</summary>
     public static IReadOnlyDictionary<string, string> MessageKeys { get; } = new Dictionary<string, string>
     {
@@ -108,6 +117,9 @@ public static class DiagnosticCodes
         [PartKind] = "Diagnostic.PartKind",
         [NothingToSplit] = "Diagnostic.NothingToSplit",
         [EditorOnlyStyle] = "Diagnostic.EditorOnlyStyle",
+        [NoCameraClock] = "Diagnostic.NoCameraClock",
+        [UnknownZone] = "Diagnostic.UnknownZone",
+        [OutOfRange] = "Diagnostic.OutOfRange",
     };
 
     /// <summary>An error with the code's message key.</summary>

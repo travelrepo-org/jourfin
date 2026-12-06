@@ -1,4 +1,5 @@
 using CsCheck;
+using NodaTime;
 using Size = Jourfin.Core.Size;
 using Jourfin.Core;
 using Jourfin.Core.Commands;
@@ -15,7 +16,7 @@ public sealed record Op(int Kind, int A, int B, Guid NewId, string Text);
 
 public static class CommandGen
 {
-    public const int Kinds = 22;
+    public const int Kinds = 26;
 
     private static readonly string[] Names =
     [
@@ -86,6 +87,13 @@ public static class CommandGen
             21 => Pick(chapters, op.A) is { } proposed
                 ? new ApplySuggestions([new ChapterProposal(proposed.Id, Title: new(op.Text, SuggestionBasis.Trip, 0.6, "Suggestion.ChapterFromTripDays"), Candidates: [.. library.Take(op.B % 2).Select(m => m.Id)])])
                 : new ApplySuggestions([new ChapterProposal(new(op.NewId))]),
+            22 => new PlaceMedia([.. library.Skip(op.A % 3).Take(1 + op.B % 2).Select(m => m.Id)], new GeoPosition(34.9 + op.A * 0.001, 135.7 + op.B * 0.001)),
+            23 => library.Where(m => m.Position is { Provenance: Provenance.Manual }).Select(m => m.Id).ToValueList() is { Count: > 0 } placed
+                ? new ClearPlacement(placed) : new ClearPlacement([new(op.NewId)]),
+            24 => new SetCameraOffset(Names[op.A % 3] + " camera", new(op.NewId), op.B % 4 == 0 ? null : Duration.FromMinutes(op.B * 15 - 300), op.A % 2 == 0 ? "Asia/Tokyo" : null),
+            25 => Pick(library.Where(m => m.Camera is not null && m.Taken?.Wall is not null).ToList(), op.A) is { } anchored
+                ? new AnchorPhoto(anchored.Id, new(op.NewId), op.B % 5 == 0 ? null : Instant.FromUtc(2027, 4, 3, 0, 0) + Duration.FromMinutes(op.B * 7))
+                : new AnchorPhoto(new(op.NewId), new(op.NewId), null),
             _ => new CommandGroup("Command.Rebuild", [new SetProjectTitle(op.Text), new SetStorageMode(StorageMode.Linked)]),
         };
         return command with { Origin = origin };

@@ -143,6 +143,25 @@ try
             await m.SaveAsync();
             await Settle(300);
             await Capture("tracks");
+
+            // The Timeline on the day in Nara: the plan, the walk recorded by the phone and the watch, the photos.
+            m.Navigate("Timeline");
+            m.TimelineDate = new NodaTime.LocalDate(2027, 4, 8);
+            m.Refresh();
+            await Settle(400);
+            await Capture("timeline");
+            if (all)
+            {
+                m.SetSetting("theme", "Dark");
+                await Settle(300);
+                await Capture("timeline-dark");
+                m.SetSetting("theme", "Light");
+                m.TimelineMode = "Cameras";
+                m.Refresh();
+                await Settle(200);
+                await Capture("timeline-cameras");
+                m.TimelineMode = "Days";
+            }
             if (all)
             {
                 var history = new Jourfin.Application.Recordings.HistoryFile("Records.json", Jourfin.Geo.Recordings.RecordingReaders.Default.Read("Records.json", Jourfin.Tests.Geo.RecordingSamples.GoogleRecords(Jourfin.Tests.Geo.RecordingSamples.Walk()))!);

@@ -225,6 +225,14 @@ public sealed class MapView : Control
 
     private Point? pressedAt;
 
+    /// <summary>Where on the globe a pixel of the view lies, or null before the first layout.</summary>
+    /// <param name="pixel">The pixel.</param>
+    public GeoPoint? GeoAt(Point pixel) =>
+        Scene() is { } scene ? MapRenderer.FromScreen(scene, new SkiaSharp.SKPoint((float)pixel.X, (float)pixel.Y)) : null;
+
+    /// <summary>The point under the crosshair, in the middle of the view.</summary>
+    public GeoPoint? Centre => GeoAt(new Point(Bounds.Width / 2, Bounds.Height / 2));
+
     /// <summary>Clicks the map at a pixel, as a pointer or a keyboard action on the centre does.</summary>
     /// <param name="pixel">Where in the view.</param>
     /// <param name="alt">Whether Alt is held.</param>

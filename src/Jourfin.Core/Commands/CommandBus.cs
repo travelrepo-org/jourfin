@@ -55,6 +55,13 @@ public sealed class CommandBus
     /// <summary>Raised after every change, also inside a group.</summary>
     public event EventHandler<DocumentChanged>? Changed;
 
+    /// <summary>
+    /// What follows a change, given the document before and after it, such as fusion's update of times and positions
+    /// (GEO.md §5). It runs in the same undo step as the change, so undo takes both back; null or nothing to do adds
+    /// nothing. It does not run for what it returned itself, nor on undo and redo, which replay the recorded step.
+    /// </summary>
+    public Func<Project, Project, DocumentCommand?>? Follow { get; set; }
+
     /// <summary>Whether there is a step to undo.</summary>
     public bool CanUndo => _undo.Count > 0;
 
@@ -73,7 +80,15 @@ public sealed class CommandBus
     {
         var problems = command.Validate(Document);
         if (problems.Any(p => p.Severity == Severity.Error)) return new CommandResult(false, problems);
+        var before = Document;
         var applied = command.Apply(Document);
+        if (Follow?.Invoke(before, applied.Document) is { } follow && follow.Validate(applied.Document).All(p => p.Severity != Severity.Error))
+        {
+            var followed = follow.Apply(applied.Document);
+            command = new CommandGroup(command.LabelKey, [command, follow]) { Origin = command.Origin };
+            applied = new Applied(followed.Document, new CommandGroup(command.LabelKey, [followed.Inverse, applied.Inverse]) { Origin = command.Origin },
+                applied.Touched.Concat(followed.Touched).Distinct().ToValueList());
+        }
         Document = applied.Document;
         if (_group is not null) _group.Add((command, applied.Inverse));
         else _undo.Push(new Step(command, applied.Inverse));

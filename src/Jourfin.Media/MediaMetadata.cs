@@ -44,7 +44,7 @@ public sealed record MediaMetadata(
     public CaptureTime? Taken => Wall is not { } wall
         ? null
         : Offset is { } o
-            ? new CaptureTime(wall, null, wall.WithOffset(o).ToInstant(), TimeConfidence.Exact, TimeBasis.Zoned)
+            ? new CaptureTime(wall, null, wall.WithOffset(o).ToInstant(), TimeConfidence.Exact, TimeBasis.Zoned, o)
             : new CaptureTime(wall, null, null, TimeConfidence.Hour, TimeBasis.LocalUncalibrated);
 
     /// <summary>The GPS position, measured, or null.</summary>

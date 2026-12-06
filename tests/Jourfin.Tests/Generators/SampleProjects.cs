@@ -153,6 +153,7 @@ public static class SampleProjects
         Width = 6000,
         Height = 4000,
         Caption = caption,
+        Camera = n % 2 == 0 ? "Tokyo camera" : null,
         Taken = new CaptureTime(new LocalDateTime(2027, 4, 3, 9, 0).PlusMinutes(n), null, null, TimeConfidence.Exact, TimeBasis.LocalUncalibrated),
         Position = new TimelinePosition(34.9671, 135.7727, null, Provenance.Measured, 10),
     };

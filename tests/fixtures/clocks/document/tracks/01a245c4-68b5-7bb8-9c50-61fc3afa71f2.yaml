@@ -1,0 +1,9 @@
+id: 01a245c4-68b5-7bb8-9c50-61fc3afa71f2
+type: track
+name: Fushimi Inari Taisha
+kind: walk
+source: {kind: recording, recording: 01a245c4-688b-75e4-9b5e-5e90ac7cc114}
+parts:
+  - id: 01a245c4-68d7-7853-979a-bc273d39ec88
+    type: recording
+    recording: 01a245c4-688b-75e4-9b5e-5e90ac7cc114

@@ -154,7 +154,22 @@ public static class InspectorView
             open.Click += (_, _) => m.OpenTrackAt(track.Id, taken);
             toTrack = open;
         }
-        return Ui.V(14, preview, ask, toTrack, Ui.Section(s["Section.Photo"], Ui.V(2,
+        // Time and place by hand (T09): each is a command, undoable, and stays through every rebuild.
+        var timeAndPlace = Ui.Flow(6);
+        var writable = !m.Workspace!.ReadOnly;
+        if (item.Camera is not null && item.Taken?.Wall is not null)
+        {
+            timeAndPlace.Children.Add(Ui.Button(s["SetWhenTaken"], "clock", "compact").Also(b => { b.IsEnabled = writable; b.Click += async (_, _) => await m.AnchorPhotoAsync(item.Id); }));
+        }
+        if (item.Gps is { } fix && item.Position is { Provenance: not Provenance.Manual })
+        {
+            timeAndPlace.Children.Add(Ui.Button(s["UseOwnGps"], "map-pin", "compact").Also(b => { b.IsEnabled = writable; b.Click += (_, _) => m.PlaceMediaAt([item.Id], new Jourfin.Geo.GeoPoint(fix.Latitude, fix.Longitude)); }));
+        }
+        if (item.Position is { Provenance: Provenance.Manual })
+        {
+            timeAndPlace.Children.Add(Ui.Button(s["ClearPlacement"], "rotate-ccw", "ghost", "compact").Also(b => { b.IsEnabled = writable; b.Click += (_, _) => m.ClearPlacementOf([item.Id]); }));
+        }
+        return Ui.V(14, preview, ask, toTrack, timeAndPlace.Children.Count > 0 ? timeAndPlace : null, Ui.Section(s["Section.Photo"], Ui.V(2,
             Row(s["Field.Taken"], when),
             Row(s["Field.Place"], place),
             Row(s["Field.Camera"], item.Camera ?? s["UnknownCamera"]),

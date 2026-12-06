@@ -68,6 +68,8 @@ public sealed class CommandTests
         var osaka = new Chapter { Id = IdOf<Chapter>(22), Title = Suggested<string>.Manual("Osaka") };
         var withCalendar = new AddProduction(calendar).Apply(Start).Document;
         var withOsaka = new AddChapter(osaka).Apply(Start).Document;
+        var withClock = new SetCameraOffset("Tokyo camera", IdOf<ClockOffset>(60), Duration.FromHours(7), "Asia/Tokyo").Apply(Start).Document;
+        var placed = new PlaceMedia([IdOf<MediaItem>(10)], new GeoPosition(34.9858, 135.7588)).Apply(Start).Document;
         var all = new (Project, DocumentCommand)[]
         {
             (CreateProject.Blank, new CreateProject(IdOf<Project>(1), "Spring in Japan", StorageMode.Linked, Created, "Jourfin 0.1.0", IdOf<MediaSource>(2))),
@@ -150,6 +152,15 @@ public sealed class CommandTests
             (Start, new AddElement(IdOf<Page>(41), new ShapeElement { Id = IdOf<Element>(55), Frame = new Rect(0, 170, 297, 40), Shape = "rect", Fill = "@accent-soft" }, IdOf<Element>(54))),
             (Start, new RemoveElement(IdOf<Element>(50))),
             (Start, new CommandGroup("Command.Rebuild", [new SetProjectTitle("Japan"), new RenameChapter(nara, "Deer of Nara")])),
+            (Start, new SetCameraOffset("Tokyo camera", IdOf<ClockOffset>(60), Duration.FromHours(7), "Asia/Tokyo")),
+            (Start, new AnchorPhoto(IdOf<MediaItem>(10), IdOf<ClockOffset>(61), Instant.FromUtc(2027, 4, 3, 0, 5))),
+            (withClock, new RestoreClocks("Tokyo camera", [])),
+            (Start, new PlaceMedia([IdOf<MediaItem>(10), IdOf<MediaItem>(11)], new GeoPosition(34.9858, 135.7588))),
+            (placed, new ClearPlacement([IdOf<MediaItem>(10)])),
+            (Start, new RestorePositions([new MediaPosition(IdOf<MediaItem>(11), null)])),
+            (Start, new UpdateFusion([new ClockOffset { Id = IdOf<ClockOffset>(62), Camera = "Tokyo camera", Offset = Duration.Zero, Zone = "Asia/Tokyo", Basis = ClockBasis.Assumed }],
+                [new FusedMedia(IdOf<MediaItem>(12), new CaptureTime(new LocalDateTime(2027, 4, 3, 9, 12), IdOf<ClockOffset>(62), Instant.FromUtc(2027, 4, 3, 0, 12), TimeConfidence.Hour, TimeBasis.LocalUncalibrated),
+                    new TimelinePosition(34.6851, 135.843, null, Provenance.Inferred, 300))]) { Origin = CommandOrigin.Rebuild }),
         };
         return all.ToDictionary(e => e.Item2.GetType().Name, e => e);
     }

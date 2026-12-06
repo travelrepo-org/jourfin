@@ -32,7 +32,8 @@ All reasoning happens on Noda Time `Instant`s. Conversions:
   - `manual`: the user anchored one photo to a known time or place,
   - `assumed`: the trip's zone at the time of the photo (default when nothing better exists; flagged).
 
-When EXIF carries an explicit offset (`OffsetTimeOriginal`), it is trusted unless the user overrides it.
+When EXIF carries an explicit offset (`OffsetTimeOriginal`), it is trusted unless the user overrides it. The
+offset is kept with the capture time (`taken.offset`), so setting a camera by hand and back again loses nothing.
 
 Photo time confidence: `exact` (seconds known, clock calibrated), `minute`, `hour` (assumed zone,
 uncalibrated), `day` (date only), `unknown` (no time; falls out of the timeline and into the "unplaced"
@@ -53,6 +54,28 @@ For each camera:
 
 A camera whose clock drifts (seconds per day) is handled by a linear offset over the trip when two anchors
 exist. The inspector shows for each camera: offset, basis, number of photos, residual.
+
+How it is done (`Jourfin.Geo.Timeline.ClockCalibrator`, T09):
+
+- **From tracks**: photos with their own fix are compared with what tracks *measured* (never interpolated or
+  inferred stretches). The camera's UTC offset is searched in quarter hours from −14 to +14 hours, then in
+  minutes, then in seconds; the score is the mean distance with misses capped at 5 km. It counts when at least
+  two photos match (or the only one) and the median distance is under 1 km. The residual is the median of
+  each photo's own best shift.
+- **From journeys**: a photo within 3 km of a flight's departure airport was taken in the four hours before
+  the departure, one at the arrival airport in the four hours after. The quarter hour that agrees with all of
+  them wins; of several, the one nearest the place's own offset.
+- **Assumed**: the trip's zone on that day (the night's stay, else the day's items, else the trip's zone),
+  per photo, so a camera set to local time follows the trip's zones. Without a trip on that day the photo
+  has no instant and falls out of the timeline; that is a normal result.
+- **Anchors**: "taken at 09:14" gives the instant; "taken during this visit" moves the time the photo would
+  otherwise have into the item's span as little as possible. One anchor gives the offset, two or more a
+  line between the earliest and the latest.
+
+A calibrated or anchored clock has a **reference** wall time: the camera ran on one UTC offset (a camera does
+not change for daylight saving time), so a camera left on summer time is corrected on both sides of the
+change. An assumed clock has none and follows the zone. The clock is written as "add this to the wall time to
+get the local time in this zone" at the reference, which is what people set on a camera.
 
 Tests: a camera set to Europe/Berlin photographing in Asia/Tokyo; a camera that stayed on summer time
 across the end of DST; a phone with correct offsets alongside a camera without.
@@ -87,6 +110,19 @@ The trip path is a function `position(t)` with provenance, built in layers:
 The result is a list of `PathSegment`s with provenance, used by maps (drawn differently per provenance)
 and by media placement.
 
+In `Jourfin.Geo.Timeline.TripPath` the order is: a manual anchor within two minutes; inside a section of a
+built track between the two points around the moment, unless the later one leads in across a gap (a cut, a
+missing piece), which is a gap and not a place; then interpolation along the geodesic between the last known
+point before and the first after when the gap is under 2 hours and 50 km; then the trip (journey, scheduled
+item with a place, night at a stay from 20:00 to 08:00). A trimmed pause keeps its start and end at the
+pause's place with their real times, so a photo taken during it lands there, measured.
+
+**Fusion runs after every change** that touches what it reads (media times and fixes, positions set by hand,
+clocks, tracks, recordings, trip snapshots), as `CommandBus.Follow`: one `UpdateFusion` command in the same
+undo step as the change, so undo takes both back and an assistant's change is fused the same way. It is
+idempotent, and tracks read only what photos give by themselves (their own fix or a position set by hand),
+so what fusion derives never changes a track.
+
 ## 6. Media placement
 
 For each media item with a usable instant:
@@ -100,6 +136,13 @@ For each media item with a usable instant:
 
 Users can drag a photo onto the map or onto a place to set a `manual` position; they can also apply a
 position to a whole burst or to all photos of a time range.
+
+Details (`MediaPlacer`, T09): a fix counts as stale when the tracks measured the trip more than 2 km (or ten
+times the fix's accuracy) away at that moment; the photo then takes the track's place and keeps its own fix
+aside (`gps` in the format), and the bell names it, so "Use its own GPS position" is one click. Neighbours
+are photos of the same camera within 30 minutes that lie within 1 km of their centre. A photo placed on a
+journey's arc (inferred with an accuracy of a kilometre or more) is not drawn as a marker by default. A
+position set by hand is never replaced by fusion; clearing it goes back to the fix or to the path.
 
 Tests: photo with GPS but a clock 9 hours off (must be caught by calibration, not placed in the sea);
 photo without GPS during a flight (placed on the arc, inferred, not drawn as a marker by default);

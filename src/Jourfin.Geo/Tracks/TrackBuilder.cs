@@ -182,7 +182,8 @@ public sealed class TrackBuilder : ITrackBuilder
     {
         var recordings = track.Recordings.Select(id => project.Recordings.FirstOrDefault(r => r.Id == id)).OfType<Recording>()
             .Select(r => (object)new { r.Id, r.Original, Points = r.Points.Count(), r.Span });
-        var media = project.Library.Where(m => m.Position is not null).Select(m => (object)new { m.Id, m.Position, m.Taken?.Instant });
+        // Only what photos give by themselves: positions fusion derives never change a track (and so never loop back).
+        var media = project.Library.Where(m => m.OwnPosition is not null).Select(m => (object)new { m.Id, Position = m.OwnPosition, m.Taken?.Instant });
         var places = project.TripSnapshots.SelectMany(t => t.Places).Select(p => (object)new { p.Id, p.Latitude, p.Longitude });
         var chapters = project.Storyboard.Chapters.Select(c => (object)new { c.Id, Media = c.Media.Value });
         var json = JsonSerializer.Serialize(new { track, recordings, media, places, chapters, Version = 1 });
@@ -248,10 +249,10 @@ public sealed class TrackBuilder : ITrackBuilder
         foreach (var w in part.Waypoints)
         {
             var photo = w.Media is { } id ? project.Library.FirstOrDefault(m => m.Id == id) : null;
-            var (lat, lon) = photo?.Position is { } p ? (p.Latitude, p.Longitude) : (w.At.Latitude, w.At.Longitude);
+            var (lat, lon) = photo?.OwnPosition is { } p ? (p.Latitude, p.Longitude) : (w.At.Latitude, w.At.Longitude);
             var time = w.Time ?? photo?.Taken?.Instant;
             // Drawn and snapped points are known by hand, never as measured.
-            points.Add(new Raw(time, lat, lon, w.Elevation ?? photo?.Position?.Altitude, Provenance.Manual, part.Id, Provenance.Manual, true));
+            points.Add(new Raw(time, lat, lon, w.Elevation ?? photo?.OwnPosition?.Altitude, Provenance.Manual, part.Id, Provenance.Manual, true));
         }
         return points;
     }
@@ -264,9 +265,9 @@ public sealed class TrackBuilder : ITrackBuilder
         if (select.Chapter is { } chapter && project.Storyboard.Chapters.FirstOrDefault(c => c.Id == chapter) is { } c) media = media.Where(m => c.Media.Value.Contains(m.Id));
         if (select.Range is { } range) media = media.Where(m => m.Taken?.Instant is { } t && t >= range.From && t < range.To);
         if (select.Camera is { } camera) media = media.Where(m => m.Camera == camera);
-        return [.. media.Where(m => m.Position is { Provenance: Provenance.Measured or Provenance.Manual })
+        return [.. media.Where(m => m.OwnPosition is not null)
             .OrderBy(m => m.Taken?.Instant ?? Instant.MaxValue).ThenBy(m => m.Id.Value)
-            .Select(m => new Raw(m.Taken?.Instant, m.Position!.Latitude, m.Position.Longitude, m.Position.Altitude, m.Position.Provenance, part.Id, Provenance.Interpolated, true))];
+            .Select(m => new Raw(m.Taken?.Instant, m.OwnPosition!.Latitude, m.OwnPosition.Longitude, m.OwnPosition.Altitude, m.OwnPosition.Provenance, part.Id, Provenance.Interpolated, true))];
     }
 
     private static List<Raw> FromLeg(LegPart part, Project project)
@@ -289,7 +290,7 @@ public sealed class TrackBuilder : ITrackBuilder
     private static GeoPosition? End(LegEnd end, Project project)
     {
         if (end.Point is { } p) return p;
-        if (end.Media is { } id && project.Library.FirstOrDefault(m => m.Id == id)?.Position is { } position) return new GeoPosition(position.Latitude, position.Longitude);
+        if (end.Media is { } id && project.Library.FirstOrDefault(m => m.Id == id)?.OwnPosition is { } position) return new GeoPosition(position.Latitude, position.Longitude);
         if (end.Place is { } place && project.TripSnapshots.SelectMany(t => t.Places).FirstOrDefault(x => x.Id == place) is { Latitude: { } lat, Longitude: { } lon }) return new GeoPosition(lat, lon);
         return null;
     }
