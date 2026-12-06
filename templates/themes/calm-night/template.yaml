@@ -17,3 +17,12 @@ colors:
   track: "#3EC6B0"
   inferred: "#7D93A7"
   drawn: "#A9A4F2"
+type:
+  display: {font: Outfit, weight: 600, size_pt: 34, tracking: -0.02, line_height: 1.1}
+  heading: {font: Plus Jakarta Sans, weight: 700, size_pt: 22, tracking: -0.02, line_height: 1.2}
+  body: {font: Plus Jakarta Sans, weight: 400, size_pt: 10.5, line_height: 1.45}
+  caption: {font: Plus Jakarta Sans, weight: 400, size_pt: 8.5, color: "@muted", line_height: 1.35}
+  serif: {font: Source Serif 4, weight: 400, size_pt: 11, line_height: 1.5}
+  handwriting: {font: Caveat, weight: 400, size_pt: 16, line_height: 1.2}
+spacing: {unit_mm: 4}
+radii: {photo_mm: 2}

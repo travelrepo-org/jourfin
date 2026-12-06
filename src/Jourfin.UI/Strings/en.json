@@ -798,5 +798,14 @@
   "SetWhenTaken": "Set when it was taken…",
   "UseOwnGps": "Use its own GPS position",
   "ClearPlacement": "Clear the placement",
-  "Selected": "selected"
+  "Selected": "selected",
+  "Cli.Help.TemplateValidate": "Check a template package: its schema, slots, parameters, map styles and fallbacks.",
+  "Cli.Help.TemplatePreview": "Write a template's gallery preview, preview.svg, into its folder.",
+  "Cli.Template.Usage": "Use: jourfin template validate <folder> or jourfin template preview <folder>.",
+  "Cli.Template.NotAPackage": "{0} is not a template package: it has no template.yaml with an id and a kind.",
+  "Cli.Template.NoPreview": "{0} is a {1}; only page and element templates have a preview.",
+  "Cli.Template.Previewed": "Wrote {0}.",
+  "Cli.Template.Valid": "{0} is valid.",
+  "Command.ReplacePage": "Change page layout",
+  "Command.SetEmbeddedTemplates": "Update templates in the project"
 }

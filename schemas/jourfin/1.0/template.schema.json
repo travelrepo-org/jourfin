@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/travelrepo-org/jourfin/schemas/jourfin/1.0/template.schema.json",
+  "title": "templates/<id>/template.yaml",
+  "description": "A template package's manifest (TEMPLATES.md §§1–8): pages, elements, themes, map styles, tile servers, presets, motion and transitions. Unknown fields are kept.",
+  "type": "object",
+  "required": ["id", "kind"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*$" },
+    "kind": { "enum": ["page", "element", "theme", "map-style", "map-tiles", "preset", "motion", "transition"] },
+    "version": { "type": "integer", "minimum": 1 },
+    "name": { "$ref": "#/$defs/names" },
+    "name_key": { "type": "string" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "enum": ["page", "element"] } } },
+      "then": {
+        "required": ["version", "name"],
+        "anyOf": [{ "required": ["layout"] }, { "required": ["variants"] }],
+        "properties": {
+          "aspects": { "oneOf": [{ "const": "any" }, { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?:[0-9]+(\\.[0-9]+)?$" } }] },
+          "time": { "enum": ["none", "optional", "required"] },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "parameters": { "type": "object", "additionalProperties": { "$ref": "#/$defs/parameter" } },
+          "layout": { "$ref": "#/$defs/layout" },
+          "variants": {
+            "type": "array", "minItems": 1,
+            "items": { "type": "object", "required": ["photos", "layout"], "properties": { "photos": { "type": "integer", "minimum": 0 }, "layout": { "$ref": "#/$defs/layout" } } }
+          },
+          "fill": { "type": "object", "properties": { "from": { "enum": ["chapter", "selection", "none"] }, "order": { "enum": ["time", "rating", "manual"] } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "preset" } } },
+      "then": {
+        "required": ["version", "output", "unit", "page_size"],
+        "properties": {
+          "output": { "type": "string" },
+          "unit": { "enum": ["mm", "px"] },
+          "page_size": { "type": "object", "required": ["width", "height"], "properties": { "width": { "type": "number", "exclusiveMinimum": 0 }, "height": { "type": "number", "exclusiveMinimum": 0 } } },
+          "bleed_mm": { "type": "number", "minimum": 0 },
+          "safe_margin_mm": { "type": "number", "minimum": 0 },
+          "spreads": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "theme" } } },
+      "then": { "required": ["colors"], "properties": { "colors": { "type": "object", "additionalProperties": { "type": "string" } } } }
+    }
+  ],
+  "$defs": {
+    "names": {
+      "type": "object", "required": ["en"],
+      "additionalProperties": { "type": "string" }
+    },
+    "length": { "oneOf": [{ "type": "number" }, { "type": "string" }] },
+    "parameter": {
+      "type": "object", "required": ["type"],
+      "properties": {
+        "type": { "enum": ["length", "number", "boolean", "color", "choice", "text"] },
+        "choices": { "type": "array", "items": { "type": "string" } },
+        "name": { "$ref": "#/$defs/names" }
+      }
+    },
+    "layout": {
+      "type": "object", "required": ["slots"],
+      "properties": {
+        "grid": {
+          "type": "object",
+          "properties": {
+            "columns": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/length" } },
+            "rows": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/length" } },
+            "gap": { "$ref": "#/$defs/length" },
+            "margin": { "$ref": "#/$defs/length" }
+          }
+        },
+        "margin": { "$ref": "#/$defs/length" },
+        "gutter_safe": { "$ref": "#/$defs/length" },
+        "slots": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object", "required": ["id", "element"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^[a-z][a-z0-9_-]*$" },
+              "element": { "enum": ["photo", "text", "map", "shape", "statistics", "elevation_profile", "calendar_grid", "group"] },
+              "area": {
+                "type": "object", "required": ["column", "row"],
+                "properties": {
+                  "column": { "type": "integer", "minimum": 1 }, "row": { "type": "integer", "minimum": 1 },
+                  "column_span": { "type": "integer", "minimum": 1 }, "row_span": { "type": "integer", "minimum": 1 }
+                }
+              },
+              "frame": {
+                "type": "object", "required": ["x", "y", "width", "height"],
+                "properties": { "x": { "$ref": "#/$defs/length" }, "y": { "$ref": "#/$defs/length" }, "width": { "$ref": "#/$defs/length" }, "height": { "$ref": "#/$defs/length" } }
+              }
+            },
+            "oneOf": [{ "required": ["area"] }, { "required": ["frame"] }]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+# A page for writing: a heading and the text (docs/TEMPLATES.md §3).
+id: jourfin.pages.text
+kind: page
+version: 1
+name: {en: Text page, de: Textseite}
+aspects: ["297:210", "210:297", "1:1"]
+time: optional
+tags: [text]
+layout:
+  gutter_safe: 8mm
+  grid:
+    columns: [1fr]
+    rows: [auto, 1fr]
+    gap: 6mm
+    margin: 20mm
+  slots:
+    - {id: heading, element: text, area: {column: 1, row: 1}, text: "", style: {role: heading}}
+    - {id: body, element: text, area: {column: 1, row: 2}, text: "", style: {role: body}}
+fill:
+  from: none

@@ -119,7 +119,7 @@ public static class ProjectFile
         using var archive = OpenArchive(path);
         var (version, docs, raw) = ReadDocuments(archive, migrations, cancellation);
         var diagnostics = new List<Diagnostic>();
-        var project = Read(docs, path);
+        var project = Read(docs, path) with { Templates = ReadTemplates(archive, path) };
         var unknownFeatures = project.Manifest.Features.Where(f => !KnownFeatures.Contains(f)).ToList();
         if (unknownFeatures.Count > 0) diagnostics.Add(Diagnostic.Warning(FormatCodes.UnknownFeature, project.Id.Value, FormatCodes.Key(FormatCodes.UnknownFeature), string.Join(", ", unknownFeatures)));
         var origin = new ProjectOrigin(path, version, raw is null ? new Dictionary<string, (byte[], object)>() : Sections(project, raw));
@@ -318,6 +318,26 @@ public static class ProjectFile
         }
     }
 
+    /// <summary>
+    /// The embedded template packages: every entry under <c>templates/&lt;id&gt;/</c>, read as UTF-8 text, grouped by id. They are
+    /// kept as they are; one Jourfin cannot read (another tool's) is simply not used.
+    /// </summary>
+    private static ValueList<EmbeddedTemplate> ReadTemplates(ZipArchive archive, string path)
+    {
+        var groups = archive.Entries
+            .Where(e => e.FullName.StartsWith(Layout.Templates, StringComparison.Ordinal) && !e.FullName.EndsWith('/') && e.FullName.IndexOf('/', Layout.Templates.Length) > Layout.Templates.Length)
+            .GroupBy(e => e.FullName[Layout.Templates.Length..e.FullName.IndexOf('/', Layout.Templates.Length)], StringComparer.Ordinal);
+        var result = new List<EmbeddedTemplate>();
+        foreach (var group in groups.OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            var prefix = Layout.Templates + group.Key + "/";
+            var files = group.Select(e => new TemplateFile(e.FullName[prefix.Length..], Encoding.UTF8.GetString(ReadBytes(e))))
+                .OrderBy(f => f.Path == "template.yaml" ? 0 : 1).ThenBy(f => f.Path, StringComparer.Ordinal).ToValueList();
+            result.Add(new EmbeddedTemplate(group.Key, files));
+        }
+        return result.ToValueList();
+    }
+
     private static bool IsIn(string name, string folder) =>
         name.StartsWith(folder, StringComparison.Ordinal) && name.IndexOf('/', folder.Length) < 0;
 
@@ -409,6 +429,15 @@ public static class ProjectFile
                         written += bytes.Length;
                         options.Progress?.Report((double)written / total);
                     }
+                    foreach (var template in project.Templates)
+                    {
+                        foreach (var part in template.Files)
+                        {
+                            var bytes = Encoding.UTF8.GetBytes(part.Text);
+                            WriteEntry(archive, Layout.Templates + template.Id + "/" + part.Path, CompressionLevel.Optimal, bytes);
+                            written += bytes.Length;
+                        }
+                    }
                     foreach (var entry in UnknownDocuments(source, documents).Concat(UnknownEntries(source)))
                     {
                         using var input = entry.Open();
@@ -444,10 +473,11 @@ public static class ProjectFile
 
     private static bool IsKnownDocument(string name) => name is Layout.Manifest or Layout.Project or Layout.Media or Layout.Storyboard;
 
-    /// <summary>Entries this version does not write and does not know, such as embedded templates: copied as they are.</summary>
+    /// <summary>Entries this version does not write and does not know, such as a tool's files: copied as they are.</summary>
     private static IEnumerable<ZipArchiveEntry> UnknownEntries(ZipArchive? source) =>
         source is null ? [] : source.Entries.Where(e => e.FullName != Layout.MimeType && !IsDocument(e.FullName)
-            && !e.FullName.StartsWith(Layout.Assets, StringComparison.Ordinal) && !e.FullName.StartsWith(Layout.Cache, StringComparison.Ordinal));
+            && !e.FullName.StartsWith(Layout.Assets, StringComparison.Ordinal) && !e.FullName.StartsWith(Layout.Cache, StringComparison.Ordinal)
+            && !e.FullName.StartsWith(Layout.Templates, StringComparison.Ordinal));
 
     private sealed record PlannedAsset(ContentHash Hash, long Length, Func<Stream> Open);
 
@@ -546,9 +576,10 @@ public static class ProjectFile
         {
             using var archive = OpenArchive(path);
             var (_, docs, _) = ReadDocuments(archive, migrations, cancellation);
+            var templates = ReadTemplates(archive, path);
             var schemaProblems = Schemas.Validate(docs);
             if (schemaProblems.Any(d => d.Severity == Severity.Error)) return schemaProblems;
-            var project = Read(docs, path);
+            var project = Read(docs, path) with { Templates = templates };
             var assets = archive.Entries.Select(e => Layout.AssetHash(e.FullName)).OfType<ContentHash>().ToHashSet();
             return [.. schemaProblems, .. Semantics.Check(project, assets, docs)];
         }

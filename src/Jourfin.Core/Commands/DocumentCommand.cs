@@ -106,6 +106,8 @@ public sealed record Applied(Project Document, DocumentCommand Inverse, ValueLis
 [JsonDerivedType(typeof(AddPage), "add_page")]
 [JsonDerivedType(typeof(RemovePage), "remove_page")]
 [JsonDerivedType(typeof(MovePage), "move_page")]
+[JsonDerivedType(typeof(ReplacePage), "replace_page")]
+[JsonDerivedType(typeof(SetEmbeddedTemplates), "set_embedded_templates")]
 [JsonDerivedType(typeof(AddElement), "add_element")]
 [JsonDerivedType(typeof(RemoveElement), "remove_element")]
 [JsonDerivedType(typeof(CommandGroup), "group")]

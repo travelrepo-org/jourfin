@@ -1,0 +1,12 @@
+# Printing at home: A4 landscape without bleed, single pages (docs/OUTPUTS.md §2).
+id: jourfin.presets.home-a4
+kind: preset
+version: 1
+output: photobook
+name: {en: A4 landscape for printing at home, de: A4 quer zum Drucken zu Hause}
+unit: mm
+page_size: {width: 297, height: 210}
+bleed_mm: 0
+safe_margin_mm: 5
+spreads: false
+notes: {en: "Print double-sided, flipping on the short edge.", de: "Beidseitig drucken, an der kurzen Kante wenden."}

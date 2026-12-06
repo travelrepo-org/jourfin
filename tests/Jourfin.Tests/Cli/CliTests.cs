@@ -220,4 +220,25 @@ public sealed class CliTests : IDisposable
         Assert.Equal(2, Run("new", "x.jourfin", "--name", "Nara", "--storage", "cloud").Exit);
         Assert.Equal(2, RunWith(new() { ["JOURFIN_DESKTOP"] = _temp.File("missing-desktop") }, "--open", Sample("minimal.jourfin")).Exit);
     }
+
+    [Fact]
+    public void ATemplatePackageIsValidatedAndPreviewed()
+    {
+        using var temp = new TempFolder();
+        var folder = Path.Combine(temp.Path, "broken");
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "template.yaml"), "id: alex.pages.broken\nkind: page\nversion: 1\nname: {en: Broken}\nlayout:\n  grid: {columns: [1fr], rows: [1fr]}\n  slots:\n    - {id: one, element: photo, area: {column: 2, row: 1}}\n");
+        var (exit, output, _) = Run("template", "validate", folder, "--verbose");
+        Assert.Equal(1, exit);
+        Assert.Contains("[one]", output, StringComparison.Ordinal);
+        Assert.Contains("template.area", output, StringComparison.Ordinal);
+
+        var text = Path.Combine(FormatSupport.Root, "templates", "pages", "text");
+        Assert.Equal(0, Run("template", "validate", text).Exit);
+        var copy = Path.Combine(temp.Path, "text");
+        Directory.CreateDirectory(copy);
+        File.Copy(Path.Combine(text, "template.yaml"), Path.Combine(copy, "template.yaml"));
+        Assert.Equal(0, Run("template", "preview", copy).Exit);
+        Assert.Equal(File.ReadAllText(Path.Combine(text, "preview.svg")), File.ReadAllText(Path.Combine(copy, "preview.svg")));
+    }
 }

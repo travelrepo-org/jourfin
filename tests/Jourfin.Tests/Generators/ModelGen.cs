@@ -266,6 +266,8 @@ public static class ModelGen
                                 Anchors = [new PhotoAnchor(items[0].Id, created), new PhotoAnchor(items[^1].Id, null, projectId)] },
                         ],
                         DeclinedTracks = portable ? [] : ["join:" + projectId.ToString("D")],
+                        // An embedded template, with a file beside its manifest and text that needs quoting.
+                        Templates = portable ? [] : [new EmbeddedTemplate("alex.pages.notes", [new TemplateFile("template.yaml", "id: alex.pages.notes\nkind: page\nversion: 2\nname: {en: Notes, de: Notizen}\nlayout:\n  slots:\n    - {id: body, element: text, frame: {x: 0, y: 0, width: 100%, height: 100%}}\n"), new TemplateFile("README.md", "Notes ü: \"quoted\"\n")])],
                         Storyboard = new Storyboard(chapters.DistinctBy(c => c.Id).ToValueList()),
                         Productions = productions.DistinctBy(p => p.Id).ToValueList(),
                         Privacy = portable ? PrivacySettings.Default : new PrivacySettings([], 100),

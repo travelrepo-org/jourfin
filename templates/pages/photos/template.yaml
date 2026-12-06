@@ -1,0 +1,56 @@
+# One to four photos on a page; the filler takes the variant for the photos it has (docs/TEMPLATES.md §3).
+id: jourfin.pages.photos
+kind: page
+version: 1
+name: {en: Photos, de: Fotos}
+aspects: ["297:210", "210:297", "1:1"]
+time: optional
+tags: [photos]
+parameters:
+  gap:
+    type: length
+    default: 5mm
+    min: 0mm
+    max: 20mm
+    name: {en: Gap between pictures, de: Abstand zwischen Bildern}
+variants:
+  - photos: 1
+    layout:
+      gutter_safe: 8mm
+      grid: {columns: [1fr], rows: [1fr, auto], gap: "{{gap}}", margin: 12mm}
+      slots:
+        - {id: one, element: photo, area: {column: 1, row: 1}, mask: rounded}
+        - id: caption
+          element: text
+          area: {column: 1, row: 2}
+          text: "{{media.caption}}"
+          fallback: ""
+          media_from: one
+          style: {role: caption}
+  - photos: 2
+    layout:
+      gutter_safe: 8mm
+      grid: {columns: [1fr, 1fr], rows: [1fr], gap: "{{gap}}", margin: 12mm}
+      slots:
+        - {id: left, element: photo, area: {column: 1, row: 1}, mask: rounded, prefer: {orientation: portrait}}
+        - {id: right, element: photo, area: {column: 2, row: 1}, mask: rounded, prefer: {orientation: portrait}}
+  - photos: 3
+    layout:
+      gutter_safe: 8mm
+      grid: {columns: [2fr, 1fr], rows: [1fr, 1fr], gap: "{{gap}}", margin: 12mm}
+      slots:
+        - {id: large, element: photo, area: {column: 1, row: 1, row_span: 2}, mask: rounded, prefer: {orientation: landscape, rating: high}}
+        - {id: top, element: photo, area: {column: 2, row: 1}, mask: rounded}
+        - {id: bottom, element: photo, area: {column: 2, row: 2}, mask: rounded}
+  - photos: 4
+    layout:
+      gutter_safe: 8mm
+      grid: {columns: [1fr, 1fr], rows: [1fr, 1fr], gap: "{{gap}}", margin: 12mm}
+      slots:
+        - {id: one, element: photo, area: {column: 1, row: 1}, mask: rounded}
+        - {id: two, element: photo, area: {column: 2, row: 1}, mask: rounded}
+        - {id: three, element: photo, area: {column: 1, row: 2}, mask: rounded}
+        - {id: four, element: photo, area: {column: 2, row: 2}, mask: rounded}
+fill:
+  from: chapter
+  order: time

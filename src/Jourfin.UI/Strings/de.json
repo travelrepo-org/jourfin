@@ -798,5 +798,14 @@
   "SetWhenTaken": "Aufnahmezeit angeben …",
   "UseOwnGps": "Eigene GPS-Position verwenden",
   "ClearPlacement": "Platzierung aufheben",
-  "Selected": "ausgewählt"
+  "Selected": "ausgewählt",
+  "Cli.Help.TemplateValidate": "Ein Vorlagenpaket prüfen: Schema, Slots, Parameter, Kartenstile und Ersatztexte.",
+  "Cli.Help.TemplatePreview": "Die Galerievorschau einer Vorlage, preview.svg, in ihren Ordner schreiben.",
+  "Cli.Template.Usage": "Aufruf: jourfin template validate <Ordner> oder jourfin template preview <Ordner>.",
+  "Cli.Template.NotAPackage": "{0} ist kein Vorlagenpaket: Es hat keine template.yaml mit id und kind.",
+  "Cli.Template.NoPreview": "{0} ist vom Typ {1}; nur Seiten- und Elementvorlagen haben eine Vorschau.",
+  "Cli.Template.Previewed": "{0} geschrieben.",
+  "Cli.Template.Valid": "{0} ist gültig.",
+  "Command.ReplacePage": "Seitenlayout ändern",
+  "Command.SetEmbeddedTemplates": "Vorlagen im Projekt aktualisieren"
 }

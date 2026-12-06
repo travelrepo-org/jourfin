@@ -40,6 +40,9 @@ public static partial class Layout
     /// <summary>The asset store.</summary>
     public const string Assets = "assets/";
 
+    /// <summary>The folder of embedded template packages, one folder per template id.</summary>
+    public const string Templates = "templates/";
+
     /// <summary>Derived data that may be dropped; not carried over by a save.</summary>
     public const string Cache = "cache/";
 

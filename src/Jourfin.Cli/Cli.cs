@@ -89,6 +89,7 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
             "new" => await NewAsync(operands, cancellation),
             "info" => await InfoAsync(operands, cancellation),
             "validate" => await ValidateAsync(operands, cancellation),
+            "template" => Template(operands),
             "--mcp" => Later("0.4", "--mcp"),
             "--from-trip" => Later("0.2", "--from-trip"),
             "--open" => Open(operands),
@@ -251,6 +252,59 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
         return code;
     }
 
+    /// <summary>
+    /// <c>jourfin template validate &lt;folder&gt;</c> checks a template package against its schema and the semantic checks
+    /// (TEMPLATES.md §10); <c>jourfin template preview &lt;folder&gt;</c> writes its gallery preview <c>preview.svg</c>.
+    /// </summary>
+    private int Template(List<string> operands)
+    {
+        if (operands.Count != 2 || operands[0] is not ("validate" or "preview")) return Usage(_s["Cli.Template.Usage"]);
+        var folder = operands[1];
+        if (Jourfin.Templates.TemplateCatalog.ReadPackage(folder, Jourfin.Templates.TemplateOrigin.User) is not { } package)
+        {
+            error.WriteLine(_s.Format("Cli.Template.NotAPackage", folder));
+            return Exit.NotAProject;
+        }
+        if (operands[0] == "preview")
+        {
+            if (package.Kind is not ("page" or "element"))
+            {
+                error.WriteLine(_s.Format("Cli.Template.NoPreview", package.Id, package.Kind));
+                return Exit.Usage;
+            }
+            var file = Path.Combine(folder, "preview.svg");
+            File.WriteAllText(file, Jourfin.Templates.TemplateChecks.Preview(Jourfin.Templates.PageTemplate.From(package)));
+            if (!_quiet) output.WriteLine(_s.Format("Cli.Template.Previewed", file));
+            return Exit.Done;
+        }
+        var problems = new List<(string Code, string? Slot, string Message)>();
+        try
+        {
+            var json = Jourfin.Format.Schemas.ToJson(Jourfin.Format.Yaml.YamlTree.Parse(package.Files["template.yaml"]))!;
+            problems.AddRange(Jourfin.Format.Schemas.Check("template", json).Select(f => ("template.schema", (string?)null, f)));
+        }
+        catch (Jourfin.Format.Yaml.ProjectFormatException e)
+        {
+            problems.Add(("template.schema", null, e.Message));
+        }
+        problems.AddRange(Jourfin.Templates.TemplateChecks.Check(package).Select(p => (p.Code, p.Slot, p.Message)));
+        if (_json)
+        {
+            WriteJson(new JsonObject
+            {
+                ["id"] = package.Id,
+                ["valid"] = problems.Count == 0,
+                ["problems"] = new JsonArray(problems.Select(p => (JsonNode)new JsonObject { ["code"] = p.Code, ["slot"] = p.Slot, ["message"] = p.Message }).ToArray()),
+            });
+        }
+        else
+        {
+            foreach (var p in problems) output.WriteLine($"{Label(Severity.Error)} {(p.Slot is null ? "" : $"[{p.Slot}] ")}{p.Message}{(_verbose ? $" [{p.Code}]" : "")}");
+            if (problems.Count == 0 && !_quiet) output.WriteLine(_s.Format("Cli.Template.Valid", package.Id));
+        }
+        return problems.Count == 0 ? Exit.Done : Exit.Problems;
+    }
+
     private int Later(string version, string argument)
     {
         error.WriteLine(_s.Format("Cli.ComesLater", argument, version));
@@ -289,6 +343,10 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
         $"      {_s["Cli.Help.Info"]}",
         $"  validate <file> [--json]",
         $"      {_s["Cli.Help.Validate"]}",
+        $"  template validate <folder> [--json]",
+        $"      {_s["Cli.Help.TemplateValidate"]}",
+        $"  template preview <folder>",
+        $"      {_s["Cli.Help.TemplatePreview"]}",
         "",
         _s["Cli.Help.Options"],
         $"  --lang en|de   {_s["Cli.Help.Lang"]}",

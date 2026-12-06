@@ -1,5 +1,5 @@
-# The default theme in Jourfold's palette (docs/BRAND.md, docs/TEMPLATES.md §5). Only the colours exist so far;
-# type, spacing and radii come with the page templates in 0.3.
+# The default theme in Jourfold's palette (docs/BRAND.md, docs/TEMPLATES.md §5): colours, the type scale with the
+# bundled fonts (OPEN_QUESTIONS #51), spacing and radii.
 id: jourfin.themes.calm
 kind: theme
 version: 1
@@ -19,3 +19,12 @@ colors:
   inferred: "#76889A"
   drawn: "#5A55B5"
 dark_variant: jourfin.themes.calm-night
+type:
+  display: {font: Outfit, weight: 600, size_pt: 34, tracking: -0.02, line_height: 1.1}
+  heading: {font: Plus Jakarta Sans, weight: 700, size_pt: 22, tracking: -0.02, line_height: 1.2}
+  body: {font: Plus Jakarta Sans, weight: 400, size_pt: 10.5, line_height: 1.45}
+  caption: {font: Plus Jakarta Sans, weight: 400, size_pt: 8.5, color: "@muted", line_height: 1.35}
+  serif: {font: Source Serif 4, weight: 400, size_pt: 11, line_height: 1.5}
+  handwriting: {font: Caveat, weight: 400, size_pt: 16, line_height: 1.2}
+spacing: {unit_mm: 4}
+radii: {photo_mm: 2}

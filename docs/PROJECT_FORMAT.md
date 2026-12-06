@@ -505,6 +505,14 @@ Templates used by a production are copied into `templates/<id>/` with their vers
 a newer built-in template of the same id uses its own copy until the user chooses "Update template", so a
 file renders the same wherever it is opened. See TEMPLATES.md.
 
+What counts as used: the page templates of every page, each production's preset, the theme templates and the
+map styles of map elements. Jourfin copies a template in when a change starts using it and drops it when nothing
+uses it any more, in the same undo step as the change. A package holds text files only (`template.yaml`, SVG
+decorations, Markdown); the gallery preview is not copied, since it is made from the manifest. A package another
+tool put there, or one Jourfin cannot read, is kept as it is and simply not used; it does not make the file
+invalid (`jourfin template validate` says what is wrong with a package). Since 0.3; Jourfin 0.2 keeps
+`templates/` as entries it does not know, so nothing is lost.
+
 ## 6. Schema and validation
 
 JSON Schema 2020-12 documents in `schemas/jourfin/1.0/` constrain each YAML file. Validation steps:
@@ -575,6 +583,7 @@ their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 | `recordings` | One recording per format Jourfin reads (GPX, FIT, TCX, KML, KMZ, GeoJSON, a Dawarich export, an OwnTracks `.rec` file, one day of a Google location history), each a short walk at another place and day of the sample trip, with its original in the asset store and its suggested track. |
 | `older-version-track` | A 1.0 file with two tracks as 1.0 wrote them (points in `document/tracks/`): one from a watch with its GPX original and a field this version does not know, one in two segments. |
 | `older-version-track-migrated` | What the 1.0 → 1.1 step makes of `older-version-track`, saved as 1.1: a recording and a track with one recording part each, the ids derived from the track's. `MigrationPairTests` checks that the step gives exactly these bytes. |
+| `embedded-templates` | A photo book whose pages come from built-in templates (a text page someone wrote, a trip summary), with the templates, the preset and the map style it uses copied into `templates/<id>/` (§5). |
 | `clocks` | Clocks and places (GEO.md §§3–6): a camera on German summer time in Kyoto calibrated against a walk (offset, zone, residual, reference), a phone with `taken.offset` whose stale fix is kept in `gps` while the walk gives its place, a camera dated by two anchors with its drift, and a photo placed by hand. Fusing it again changes nothing. |
 
 The three trip fixtures are written by `TripProjectFixtures` from the TravelRepo trips the tests build
@@ -599,6 +608,9 @@ editing, validates it, saves it and reads it back with every value; each release
 
 ## 9. Format changelog
 
+- 1.1, since 0.3: embedded templates are read and written (§5), fixture
+  `embedded-templates`. The container layout of `templates/` was specified from 1.0; older versions keep the
+  entries unchanged, so the format version stays 1.1.
 - 1.1 (0.2): `document/recordings/` (imported recordings, `type: recording`, from T05) and track recipes in
   `document/tracks/` (`type: track` with parts, joins and filters, T06); `declined_tracks` in `project.yaml`.
   The 1.0 → 1.1 migration turns a 1.0 `type: track` document (points) into a recording and a track of the same id

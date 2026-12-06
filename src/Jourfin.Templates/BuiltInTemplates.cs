@@ -10,6 +10,36 @@ public static class BuiltInTemplates
 
     private static readonly Lazy<IReadOnlyDictionary<string, YamlMappingNode>> Manifests = new(Load);
 
+    private static readonly Lazy<IReadOnlyDictionary<string, TemplatePackage>> Folders = new(LoadPackages);
+
+    /// <summary>The built-in packages with all their text files, by id.</summary>
+    public static IReadOnlyDictionary<string, TemplatePackage> Packages => Folders.Value;
+
+    /// <summary>Each built-in template folder as a package: every resource under the folder of a <c>template.yaml</c>.</summary>
+    private static IReadOnlyDictionary<string, TemplatePackage> LoadPackages()
+    {
+        var assembly = typeof(BuiltInTemplates).Assembly;
+        var names = assembly.GetManifestResourceNames().Where(n => n.StartsWith(Prefix, StringComparison.Ordinal))
+            .Select(n => (Resource: n, Path: n[Prefix.Length..].Replace('\\', '/'))).ToList();
+        var result = new Dictionary<string, TemplatePackage>(StringComparer.Ordinal);
+        foreach (var manifest in names.Where(n => n.Path.EndsWith("/template.yaml", StringComparison.Ordinal)))
+        {
+            var folder = manifest.Path[..^"template.yaml".Length];
+            // Only the files of this folder, not of a package nested deeper.
+            var files = names.Where(n => n.Path.StartsWith(folder, StringComparison.Ordinal)
+                    && !names.Any(o => o.Path.EndsWith("/template.yaml", StringComparison.Ordinal) && o.Path != manifest.Path && o.Path.Length > manifest.Path.Length
+                        && n.Path.StartsWith(o.Path[..^"template.yaml".Length], StringComparison.Ordinal) && o.Path[..^"template.yaml".Length].StartsWith(folder, StringComparison.Ordinal)))
+                .ToDictionary(n => n.Path[folder.Length..], n =>
+                {
+                    using var stream = assembly.GetManifestResourceStream(n.Resource)!;
+                    using var reader = new StreamReader(stream);
+                    return reader.ReadToEnd();
+                }, StringComparer.Ordinal);
+            if (TemplatePackage.From(files, TemplateOrigin.BuiltIn) is { } package) result[package.Id] = package;
+        }
+        return result;
+    }
+
     /// <summary>The manifests of all built-in templates, by id.</summary>
     public static IReadOnlyDictionary<string, YamlMappingNode> All => Manifests.Value;
 
@@ -68,12 +98,37 @@ public static class BuiltInTemplates
         Text(node, key) is { } t && double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : null;
 }
 
-/// <summary>A theme's colours, referenced as <c>@name</c> by styles and templates (docs/TEMPLATES.md §5).</summary>
+/// <summary>A role of the type scale, such as <c>heading</c>.</summary>
+/// <param name="Font">The font family.</param>
+/// <param name="Weight">The weight, 100 to 900.</param>
+/// <param name="SizePt">The size in points.</param>
+/// <param name="Color">A colour or token, or null for the text colour.</param>
+/// <param name="Tracking">Letter spacing in em.</param>
+/// <param name="LineHeight">Line height as a multiple of the size.</param>
+public sealed record TypeRole(string Font, int Weight, double SizePt, string? Color, double Tracking, double LineHeight);
+
+/// <summary>A theme's colours, referenced as <c>@name</c> by styles and templates, and its type scale (docs/TEMPLATES.md §5).</summary>
 /// <param name="Id">The theme's id.</param>
 /// <param name="Colors">Colours by token, as <c>#RRGGBB</c> or <c>#AARRGGBB</c>.</param>
 /// <param name="DarkVariant">The id of its dark variant, if any.</param>
 public sealed record Theme(string Id, IReadOnlyDictionary<string, string> Colors, string? DarkVariant)
 {
+    /// <summary>The type roles by name: <c>heading</c>, <c>body</c>, <c>caption</c> and any the theme adds.</summary>
+    public IReadOnlyDictionary<string, TypeRole> Type { get; init; } = new Dictionary<string, TypeRole>();
+
+    /// <summary>The spacing unit in millimetres.</summary>
+    public double SpacingMm { get; init; } = 4;
+
+    /// <summary>The corner radius of photos in millimetres.</summary>
+    public double PhotoRadiusMm { get; init; }
+
+    /// <summary>The font families the theme needs.</summary>
+    public IReadOnlyList<string> Fonts => [.. Type.Values.Select(t => t.Font).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>A type role, else <c>body</c>, else a plain default.</summary>
+    /// <param name="role">The role's name.</param>
+    public TypeRole Role(string? role) => Type.GetValueOrDefault(role ?? "body") ?? Type.GetValueOrDefault("body") ?? new TypeRole("Plus Jakarta Sans", 400, 10.5, null, 0, 1.35);
+
     /// <summary>A colour: a token such as <c>@map-land</c> resolved through the theme, or a literal colour; null for <c>none</c> or an unknown token.</summary>
     /// <param name="value">The value from a style.</param>
     public string? Resolve(string? value) => value switch
@@ -90,7 +145,19 @@ public sealed record Theme(string Id, IReadOnlyDictionary<string, string> Colors
         {
             foreach (var (k, v) in map.Children) colors[((YamlScalarNode)k).Value!] = ((YamlScalarNode)v).Value!;
         }
-        return new Theme(BuiltInTemplates.Text(m, "id")!, colors, BuiltInTemplates.Text(m, "dark_variant"));
+        var type = new Dictionary<string, TypeRole>(StringComparer.Ordinal);
+        if (m.Children.TryGetValue(new YamlScalarNode("type"), out var t) && t is YamlMappingNode roles)
+        {
+            foreach (var (k, v) in roles.Children)
+            {
+                if (v is not YamlMappingNode r) continue;
+                type[((YamlScalarNode)k).Value!] = new TypeRole(BuiltInTemplates.Text(r, "font") ?? "Plus Jakarta Sans", (int)(BuiltInTemplates.Number(r, "weight") ?? 400),
+                    BuiltInTemplates.Number(r, "size_pt") ?? 10.5, BuiltInTemplates.Text(r, "color"), BuiltInTemplates.Number(r, "tracking") ?? 0, BuiltInTemplates.Number(r, "line_height") ?? 1.35);
+            }
+        }
+        var spacing = m.Children.TryGetValue(new YamlScalarNode("spacing"), out var sp) && sp is YamlMappingNode spm ? BuiltInTemplates.Number(spm, "unit_mm") : null;
+        var radius = m.Children.TryGetValue(new YamlScalarNode("radii"), out var ra) && ra is YamlMappingNode ram ? BuiltInTemplates.Number(ram, "photo_mm") : null;
+        return new Theme(BuiltInTemplates.Text(m, "id")!, colors, BuiltInTemplates.Text(m, "dark_variant")) { Type = type, SpacingMm = spacing ?? 4, PhotoRadiusMm = radius ?? 0 };
     }
 }
 

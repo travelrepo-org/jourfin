@@ -54,6 +54,12 @@ public sealed record Project : IEntity
     /// <summary>Clock offsets per camera or device.</summary>
     public ValueList<ClockOffset> Clocks { get; init; } = [];
 
+    /// <summary>
+    /// The templates the project's productions use, copied into the file so it renders the same anywhere
+    /// (PROJECT_FORMAT §5, TEMPLATES.md §9); a project's copy wins over a newer built-in one until "Update template".
+    /// </summary>
+    public ValueList<EmbeddedTemplate> Templates { get; init; } = [];
+
     /// <summary>The plan: chapters with their chosen and suggested media.</summary>
     public Storyboard Storyboard { get; init; } = Storyboard.Empty;
 
@@ -137,3 +143,23 @@ public sealed record PrivacySettings(ValueList<Guid> HidePlaces, int RoundCoordi
     /// <summary>Nothing hidden, exact coordinates.</summary>
     public static PrivacySettings Default { get; } = new([], 0);
 }
+
+/// <summary>A template package copied into a project: its id and text files (TEMPLATES.md §1).</summary>
+/// <param name="Id">The template id, such as <c>jourfin.pages.two-photos</c>.</param>
+/// <param name="Files">Its files by path inside the package, <c>template.yaml</c> first; template packages hold text only (YAML, SVG, Markdown).</param>
+public sealed partial record EmbeddedTemplate(string Id, ValueList<TemplateFile> Files)
+{
+    /// <summary>The manifest's text.</summary>
+    public string Manifest => Files.FirstOrDefault(f => f.Path == "template.yaml")?.Text ?? "";
+
+    /// <summary>The version its manifest states, or 0 when it states none Jourfin reads (another tool's package).</summary>
+    public int Version => VersionLine().Match(Manifest) is { Success: true } m && int.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : 0;
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^version:\s*([0-9]+)\s*(#.*)?$", System.Text.RegularExpressions.RegexOptions.Multiline)]
+    private static partial System.Text.RegularExpressions.Regex VersionLine();
+}
+
+/// <summary>One file of a template package.</summary>
+/// <param name="Path">Its path inside the package, with forward slashes.</param>
+/// <param name="Text">Its text.</param>
+public sealed record TemplateFile(string Path, string Text);

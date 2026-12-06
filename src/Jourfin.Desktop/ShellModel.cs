@@ -222,6 +222,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     private void Attach(ProjectWorkspace workspace)
     {
+        workspace.Templates = Templates;
         Workspace = workspace;
         AttachTrips();
         Selection = null;
@@ -516,6 +517,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         autosave.Stop();
         imports?.Cancel();
         editorTiles?.Dispose();
+        templateWatcher?.Dispose();
         DetachTrips();
         Workspace?.Dispose();
         Workspace = null;

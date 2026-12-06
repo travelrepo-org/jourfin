@@ -1,0 +1,13 @@
+# A generic book size with 3 mm bleed; print services' own sizes are presets people make (docs/TEMPLATES.md §6).
+id: jourfin.presets.square-30
+kind: preset
+version: 1
+output: photobook
+name: {en: Square 30 cm, de: Quadratisch 30 cm}
+unit: mm
+page_size: {width: 300, height: 300}
+bleed_mm: 3
+safe_margin_mm: 8
+spreads: true
+spine_mm: {base: 2, per_page: 0.1}
+cover: {wrap_mm: 15, template: jourfin.pages.cover}
