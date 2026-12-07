@@ -46,7 +46,7 @@ public sealed class FreeOrderTests
             var (bitmap, problems) = PageRenderer.Render(context, production.Pages[i], 300);
             using (bitmap)
             {
-                Assert.Empty(problems.Where(p => p.Code != "text.overflow"));
+                Assert.DoesNotContain(problems, p => p.Code != "text.overflow");
                 RenderSupport.Matches(bitmap, $"{name}/page-{i + 1:00}");
             }
         }
