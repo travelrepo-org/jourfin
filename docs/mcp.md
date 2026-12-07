@@ -51,9 +51,10 @@ Reading:
 | `read_guide` | The agent guide (`skills/jourfin/SKILL.md`): concepts, units, templates, how to work well. |
 | `get_project` | Title, linked trips, sources, cameras with clock basis, counts, outputs (productions) by kind, problems, unsaved changes, mode. |
 | `get_timeline` | Days with schedule items, track coverage, photo counts, unplaced photos, provenance summary. |
-| `list_media` | Library media with id, time, place name, provenance, rating, tags, caption, chapters and pages that use it; filters by day, chapter, place and radius, camera, text, unused. |
+| `list_media` | Library media with id, time, place, provenance, rating, tags, caption, chapters and pages that use it; filters by day or date range, chapter, place and radius, camera, text, unused, minimum rating, kind (photo, video, 360, live), without time or place, time of day, provenance; paged with `offset` and `limit`. |
 | `search_sources` | The source catalogue (not yet imported) with the import browser's filters: date range, place and radius, camera, source, kind, suggested-for-trip. |
-| `get_media` | One item in full, including suggestion reasons and near-duplicates. |
+| `get_media` | One item in full, including suggestion reasons. |
+| `view_media` | Pictures of library items from the local thumbnails: one large, or up to 16 as a contact sheet labelled by number and id. Nothing is downloaded. |
 | `get_storyboard` | Chapters with chosen and candidate media. |
 | `list_templates` | Templates by kind with parameters and supported aspects. |
 | `get_production` | A production with its pages, elements and bindings. |
