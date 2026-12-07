@@ -55,6 +55,31 @@ public sealed partial class Dialogs
         var source = Combo(s["Source"], [new("", s["AllSources"]), .. browser.Sources.Select(x => new Choice(x.Id.Value.ToString(), x.Name))]);
         if (browser.Filter.Source is { } only) source.SelectedIndex = browser.Sources.ToList().FindIndex(x => x.Id.Value == only) + 1;
         var kind = Combo(s["Kind"], [new("", s["PhotosAndVideos"]), new("photos", s["PhotosOnly"]), new("videos", s["VideosOnly"])]);
+        var rating = Combo(s["Rating"], [new("", s["AnyRating"]), new("fav", s["FavoritesOnly"]), .. Enumerable.Range(1, 5).Select(n => new Choice(n.ToString(System.Globalization.CultureInfo.InvariantCulture), s.Format("StarsOrMore", n)))]);
+        var order = Combo(s["Order"], [new("best", s["BestFirst"]), new("time", s["ByTime"])]);
+        order.SelectedIndex = browser.BestFirst ? 0 : 1;
+
+        // A place by clicking the map: where the catalogue's photos are, as dots; Enter or Space picks the centre.
+        var pickMap = new MapView { Height = 150, Crosshair = true, FitPadding = 10, FitMinimumDegrees = 0.05 };
+        AutomationProperties.SetName(pickMap, s["PickPlaceOnMap"]);
+        void MapContent()
+        {
+            var dots = browser.All.Where(i => i.Latitude is not null && i.Longitude is not null).Select(i => new GeoPoint(i.Latitude!.Value, i.Longitude!.Value)).ToList();
+            var tripPlaces = project.TripSnapshots.SelectMany(t => t.Places).Where(p => p.Latitude is not null).Select(p => new GeoPoint(p.Latitude!.Value, p.Longitude!.Value));
+            pickMap.Markers = [.. dots.Take(2000).Select(d => new Jourfin.Rendering.Maps.MapMarker(d, false))];
+            pickMap.Content = Jourfin.Geo.GeoBounds.Of(dots.Count > 0 ? dots : tripPlaces) ?? new Jourfin.Geo.GeoBounds(-50, -170, 72, 190);
+            pickMap.Fit();
+        }
+        pickMap.Clicked += (_, click) =>
+        {
+            var id = click.At.Latitude.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture) + "|" + click.At.Longitude.ToString("0.#####", System.Globalization.CultureInfo.InvariantCulture);
+            places.RemoveAll(c => c.Id.StartsWith("map:", StringComparison.Ordinal));
+            var picked = new Choice("map:" + id, s.Format("PickedOnMap", click.At.Latitude.ToString("0.###", s.Culture), click.At.Longitude.ToString("0.###", s.Culture)));
+            places.Add(picked);
+            place.ItemsSource = null;
+            place.ItemsSource = places;
+            place.SelectedItem = picked;
+        };
         var hide = new ToggleSwitch { IsChecked = browser.Filter.HideImported, OnContent = null, OffContent = null };
         AutomationProperties.SetName(hide, s["HideImported"]);
 
@@ -68,14 +93,16 @@ public sealed partial class Dialogs
             if (place.SelectedItem is Choice { Id: "trip" }) near = CatalogFilter.ForTrips(project).Places?.Select(p => (p.At, km)).ToList();
             else if (place.SelectedItem is Choice { Id: { Length: > 0 } id })
             {
-                var parts = id.Split('|');
+                var parts = (id.StartsWith("map:", StringComparison.Ordinal) ? id[4..] : id).Split('|');
                 near = [(new GeoPoint(double.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture)), km)];
             }
             return new CatalogFilter(Day(from.SelectedDate), Day(to.SelectedDate), near,
                 camera.SelectedItem is Choice { Id: { Length: > 0 } cam } ? cam : null,
                 source.SelectedItem is Choice { Id: { Length: > 0 } src } ? Guid.Parse(src) : null,
                 kind.SelectedItem is Choice { Id: "photos" } ? false : kind.SelectedItem is Choice { Id: "videos" } ? true : null,
-                hide.IsChecked == true);
+                hide.IsChecked == true,
+                rating.SelectedItem is Choice { Id: { Length: 1 } n } ? int.Parse(n, System.Globalization.CultureInfo.InvariantCulture) : null,
+                rating.SelectedItem is Choice { Id: "fav" });
         }
 
         void Show()
@@ -118,10 +145,11 @@ public sealed partial class Dialogs
                 var trip = browser.TripFilter;
                 var now = Read();
                 var same = now.From == trip.From && now.To == trip.To && place.SelectedIndex == (trip.Places is null ? 0 : 1) && (double)(radius.Value ?? 25) == 25
-                    && now.Camera is null && now.Videos is null && now.HideImported && now.Source == trip.Source;
+                    && now.Camera is null && now.Videos is null && now.HideImported && now.Source == trip.Source && now.MinRating is null && !now.Favorites;
                 if (!same) suggested.IsChecked = false;
             }
             busy = false;
+            browser.BestFirst = order.SelectedIndex == 0;
             var before = browser.Filter;
             browser.Apply(Read(), suggested.IsChecked == true);
             // A server is asked again when the dates change; folders are filtered here.
@@ -181,6 +209,8 @@ public sealed partial class Dialogs
         source.SelectionChanged += (_, _) => Changed();
         kind.SelectionChanged += (_, _) => Changed();
         hide.IsCheckedChanged += (_, _) => Changed();
+        rating.SelectionChanged += (_, _) => Changed();
+        order.SelectionChanged += (_, _) => Changed();
 
         var all = Ui.Button(s["SelectAllMatching"], "check", "compact");
         all.Click += (_, _) => { foreach (var i in browser.Matching.Where(i => !browser.Imported(i))) browser.Chosen.Add((i.Source, i.Ref)); Show(); };
@@ -192,7 +222,9 @@ public sealed partial class Dialogs
             problems,
             browser.HasServer ? Ui.Field(s["Albums"], albums) : null,
             Ui.Field(s["RangeFrom"], from), Ui.Field(s["RangeTo"], to),
-            Ui.Field(s["Place"], place), Ui.Field(s["RadiusKm"], radius),
+            Ui.Field(s["Place"], Ui.V(6, place, new Border { Child = pickMap, CornerRadius = new CornerRadius(6), ClipToBounds = true, Width = 200, HorizontalAlignment = HorizontalAlignment.Left }, Ui.Text(s["PickPlaceHint"], "caption").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 200; }))),
+            Ui.Field(s["RadiusKm"], radius),
+            Ui.Field(s["Rating"], rating), Ui.Field(s["Order"], order),
             Ui.Field(s["Camera"], camera), Ui.Field(s["Source"], source), Ui.Field(s["Kind"], kind),
             Ui.Columns("*,Auto", Ui.Text(s["HideImported"]), hide));
         var right = Ui.V(10, Ui.Columns("*,Auto", Ui.V(4, status, bar), Ui.H(6, all, none)),
@@ -221,6 +253,7 @@ public sealed partial class Dialogs
             {
             }
             bar.IsVisible = false;
+            MapContent();
             Albums();
             Problems();
             Show();
@@ -251,7 +284,9 @@ public sealed partial class Dialogs
         var face = new Panel { Width = size, Height = size, Children = { new Border().Res(Border.BackgroundProperty, "Bg.Subtle"), item.IsVideo ? Ui.Icon("video", 24, "Text.Subtle") : image, check } };
         var when = item.Taken is { } t ? t.ToDateTimeOffset().ToLocalTime().ToString("d MMM yyyy", s.Culture) : item.Wall is { } w ? w.ToString("d MMM yyyy", s.Culture) : s["NoTime"];
         var tile = new ToggleButton { Padding = new Thickness(0), Content = new Border { CornerRadius = new CornerRadius(6), ClipToBounds = true, Child = face }, IsChecked = browser.Chosen.Contains(key), IsEnabled = !imported }.Classed("tile");
-        var name = string.Join(", ", new[] { item.Name, when, item.Camera, imported ? s["AlreadyInLibrary"] : null }.OfType<string>());
+        var stars = item.Favorite ? s["Favorite"] : item.Rating is > 0 and var r ? s.Format("StarsCount", r) : null;
+        var why = browser.Reasons.TryGetValue(key, out var reasons) ? string.Join(", ", reasons.Select(x => s[x])) : null;
+        var name = string.Join(", ", new[] { item.Name, when, item.Camera, stars, why, imported ? s["AlreadyInLibrary"] : null }.OfType<string>());
         AutomationProperties.SetName(tile, name);
         ToolTip.SetTip(tile, name);
         tile.IsCheckedChanged += (_, _) =>

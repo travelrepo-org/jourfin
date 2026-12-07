@@ -120,6 +120,9 @@ never changes the project.
   the original for export), stored in the local SQLite cache keyed by hash, so re-importing a known
   photo is instant,
 - duplicate detection by hash and near-duplicate grouping by time and perceptual hash (bursts),
+- stars (XMP `xmp:Rating` for files, `exifInfo.rating` for Immich) and Immich's favourite mark in the source
+  catalogue, for the import browser's rating filter and its "best first" order (stars, favourites, near a
+  trip place, a burst's repeats last); a catalogue from before reads its files' stars again on the next scan,
 - suggestion scoring per chapter: coverage of the chapter's time, variety of places, rating, sharpness
   estimate (variance of Laplacian on the proxy), penalty for near-duplicates. No face recognition and no
   ML model in v1; the scoring is explainable and shown ("picked for: morning, Fushimi Inari, sharp").

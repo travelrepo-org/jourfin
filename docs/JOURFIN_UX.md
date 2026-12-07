@@ -174,8 +174,13 @@ source, which no longer imports the whole folder) scans the folder sources into 
 cache with progress, showing what was known at once. Filters: "Suggested for the trip" (its days, within
 25 km of its places, what the library lacks; the default with a trip), dates, a trip place or all of them
 with a radius, camera, source, kind, and hiding what is imported. Everything that passes is selected at
-first; tiles toggle; "Import N" brings in the selection. Not yet: rating, a place from a map click,
-ranking within the suggestion.
+first; tiles toggle; "Import N" brings in the selection.
+
+Added in the gap round: a rating filter (favourites, or at least one to five stars; a server favourite
+counts as five), a small map below the place choice where a click (or Enter at the cross) picks a point to
+search around, and the order "Best first" (the default with a trip) or "By time". Best first ranks stars and
+favourites, nearness to a trip place, a known time and position, and puts the repeats of a burst (the same
+camera within three seconds) behind the first; each tile names why ("rated, near a trip place").
 
 ### Sources
 List of sources with health (reachable, items, last scan), add source (Folder, Immich; more via registry),

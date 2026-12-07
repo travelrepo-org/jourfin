@@ -27,8 +27,10 @@ namespace Jourfin.Application.Media;
 /// <param name="Panorama">Whether it is a 360° panorama.</param>
 /// <param name="Place">The server's place name, if it has one.</param>
 /// <param name="Linked">A linked item's reference, such as a Live Photo's video on a server.</param>
+/// <param name="Rating">Stars from 0 to 5 (XMP or the server's); null when not read yet.</param>
+/// <param name="Favorite">A server's favourite mark.</param>
 public sealed record CatalogItem(Guid Source, string Ref, string Name, string MediaType, long Length, long Modified, Instant? Taken, LocalDateTime? Wall,
-    double? Latitude, double? Longitude, string? Camera, int Width, int Height, bool Panorama, string? Place = null, string? Linked = null)
+    double? Latitude, double? Longitude, string? Camera, int Width, int Height, bool Panorama, string? Place = null, string? Linked = null, int? Rating = null, bool Favorite = false)
 {
     /// <summary>Whether it is a video.</summary>
     public bool IsVideo => MediaType.StartsWith("video/", StringComparison.Ordinal);
@@ -58,9 +60,11 @@ public interface ICatalogStore
 /// <param name="Camera">Only this camera.</param>
 /// <param name="Source">Only this source.</param>
 /// <param name="Videos">Only videos (true), only photos (false), or both.</param>
+/// <param name="MinRating">Only items with at least this many stars; a favourite counts as five.</param>
+/// <param name="Favorites">Only the server's favourites.</param>
 /// <param name="HideImported">Leave out what the library already has.</param>
 public sealed record CatalogFilter(LocalDate? From = null, LocalDate? To = null, IReadOnlyList<(GeoPoint At, double Km)>? Places = null, string? Camera = null,
-    Guid? Source = null, bool? Videos = null, bool HideImported = false)
+    Guid? Source = null, bool? Videos = null, bool HideImported = false, int? MinRating = null, bool Favorites = false)
 {
     /// <summary>"Suggested for the trip": the trips' days, and near their places (25 km) where an item knows its position.</summary>
     /// <param name="project">The project.</param>
@@ -101,7 +105,7 @@ public static class SourceCatalog
             progress?.Report(new ImportProgress(listed.Count, listed.Count));
             return listed;
         }
-        var changed = entries.Where(e => !known.TryGetValue(e.SourceRef, out var k) || k.Length != e.Length || k.Modified != (e.Modified?.ToUnixTimeTicks() ?? 0)).ToList();
+        var changed = entries.Where(e => !known.TryGetValue(e.SourceRef, out var k) || k.Length != e.Length || k.Modified != (e.Modified?.ToUnixTimeTicks() ?? 0) || k.Rating is null && !k.IsVideo).ToList();
         var read = new ConcurrentBag<CatalogItem>();
         var done = 0;
         var batch = new ConcurrentQueue<CatalogItem>();
@@ -120,7 +124,7 @@ public static class SourceCatalog
                     meta = MediaMetadata.Empty;
                 }
                 var item = new CatalogItem(id, entry.SourceRef, entry.Name, entry.MediaType, entry.Length, entry.Modified?.ToUnixTimeTicks() ?? 0,
-                    meta.Taken?.Instant, meta.Wall, meta.Position?.Latitude, meta.Position?.Longitude, meta.Camera, meta.Width, meta.Height, meta.Panorama);
+                    meta.Taken?.Instant, meta.Wall, meta.Position?.Latitude, meta.Position?.Longitude, meta.Camera, meta.Width, meta.Height, meta.Panorama, Rating: meta.Rating);
                 read.Add(item);
                 batch.Enqueue(item);
                 var n = Interlocked.Increment(ref done);
@@ -147,7 +151,7 @@ public static class SourceCatalog
     }
 
     private static CatalogItem Item(Guid source, SourceEntry e, SourceDetails d) =>
-        new(source, e.SourceRef, e.Name, e.MediaType, e.Length, e.Modified?.ToUnixTimeTicks() ?? 0, d.Taken, d.Wall, d.Latitude, d.Longitude, d.Camera, d.Width, d.Height, d.Panorama, d.Place, d.Linked);
+        new(source, e.SourceRef, e.Name, e.MediaType, e.Length, e.Modified?.ToUnixTimeTicks() ?? 0, d.Taken, d.Wall, d.Latitude, d.Longitude, d.Camera, d.Width, d.Height, d.Panorama, d.Place, d.Linked, d.Rating, d.Favorite);
 
     /// <summary>The items that pass a filter, by time where there is one, else by name.</summary>
     /// <param name="items">The catalogue.</param>
@@ -165,9 +169,46 @@ public static class SourceCatalog
                 (filter.Videos is null || i.IsVideo == filter.Videos) &&
                 (filter.Camera is null || string.Equals(i.Camera, filter.Camera, StringComparison.Ordinal)) &&
                 (!filter.HideImported || !imported.Contains((i.Source, i.Ref))) &&
+                (filter.MinRating is not { } min || Stars(i) >= min) &&
+                (!filter.Favorites || i.Favorite) &&
                 (filter.From is null && filter.To is null || Day(i) is { } d && (filter.From is null || d >= filter.From) && (filter.To is null || d <= filter.To)) &&
                 Near(i))
             .OrderBy(i => i.Taken is null && i.Wall is null ? 1 : 0).ThenBy(i => i.Taken?.ToUnixTimeTicks() ?? i.Wall?.ToDateTimeUnspecified().Ticks).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private static int Stars(CatalogItem i) => i.Favorite ? 5 : i.Rating ?? 0;
+
+    /// <summary>
+    /// The suggestion's order, best first (gap round): stars and favourites, near one of the trip's places, a known time
+    /// and position, and the first of a burst (the same camera within three seconds) before its repeats. Each item
+    /// keeps its reasons as string keys. Ties keep the time order.
+    /// </summary>
+    /// <param name="items">Filtered items, in time order.</param>
+    /// <param name="project">The project, for the trip's places.</param>
+    public static IReadOnlyList<(CatalogItem Item, double Score, IReadOnlyList<string> Reasons)> Rank(IReadOnlyList<CatalogItem> items, Project project)
+    {
+        var places = project.TripSnapshots.SelectMany(t => t.Places).Where(p => p.Latitude is not null && p.Longitude is not null)
+            .Select(p => new GeoPoint(p.Latitude!.Value, p.Longitude!.Value)).ToList();
+        var ranked = new List<(CatalogItem, double, IReadOnlyList<string>, int)>();
+        CatalogItem? previous = null;
+        for (var n = 0; n < items.Count; n++)
+        {
+            var i = items[n];
+            var reasons = new List<string>();
+            double score = 0;
+            if (i.Favorite) { score += 3; reasons.Add("Rank.Favorite"); }
+            if (i.Rating is { } stars and > 0) { score += stars; reasons.Add("Rank.Stars"); }
+            if (i.Latitude is { } lat && i.Longitude is { } lon && places.Count > 0 && places.Min(p => Geodesy.DistanceKm(p, new GeoPoint(lat, lon))) <= 5) { score += 1; reasons.Add("Rank.NearPlace"); }
+            if (i.Taken is not null || i.Wall is not null) score += 0.5;
+            if (i.Latitude is not null) score += 0.5;
+            var burst = previous is { } p0 && p0.Camera == i.Camera && Time(p0) is { } a && Time(i) is { } b && Math.Abs(b - a) <= 3;
+            if (burst) { score -= 2; reasons.Add("Rank.Burst"); }
+            ranked.Add((i, score, reasons, n));
+            previous = i;
+        }
+        return [.. ranked.OrderByDescending(r => r.Item2).ThenBy(r => r.Item4).Select(r => (r.Item1, r.Item2, r.Item3))];
+
+        static double? Time(CatalogItem i) => i.Taken is { } t ? t.ToUnixTimeTicks() / 1e7 : i.Wall is { } w ? w.ToDateTimeUnspecified().Ticks / 1e7 : null;
     }
 
     /// <summary>Whether the library has an item from this source at this place.</summary>

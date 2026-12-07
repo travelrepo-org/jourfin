@@ -331,6 +331,8 @@ internal sealed class ProjectTools(IProjectHost host, bool readOnly)
         [Description("Only this camera.")] string? camera = null,
         [Description("Only this source id.")] string? source = null,
         [Description("Use the trip's days and places (default true when there is a trip and no dates are given).")] bool? suggested = null,
+        [Description("Only items with at least this many stars (a favourite counts as five).")] int? minRating = null,
+        [Description("Order: best (stars, favourites, near the trip's places, bursts last; the default with suggested) or time.")] string? order = null,
         [Description("At most this many (default 200).")] int limit = 200) => Run(async () =>
     {
         var items = new List<CatalogItem>();
@@ -346,15 +348,21 @@ internal sealed class ProjectTools(IProjectHost host, bool readOnly)
         if (lat is { } a && lon is { } b) filter = filter with { Places = [(new GeoPoint(a, b), radiusKm)] };
         if (camera is { Length: > 0 }) filter = filter with { Camera = camera };
         if (source is { Length: > 0 }) filter = filter with { Source = Guid(source, "source") };
+        if (minRating is { } stars) filter = filter with { MinRating = Math.Clamp(stars, 0, 5) };
         var found = SourceCatalog.Filter(items, filter, D);
+        var best = order is null ? trip : order == "best";
+        var listed = best ? SourceCatalog.Rank(found, D) : [.. found.Select(i => (i, 0.0, (IReadOnlyList<string>)[]))];
         return new JsonObject
         {
             ["total"] = found.Count,
-            ["items"] = new JsonArray([.. found.Take(Math.Clamp(limit, 1, 2000)).Select(i => (JsonNode)new JsonObject
+            ["order"] = best ? "best" : "time",
+            ["items"] = new JsonArray([.. listed.Take(Math.Clamp(limit, 1, 2000)).Select(r => (JsonNode)new JsonObject
             {
-                ["source"] = i.Source.ToString(), ["ref"] = i.Ref, ["name"] = i.Name, ["video"] = i.IsVideo,
-                ["taken"] = i.Taken is { } t ? InstantPattern.ExtendedIso.Format(t) : i.Wall is { } w ? LocalDateTimePattern.ExtendedIso.Format(w) : null,
-                ["lat"] = i.Latitude, ["lon"] = i.Longitude, ["camera"] = i.Camera, ["place"] = i.Place,
+                ["source"] = r.Item1.Source.ToString(), ["ref"] = r.Item1.Ref, ["name"] = r.Item1.Name, ["video"] = r.Item1.IsVideo,
+                ["taken"] = r.Item1.Taken is { } t ? InstantPattern.ExtendedIso.Format(t) : r.Item1.Wall is { } w ? LocalDateTimePattern.ExtendedIso.Format(w) : null,
+                ["lat"] = r.Item1.Latitude, ["lon"] = r.Item1.Longitude, ["camera"] = r.Item1.Camera, ["place"] = r.Item1.Place,
+                ["rating"] = r.Item1.Rating, ["favorite"] = r.Item1.Favorite ? true : null,
+                ["reasons"] = r.Item3.Count == 0 ? null : new JsonArray([.. r.Item3.Select(x => (JsonNode)x)]),
             })]),
         };
     });

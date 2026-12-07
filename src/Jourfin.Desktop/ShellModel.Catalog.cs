@@ -27,6 +27,7 @@ public sealed class ImportBrowser
         var project = model.Workspace!.Document;
         Filter = project.TripSnapshots.Count > 0 ? CatalogFilter.ForTrips(project) with { Source = only } : new CatalogFilter(Source: only, HideImported: true);
         Suggested = project.TripSnapshots.Count > 0;
+        BestFirst = Suggested;
     }
 
     /// <summary>The folder sources browsed.</summary>
@@ -106,6 +107,13 @@ public sealed class ImportBrowser
         Suggested = suggested;
         Matching = SourceCatalog.Filter(items, filter, model.Workspace!.Document);
         if (filter.HideImported) Matching = [.. Matching.Where(i => !Imported(i))];
+        Reasons.Clear();
+        if (BestFirst)
+        {
+            var ranked = SourceCatalog.Rank(Matching, model.Workspace!.Document);
+            Matching = [.. ranked.Select(r => r.Item)];
+            foreach (var r in ranked.Where(r => r.Reasons.Count > 0)) Reasons[(r.Item.Source, r.Item.Ref)] = r.Reasons;
+        }
         if (select)
         {
             Chosen.Clear();
@@ -113,6 +121,12 @@ public sealed class ImportBrowser
         }
         else Chosen.IntersectWith(Matching.Select(i => (i.Source, i.Ref)).ToHashSet());
     }
+
+    /// <summary>Best first (stars, favourites, near the trip's places, bursts last) instead of by time.</summary>
+    public bool BestFirst { get; set; }
+
+    /// <summary>Why an item ranks where it does, as string keys, when ordered best first.</summary>
+    public Dictionary<(Guid, string), IReadOnlyList<string>> Reasons { get; } = [];
 
     /// <summary>"Suggested for the trip" again.</summary>
     public CatalogFilter TripFilter => CatalogFilter.ForTrips(model.Workspace!.Document) with { Source = Filter.Source };

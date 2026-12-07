@@ -1130,5 +1130,20 @@
   "TrayPhoto": "{0}, auf der Seite platzieren",
   "FontsBundled": "Mitgeliefert",
   "FontsProject": "In diesem Projekt",
-  "FontsSystem": "Auf diesem Computer"
+  "FontsSystem": "Auf diesem Computer",
+  "Rating": "Bewertung",
+  "AnyRating": "Jede Bewertung",
+  "FavoritesOnly": "Favoriten",
+  "StarsOrMore": "{0}★ oder mehr",
+  "Order": "Reihenfolge",
+  "BestFirst": "Beste zuerst",
+  "PickPlaceOnMap": "Ort auf der Karte wählen",
+  "PickPlaceHint": "Klicke auf die Karte (oder Enter am Kreuz), um um diesen Punkt zu suchen.",
+  "PickedOnMap": "Auf der Karte ({0}, {1})",
+  "Favorite": "Favorit",
+  "StarsCount": "{0}★",
+  "Rank.Favorite": "ein Favorit",
+  "Rank.Stars": "bewertet",
+  "Rank.NearPlace": "nahe einem Reiseort",
+  "Rank.Burst": "aus einer Serie"
 }

@@ -54,7 +54,7 @@ public sealed class FakeImmich : HttpMessageHandler
     public List<string> Rights { get; set; } = ["asset.read", "asset.view", "asset.download", "album.read"];
     public string Version { get; set; } = "2.1.0";
 
-    public sealed record Fake(string Id, string Album, string Name, Instant Taken, string Zone, double Lat, double Lon, string? Live = null, bool Video = false);
+    public sealed record Fake(string Id, string Album, string Name, Instant Taken, string Zone, double Lat, double Lon, string? Live = null, bool Video = false, int? Rating = null, bool Favorite = false);
 
     public List<Fake> Assets { get; } = [];
 
@@ -119,7 +119,8 @@ public sealed class FakeImmich : HttpMessageHandler
                 localDateTime = x.Taken.InZone(DateTimeZoneProviders.Tzdb[x.Zone]).LocalDateTime.ToDateTimeUnspecified().ToString("yyyy-MM-ddTHH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) + "Z",
                 livePhotoVideoId = x.Live,
                 isTrashed = false,
-                exifInfo = new { dateTimeOriginal = x.Taken.ToString(), timeZone = x.Zone, latitude = x.Lat, longitude = x.Lon, make = "SONY", model = "ILCE-7M4", exifImageWidth = 64, exifImageHeight = 48, fileSizeInByte = 4000, city = "Somewhere", country = "Elsewhere" },
+                isFavorite = x.Favorite,
+                exifInfo = new { rating = x.Rating, dateTimeOriginal = x.Taken.ToString(), timeZone = x.Zone, latitude = x.Lat, longitude = x.Lon, make = "SONY", model = "ILCE-7M4", exifImageWidth = 64, exifImageHeight = 48, fileSizeInByte = 4000, city = "Somewhere", country = "Elsewhere" },
             }).ToList();
             var next = page * size < matching.Count ? (page + 1).ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
             return JsonAnswer(new { assets = new { items, nextPage = next } });
@@ -139,7 +140,8 @@ public sealed class FakeImmich : HttpMessageHandler
                 if (id == "j-live-mov") return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([0, 0, 0, 24, .. "ftypqt  "u8.ToArray(), 0, 0, 2, 0, .. "qt  qt  "u8.ToArray(), .. new byte[64]]) };
                 var fake = Assets.First(x => x.Id == id);
                 var local = fake.Taken.InZone(DateTimeZoneProviders.Tzdb[fake.Zone]);
-                var color = new SKColor((byte)(id.GetHashCode() & 0xFF), 120, 160);
+                var stable = id.Aggregate(17u, (h, c) => h * 31 + c);
+                var color = new SKColor((byte)stable, (byte)(stable >> 8), (byte)(stable >> 16));
                 var exif = new SyntheticPhoto.Exif(local.LocalDateTime.ToDateTimeUnspecified(), local.Offset.ToString("m", System.Globalization.CultureInfo.InvariantCulture), "SONY", "ILCE-7M4", 1, fake.Lat, fake.Lon);
                 return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(SyntheticPhoto.Jpeg(64, 48, color, exif)) };
             }

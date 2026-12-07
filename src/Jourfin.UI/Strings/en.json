@@ -1130,5 +1130,20 @@
   "TrayPhoto": "{0}, place on the page",
   "FontsBundled": "Bundled",
   "FontsProject": "In this project",
-  "FontsSystem": "On this computer"
+  "FontsSystem": "On this computer",
+  "Rating": "Rating",
+  "AnyRating": "Any rating",
+  "FavoritesOnly": "Favourites",
+  "StarsOrMore": "{0}★ or more",
+  "Order": "Order",
+  "BestFirst": "Best first",
+  "PickPlaceOnMap": "Pick a place on the map",
+  "PickPlaceHint": "Click the map (or Enter at the cross) to search around that point.",
+  "PickedOnMap": "On the map ({0}, {1})",
+  "Favorite": "favourite",
+  "StarsCount": "{0}★",
+  "Rank.Favorite": "a favourite",
+  "Rank.Stars": "rated",
+  "Rank.NearPlace": "near a trip place",
+  "Rank.Burst": "one of a burst"
 }
