@@ -257,6 +257,7 @@ try
                 var cameraSource = new Jourfin.Core.Model.MediaSource { Id = Jourfin.Core.Id<Jourfin.Core.Model.MediaSource>.New(), Kind = Jourfin.Core.Model.SourceKind.Folder, Name = "Camera", Root = photos };
                 m.Run(new AddSource(cameraSource));
                 await Sheet("add-immich", () => window.Dialogs.AddImmichAsync(m), "Cancel");
+                await Sheet("connect-assistant", () => window.Dialogs.ConnectAssistantAsync(m));
                 await Sheet("import-browser", async () =>
                 {
                     var browser = m.NewImportBrowser([cameraSource]);
