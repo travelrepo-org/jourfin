@@ -455,7 +455,7 @@ public static class ShellViews
             case "Storyboard":
                 left = null;
                 status = s.Format("ChaptersCount", d.Storyboard.Chapters.Count);
-                actions = Ui.Button(s["NewChapter"], "plus").Also(b => b.Click += async (_, _) => await m.NewChapterAsync());
+                actions = StoryboardView.Actions(w);
                 break;
             case "TrackEditor":
                 {

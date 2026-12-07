@@ -29,7 +29,8 @@ public sealed record ReplaceElement(Element Element) : DocumentCommand
     {
         var page = document.PageOf(Element.Id)!;
         var old = page.Elements.First(e => e.Id == Element.Id);
-        return Done(document.WithElements(page.Id, elements => elements.Replace(e => e.Id == Element.Id, _ => Element)), new ReplaceElement(old), Element.Id.Value);
+        var changed = document.WithElements(page.Id, elements => elements.Replace(e => e.Id == Element.Id, _ => Element)).MarkEdited(page.Id);
+        return Done(changed, page.Template is null || page.Edited ? new ReplaceElement(old) : new ReplacePage(page), Element.Id.Value);
     }
 }
 

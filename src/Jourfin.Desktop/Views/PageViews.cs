@@ -40,8 +40,9 @@ public static class PageViews
         {
             case "Outputs" when d.Productions.Count > 0:
                 return Ui.Scroll(Outputs(w), 24);
-            case "Storyboard" when d.Storyboard.Chapters.Count > 0:
-                return Ui.Scroll(Chapters(w), 24);
+            case "Storyboard" when d.Storyboard.Chapters.Count > 0 || d.Library.Count > 0:
+                m.SuggestWhereMissing();
+                return StoryboardView.Build(w);
             case "Trips" when d.Trips.Count > 0:
                 return Ui.Scroll(Trips(w), 24);
             case "TrackEditor":
@@ -145,38 +146,6 @@ public static class PageViews
         return grid;
     }
 
-    private static Control Chapters(MainWindow w)
-    {
-        var m = w.Model;
-        var s = m.Strings;
-        var list = Ui.V(6);
-        list.MaxWidth = 760;
-        list.HorizontalAlignment = HorizontalAlignment.Left;
-        var d = m.Workspace!.Document;
-        list.Children.Add(Ui.Text(d.Trips.Count > 0 ? s["StoryboardIntroTrip"] : s["StoryboardIntro"], "muted").Also(t => t.TextWrapping = TextWrapping.Wrap).Margin(0, 0, 0, 8));
-        foreach (var c in d.Storyboard.Chapters)
-        {
-            var origin = c.Title.IsOverridden || c.Title.Suggestion is null ? s["ByHand"] : s["Suggested"];
-            var line = s.Format("ChapterLine", c.Media.Value.Count, origin);
-            var days = c.Span.Value.Days;
-            if (days.Count > 0)
-            {
-                var when = days.Count == 1 ? days[0].ToString("ddd d MMM", s.Culture) : days.Min().ToString("d MMM", s.Culture) + " – " + days.Max().ToString("d MMM", s.Culture);
-                line = when + " · " + line;
-            }
-            var row = new Button
-            {
-                Content = Ui.Columns("Auto,*,Auto", Ui.Icon("layout-grid", 17, "Accent"), Ui.V(1, Ui.Line(c.Title.Value, "title"), Ui.Text(line, "caption")).Margin(12, 0), Ui.Icon("chevron-right", 14, "Text.Subtle")),
-                Tag = c.Id.Value,
-            }.Classed("row").Named(c.Title.Value);
-            if (m.Selection?.Id == c.Id.Value) row.Classes.Add("selected");
-            row.Click += (_, _) => m.Select(new Selection("chapter", c.Id.Value));
-            list.Children.Add(row);
-        }
-        return list;
-    }
-
-    /// <summary>A small offline map of a track for its card: the line by provenance, no tiles, not interactive.</summary>
     private static Control SmallMap(Jourfin.Geo.Tracks.BuiltTrack built)
     {
         var all = built.Points.Select(p => new Jourfin.Geo.GeoPoint(p.Latitude, p.Longitude)).ToList();

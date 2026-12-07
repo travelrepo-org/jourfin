@@ -205,6 +205,14 @@ show a small "suggested" marker until the user confirms or changes them. "Rebuil
 options (photos per chapter, variety vs. chronology, prefer rated) never touches what the user chose,
 removed, renamed or moved.
 
+By keyboard: Alt+← and Alt+→ move the focused photo to the chapter before or after ("Not sorted yet" is the
+last column), Alt+↑ and Alt+↓ move it within its chapter, Delete takes it out of the chapter. Each chapter's
+menu renames, confirms the suggestions as the person's, moves it, merges it with the next one and removes
+it; a photo's menu splits the chapter there. "Build a first draft" makes or updates the first photo book:
+a cover, per chapter an opener and photo pages (three photos a page), and the trip summary when there is a
+trip or a track. Draft pages have ids derived from their place, so a later draft rebuilds pages nobody
+edited and keeps edited ones and pages added by hand; it is one undo step.
+
 Removing a photo from a page or a chapter never removes it from the library; the tray's "Not used yet"
 filter shows what is still in the pool.
 
