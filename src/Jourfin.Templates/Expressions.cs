@@ -38,7 +38,7 @@ public sealed class TemplateExpressionException(string message) : Exception(mess
 public static class Expressions
 {
     /// <summary>The functions there are.</summary>
-    public static IReadOnlySet<string> Functions { get; } = new HashSet<string>(StringComparer.Ordinal) { "format_date", "upper", "join", "count", "km" };
+    public static IReadOnlySet<string> Functions { get; } = new HashSet<string>(StringComparer.Ordinal) { "format_date", "day_month", "upper", "join", "count", "km" };
 
     /// <summary>A text with its <c>{{ }}</c> parts replaced by their values, formatted for the scope's culture.</summary>
     /// <param name="text">The text.</param>
@@ -169,6 +169,8 @@ public static class Expressions
                 Instant t => t.InUtc().ToString(Arg(1) as string ?? "g", culture),
                 var other => Format(other, culture),
             },
+            // A day with its month the way the language writes it: "27. Dezember", "December 27".
+            "day_month" => Arg(0) is LocalDate dm ? dm.ToDateTimeUnspecified().ToString(culture.DateTimeFormat.MonthDayPattern, culture) : null,
             "upper" => Format(Arg(0), culture)?.ToUpper(culture),
             "join" => Arg(0) is IEnumerable e and not string ? string.Join(Arg(1) as string ?? ", ", e.Cast<object?>().Select(x => Format(x, culture))) : Format(Arg(0), culture),
             "count" => Arg(0) is IEnumerable c and not string ? (double)c.Cast<object?>().Count() : Arg(0) is null ? 0d : 1d,

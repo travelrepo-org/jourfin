@@ -132,6 +132,9 @@ public static class PageRenderer
                     case ElevationProfileElement profile:
                         ProfileDrawer.Draw(canvas, context, page, profile, problems);
                         break;
+                    case CalendarGridElement grid:
+                        CalendarGridDrawer.Draw(canvas, context, page, grid, problems);
+                        break;
                 }
             }
             finally
@@ -182,7 +185,7 @@ public static class PageRenderer
 
     // ---- elements ----
 
-    private static SKRect RectOf(Rect r) => new((float)r.X, (float)r.Y, (float)(r.X + r.Width), (float)(r.Y + r.Height));
+    internal static SKRect RectOf(Rect r) => new((float)r.X, (float)r.Y, (float)(r.X + r.Width), (float)(r.Y + r.Height));
 
     /// <summary>A colour from a theme token or a literal, or null for none.</summary>
     public static SKColor? Color(Theme theme, string? value) => theme.Resolve(value) is { } hex && SKColor.TryParse(hex, out var c) ? c : null;

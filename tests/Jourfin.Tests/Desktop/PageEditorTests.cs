@@ -341,4 +341,45 @@ public sealed class PageEditorTests
             return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
         }
     }
+
+    [AvaloniaFact]
+    public async Task ACalendarGetsItsMonthsPhotosByHandSpreadsThemAndKeepsThemAcrossLayouts()
+    {
+        using var t = await DraftAsync();
+        var m = t.Model;
+        t.Answers.NewOutputs.Enqueue(new NewOutputDraft("calendar", "Our year"));
+        await m.NewOutputAsync();
+        Probe.Layout();
+        var calendar = m.OpenCalendar!;
+        Assert.Equal(13, calendar.Pages.Count);
+        Assert.Equal("jourfin.pages.calendar-cover", calendar.Pages[0].Template);
+
+        // The month strip and its tray: Enter on a photo gives it to the open page's month.
+        var january = calendar.Pages[1];
+        m.OpenPageInEditor(january.Id.Value);
+        Probe.Layout();
+        var photo = m.CalendarCandidates()[0];
+        var tile = Probe.All<Button>(t.Window).First(b => Avalonia.Automation.AutomationProperties.GetName(b) == m.Strings.Format("TrayPhoto", photo.Name));
+        tile.Focus();
+        Key(t, Avalonia.Input.Key.Enter, PhysicalKey.Enter);
+        Assert.Equal([photo.Id], m.CalendarPhotos()[january.Month!.Value]);
+        Assert.Contains(Probe.All<Button>(t.Window), b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(january.Month!.Value.OnDayOfMonth(1).ToString("MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo(m.OpenCalendar!.Calendar!.Locale)), StringComparison.Ordinal) == true);
+
+        // Spreading the six photos gives each of the first six months one; one undo step takes it back.
+        Assert.True(m.SpreadOverMonths());
+        var spread = m.CalendarPhotos();
+        Assert.Equal(6, spread.Values.Sum(v => v.Count));
+        Assert.True(m.Workspace!.Bus.Undo().Succeeded);
+        Assert.Equal([photo.Id], m.CalendarPhotos()[january.Month!.Value]);
+        Assert.True(m.Workspace.Bus.Redo().Succeeded);
+
+        // Week pages and back keep every month's photos.
+        var before = m.CalendarPhotos().ToDictionary(x => x.Key, x => x.Value.ToList());
+        Assert.True(m.SetCalendar(c => c with { Layout = CalendarLayout.Week, WeekNumbers = true }));
+        Assert.True(m.OpenCalendar!.Pages.Count > 50);
+        Assert.True(m.SetCalendar(c => c with { Layout = CalendarLayout.Month }));
+        Assert.Equal(13, m.OpenCalendar!.Pages.Count);
+        foreach (var (month, list) in before) Assert.Equal(list, m.CalendarPhotos()[month]);
+        Assert.True(m.OpenCalendar.Calendar!.WeekNumbers);
+    }
 }

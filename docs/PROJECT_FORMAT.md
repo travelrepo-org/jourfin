@@ -486,11 +486,13 @@ calendar:
   layout: month                 # month | week; switchable, pages are rebuilt from templates
   week_start: monday
   locale: de                    # month and weekday names
+  week_numbers: true            # ISO week numbers in the grid; absent = false
   holidays: null                # optional holiday set id; none in v1
 pages:
   - type: page
-    template: jourfin.pages.calendar-month-photo-top
+    template: jourfin.pages.calendar-month
     month: 2028-01
+    # week: 2027-12-27            # week pages: the week's first day; month is then the month the week belongs to
     elements:
       - type: photo ...
       - type: calendar_grid

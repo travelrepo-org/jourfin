@@ -79,7 +79,14 @@ public sealed record Production : IEntity
 /// <param name="Layout">Month or week pages.</param>
 /// <param name="WeekStart">The first day of a week.</param>
 /// <param name="Locale">The language of month and weekday names.</param>
-public sealed record CalendarSettings(YearMonth Start, int Months, CalendarLayout Layout, IsoDayOfWeek WeekStart, string Locale);
+public sealed record CalendarSettings(YearMonth Start, int Months, CalendarLayout Layout, IsoDayOfWeek WeekStart, string Locale)
+{
+    /// <summary>Whether the grid shows ISO week numbers.</summary>
+    public bool WeekNumbers { get; init; }
+
+    /// <summary>The months it covers, in order.</summary>
+    public IEnumerable<YearMonth> AllMonths => Enumerable.Range(0, Months).Select(i => Start.OnDayOfMonth(1).PlusMonths(i).ToYearMonth());
+}
 
 /// <summary>How a calendar is paged.</summary>
 public enum CalendarLayout
@@ -117,6 +124,9 @@ public sealed record Page : IEntity
 
     /// <summary>The month the page shows, for calendars.</summary>
     public YearMonth? Month { get; init; }
+
+    /// <summary>The first day of the week the page shows, for calendars with week pages.</summary>
+    public LocalDate? Week { get; init; }
 
     /// <summary>The elements, from back to front.</summary>
     public ValueList<Element> Elements { get; init; } = [];

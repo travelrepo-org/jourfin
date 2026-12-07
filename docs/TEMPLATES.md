@@ -98,8 +98,9 @@ fill:
 - Lengths: `mm`, `pt`, `px`, `%` (of the page dimension). The resolver converts to the production unit.
 - Slots have `element` (photo, text, map, shape, statistics, elevation_profile, calendar_grid, group), element
   defaults, and `prefer` hints the filler uses when picking media (orientation, rating, kind).
-- Expressions: `{{ }}` with parameters, bindings and a small set of functions (`format_date`, `upper`,
-  `join`, `count`, `km`). No loops, no code. A template that needs more is a request for a new element
+- Expressions: `{{ }}` with parameters, bindings and a small set of functions (`format_date`, `day_month`
+  for a day and month as the language writes them, `upper`, `join`, `count`, `km`). Calendars add the bindings
+  `page.month`, `page.week`, `page.week_end` and `page.week_number`, named in the calendar's language. No loops, no code. A template that needs more is a request for a new element
   type or a function.
 - `visible` and any value may be an expression.
 - A text a person reads may be given per language, `text: {en: "Day {{chapter.day_number}}", de: "Tag {{chapter.day_number}}"}`;

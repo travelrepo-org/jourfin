@@ -1,0 +1,31 @@
+# A calendar's cover: one photo, the title and the year below it; the top strip stays free for hanging
+# (docs/OUTPUTS.md §4a).
+id: jourfin.pages.calendar-cover
+kind: page
+version: 1
+name: {en: Calendar cover, de: Kalender-Deckblatt}
+aspects: ["210:297", "297:210", "1:1"]
+time: optional
+tags: [calendar, cover]
+layout:
+  slots:
+    - id: photo
+      element: photo
+      frame: {x: 6%, y: 8%, width: 88%, height: 70%}
+      mask: rounded
+      prefer: {rating: high}
+    - id: title
+      element: text
+      frame: {x: 6%, y: 81%, width: 88%, height: 8%}
+      text: "{{production.title}}"
+      style: {role: display}
+      align: {horizontal: start, vertical: end}
+    - id: year
+      element: text
+      frame: {x: 6%, y: 89%, width: 88%, height: 5%}
+      text: "{{format_date(page.month, 'yyyy')}}"
+      fallback: ""
+      style: {role: heading}
+fill:
+  from: selection
+  order: rating

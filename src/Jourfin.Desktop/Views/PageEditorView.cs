@@ -110,8 +110,81 @@ public static class PageEditorView
         var tray = PhotoTray(w);
         DockPanel.SetDock(tray, Dock.Bottom);
         dock.Children.Add(tray);
+        if (m.OpenCalendar is { } calendar)
+        {
+            var months = MonthStrip(w, calendar);
+            DockPanel.SetDock(months, Dock.Bottom);
+            dock.Children.Add(months);
+        }
         dock.Children.Add(Canvas(w, production, page));
         return dock;
+    }
+
+    /// <summary>
+    /// A calendar's months (T11): each a drop target for photos from the tray, with its photos and how many; a click
+    /// opens the month's page. Above them the library filter by trip and "spread these photos over the months".
+    /// </summary>
+    private static Control MonthStrip(MainWindow w, Production calendar)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var settings = calendar.Calendar!;
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(settings.Locale is { Length: > 0 } l ? l : "en");
+        var photos = m.CalendarPhotos();
+        var library = m.Workspace!.Document.Library.ToDictionary(x => x.Id);
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        foreach (var month in settings.AllMonths)
+        {
+            var mine = photos.TryGetValue(month, out var list) ? list : [];
+            var thumbs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Height = 30 };
+            foreach (var id in mine.Take(3))
+            {
+                if (library.GetValueOrDefault(id) is { } item) thumbs.Children.Add(new Image { Source = m.Thumbnail(item), Width = 30, Height = 30, Stretch = Stretch.UniformToFill });
+            }
+            var name = month.OnDayOfMonth(1).ToString("MMMM", culture);
+            var b = new Button { Padding = new Thickness(6, 4), MinWidth = 104, Content = Ui.V(3, Ui.Text(name, "strong"), thumbs), Tag = month }.Classed("tile");
+            AutomationProperties.SetName(b, s.Format("MonthPhotos", month.OnDayOfMonth(1).ToString("MMMM yyyy", culture), mine.Count));
+            if (m.OpenPage is { } open && (open.Month ?? open.Week?.ToYearMonth()) == month && open.Template != "jourfin.pages.calendar-cover") b.Classes.Add("selected");
+            b.Click += (_, _) =>
+            {
+                if (calendar.Pages.FirstOrDefault(p => p.Month == month && p.Template != "jourfin.pages.calendar-cover") is { } page) m.OpenPageInEditor(page.Id.Value);
+            };
+            if (mine.Count > 0)
+            {
+                var menu = new ContextMenu();
+                foreach (var id in mine)
+                {
+                    var item = new MenuItem { Header = s["RemoveFromMonth"] + ": " + (library.GetValueOrDefault(id)?.Name ?? "") };
+                    item.Click += (_, _) => m.RemoveFromMonth(id.Value, month);
+                    menu.Items.Add(item);
+                }
+                b.ContextMenu = menu;
+            }
+            DragDrop.SetAllowDrop(b, true);
+            b.AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = e.DataTransfer.TryGetValue(Tray) is not null ? DragDropEffects.Copy : DragDropEffects.None);
+            b.AddHandler(DragDrop.DropEvent, (_, e) =>
+            {
+                if (e.DataTransfer.TryGetValue(Tray) is { } text && Guid.TryParse(text, out var media)) m.AssignToMonth(media, month);
+                e.Handled = true;
+            });
+            row.Children.Add(b);
+        }
+        var trips = new List<(Guid? Id, string Name)> { (null, s["AllPhotos"]) };
+        trips.AddRange(m.Workspace.Document.TripSnapshots.Select(t => ((Guid?)t.Id.Value, t.Title)));
+        var filter = new ComboBox { ItemsSource = trips.Select(t => t.Name).ToList(), SelectedIndex = Math.Max(0, trips.FindIndex(t => t.Id == m.CalendarTrip)), MinWidth = 160, IsVisible = trips.Count > 1 };
+        AutomationProperties.SetName(filter, s["Field.Trip"]);
+        filter.SelectionChanged += (_, _) => { if (filter.SelectedIndex >= 0) { m.CalendarTrip = trips[filter.SelectedIndex].Id; m.Refresh(); } };
+        var spread = Ui.Button(s["SpreadOverMonths"], "calendar", "compact");
+        spread.IsEnabled = m.Workspace is { ReadOnly: false };
+        spread.Click += (_, _) => m.SpreadOverMonths();
+        var head = Ui.Columns("*,Auto", Ui.H(8, Ui.Text(s["MonthStrip"], "strong"), Ui.Text(s["MonthStripHint"], "caption")), Ui.H(8, filter, spread)).Margin(0, 0, 0, 6);
+        var scroll = new ScrollViewer { Content = row, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        AutomationProperties.SetName(scroll, s["MonthStrip"]);
+        var body = new DockPanel();
+        DockPanel.SetDock(head, Dock.Top);
+        body.Children.Add(head);
+        body.Children.Add(scroll);
+        return new Border { Child = body, Padding = new Thickness(20, 8), BorderThickness = new Thickness(0, 1, 0, 0) }.Res(Border.BorderBrushProperty, "Line").Res(Border.BackgroundProperty, "Bg.Subtle");
     }
 
     /// <summary>
@@ -123,13 +196,19 @@ public static class PageEditorView
         var m = w.Model;
         var s = m.Strings;
         var list = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        foreach (var item in m.TrayPhotos().Take(120))
+        var calendar = m.OpenCalendar;
+        foreach (var item in (calendar is null ? m.TrayPhotos() : m.CalendarCandidates()).Take(120))
         {
             var tile = new Button { Padding = new Thickness(2), Width = 72, Height = 72, Content = new Image { Source = m.Thumbnail(item), Stretch = Stretch.UniformToFill }, Tag = item.Id.Value }.Classed("tile");
             AutomationProperties.SetName(tile, s.Format("TrayPhoto", item.Name));
             ToolTip.SetTip(tile, item.Name);
             var production = m.OpenProduction!;
-            tile.Click += (_, _) => m.PlacePhoto(item.Id.Value, m.Selected.FirstOrDefault() is PhotoElement p ? p.Id.Value : null, production.PageSize.Width / 2, production.PageSize.Height / 2);
+            // In a calendar a photo goes to the open page's month; in a book onto the page.
+            tile.Click += (_, _) =>
+            {
+                if (calendar is not null && m.OpenPage is { } open && (open.Month ?? open.Week?.ToYearMonth()) is { } month) m.AssignToMonth(item.Id.Value, month);
+                else m.PlacePhoto(item.Id.Value, m.Selected.FirstOrDefault() is PhotoElement p ? p.Id.Value : null, production.PageSize.Width / 2, production.PageSize.Height / 2);
+            };
             PointerPressedEventArgs? pressed = null;
             Point start = default;
             tile.AddHandler(InputElement.PointerPressedEvent, (_, e) => { pressed = e; start = e.GetPosition(tile); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);

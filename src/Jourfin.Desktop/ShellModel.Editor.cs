@@ -390,7 +390,8 @@ public sealed partial class ShellModel
     {
         if (Workspace?.Document is not { } d || OpenProduction is not { } p) return [];
         var catalog = Templates.For(d.Templates);
-        return [.. catalog.All("page").Select(t => catalog.Page(t.Id)).OfType<PageTemplate>().Where(t => t.Fits(p.PageSize.Width, p.PageSize.Height))];
+        var calendar = p.Kind == ProductionKind.Calendar;
+        return [.. catalog.All("page").Select(t => catalog.Page(t.Id)).OfType<PageTemplate>().Where(t => t.Fits(p.PageSize.Width, p.PageSize.Height) && (calendar || !t.Tags.Contains("calendar")))];
     }
 
     /// <summary>Sets the frame a video or motion photo shows.</summary>

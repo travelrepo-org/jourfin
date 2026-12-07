@@ -23,6 +23,7 @@
         "start": { "$ref": "common.schema.json#/$defs/year_month" }, "months": { "type": "integer", "minimum": 1 },
         "layout": { "enum": ["month", "week"] },
         "week_start": { "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] },
+        "week_numbers": { "type": "boolean" },
         "locale": { "type": "string" }
       }
     },
@@ -46,6 +47,7 @@
         },
         "edited": { "type": "boolean" },
         "month": { "$ref": "common.schema.json#/$defs/year_month" },
+        "week": { "$ref": "common.schema.json#/$defs/date" },
         "elements": { "type": "array", "items": { "$ref": "#/$defs/element" } },
         "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
       }

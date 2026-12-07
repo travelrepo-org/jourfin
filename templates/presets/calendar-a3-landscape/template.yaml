@@ -1,0 +1,12 @@
+# A wall calendar, one sheet per month or week, with 3 mm bleed (docs/OUTPUTS.md §4a). The calendar templates keep a
+# strip at the top free for the hanging hardware (wire-o binding or a hole).
+id: jourfin.presets.calendar-a3-landscape
+kind: preset
+version: 1
+output: calendar
+name: {en: Calendar A3 landscape, de: Kalender A3 quer}
+unit: mm
+page_size: {width: 420, height: 297}
+bleed_mm: 3
+safe_margin_mm: 8
+spreads: false

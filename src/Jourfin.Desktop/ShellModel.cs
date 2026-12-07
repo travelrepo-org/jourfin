@@ -346,7 +346,10 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     {
         if (Workspace is null || await Interaction.NewOutputAsync() is not { } draft) return;
         var output = Outputs.Create(draft.Kind, draft.Title);
-        if (Run(new AddProduction(output))) OpenOutput(output.Id.Value);
+        if (!Run(new AddProduction(output))) return;
+        // A calendar starts with its cover and its months, ready for photos.
+        if (output.Calendar is not null) Run(new SetProductionPages(output.Id, Jourfin.Application.Calendars.CalendarPages.Build(Templates, Workspace!.Document, output, new Dictionary<NodaTime.YearMonth, List<Id<MediaItem>>>(), null)));
+        OpenOutput(output.Id.Value);
     }
 
     /// <summary>Renames an output.</summary>

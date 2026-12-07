@@ -157,6 +157,21 @@ Calendars often span several trips (a year of holidays): a project links any num
 month strip can filter the library by trip. v1 has month and week layouts; holiday sets, moon phases and
 sunrise times are ideas on the roadmap, not planned work.
 
+As built in 0.3 (T11): presets `jourfin.presets.calendar-{a3,a4}-{portrait,landscape}` and `calendar-square-30`
+(3 mm bleed, no spreads, no cover file); templates `calendar-cover`, `calendar-month` (one to three photos
+above the grid) and `calendar-week` (a photo above seven rows to write in), each with a `-wide` variant for
+landscape sheets, all keeping a strip at the top free for hanging. `CalendarGridDrawer` draws months as weeks of
+seven days and weeks as seven rows, with names in the calendar's language, its week start, optional ISO week
+numbers, marks under their day, and Sundays in the accent colour and semi-bold. A week page belongs to the month
+of its first day; the calendar's first month also gets the week that holds its first day. `CalendarPages`
+rebuilds the pages for any settings (year, layout, week start, week numbers, language: the inspector's calendar
+section) and keeps each month's photos: a month page shows up to three, week pages take them one a week. The
+editor's month strip takes photos by dragging, or by Enter on a tray photo for the open page's month; a month's
+menu takes one off; "Spread these photos over the months" spreads the library (or one trip's photos) in time
+order, or in the library's order where there is no time, up to three a month. Calendars export through the photo
+book's PDF path with its diagnostics. Nothing asks for a date: a folder of scans becomes a calendar
+(`tests/Jourfin.Tests/Calendars`, reference pages in `References/calendar`).
+
 ## 5. Shared export UX
 
 See JOURFIN_UX.md §9. Each export shows `Prepare` diagnostics grouped by severity, the estimated size and

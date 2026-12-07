@@ -51,7 +51,7 @@ public sealed class PhotoBookOutput(PhotoBookServices services) : IOutputFormat
     public string Id => "photobook";
 
     /// <inheritdoc />
-    public ValueList<ProductionKind> Kinds { get; } = [ProductionKind.PhotoBook];
+    public ValueList<ProductionKind> Kinds { get; } = [ProductionKind.PhotoBook, ProductionKind.Calendar];
 
     /// <inheritdoc />
     public string IconKey => "Kind.PhotoBook";

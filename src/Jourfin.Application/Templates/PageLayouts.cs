@@ -106,7 +106,7 @@ public static class PageLayouts
             }
         }
         var number = production.Pages.IndexOf(p => p.Id == page.Id) + 1;
-        return Bindings.For(project, production, chapter, number > 0 ? number : production.Pages.Count + 1, production.Pages.Count, page.Month, extra);
+        return Bindings.For(project, production, chapter, number > 0 ? number : production.Pages.Count + 1, production.Pages.Count, page.Month, extra, page.Week);
     }
 
     /// <summary>The page's size and side: pages alternate right and left from the first, which is a right page, when the preset has spreads.</summary>

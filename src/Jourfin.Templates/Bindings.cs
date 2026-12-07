@@ -27,9 +27,11 @@ public static class Bindings
     /// <param name="pageCount">How many pages the production has.</param>
     /// <param name="month">The page's month, for calendars.</param>
     /// <param name="extra">More values, such as <c>chapter.distance_km</c> and <c>track.*</c> from the tracks.</param>
-    public static BindingScope For(Project project, Production production, Chapter? chapter, int pageNumber, int pageCount, YearMonth? month = null, IEnumerable<KeyValuePair<string, object?>>? extra = null)
+    /// <param name="week">The first day of the page's week, for calendars with week pages.</param>
+    public static BindingScope For(Project project, Production production, Chapter? chapter, int pageNumber, int pageCount, YearMonth? month = null, IEnumerable<KeyValuePair<string, object?>>? extra = null, LocalDate? week = null)
     {
-        var culture = Culture(project.Language);
+        // A calendar names its months in its own language.
+        var culture = Culture(production.Calendar?.Locale ?? project.Language);
         var values = new Dictionary<string, object?>(StringComparer.Ordinal);
         var trip = chapter?.Trip is { } link ? project.TripSnapshots.FirstOrDefault(t => t.Id == link) : project.TripSnapshots.FirstOrDefault();
         if (trip is not null)
@@ -60,6 +62,13 @@ public static class Bindings
         values["page.number"] = (double)pageNumber;
         values["page.count"] = (double)pageCount;
         if (month is { } m) values["page.month"] = new LocalDate(m.Year, m.Month, 1);
+        if (week is { } w)
+        {
+            values["page.week"] = w;
+            values["page.week_end"] = w.PlusDays(6);
+            values["page.week_number"] = (double)NodaTime.Calendars.WeekYearRules.Iso.GetWeekOfWeekYear(w.PlusDays(3));
+        }
+        if (production.Calendar is { } cal) values["production.year"] = (double)cal.Start.Year;
         values["production.title"] = production.Title;
         values["production.kind"] = production.Kind.Value;
         values["production.page_size"] = production.Unit == PageUnit.Pixels
