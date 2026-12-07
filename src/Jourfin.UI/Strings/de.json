@@ -72,7 +72,7 @@
   "Cli.Help.Verbose": "Auch sagen, wenn alles in Ordnung ist, mit Codes",
   "Cli.Help.Version": "Version anzeigen",
   "Cli.Help.Help": "Diese Hilfe anzeigen",
-  "Cli.Help.Later": "Später: --mcp <Datei> (0.4).",
+  "Cli.Help.Later": "--mcp <Datei> [--read-only]: das Projekt einem KI-Assistenten (MCP) über Standardein- und -ausgabe anbieten; mit dem Jourfin-Fenster verbunden, das es offen hat.",
   "Cli.Help.ExitCodes": "Exit-Codes: 0 erledigt, 1 Probleme gefunden, 2 falscher Aufruf, 3 kein Jourfin-Projekt, 4 in einem anderen Programm geöffnet.",
   "Cli.SeeHelp": "Siehe jourfin --help.",
   "Cli.UnknownCommand": "Den Befehl „{0}“ gibt es nicht.",
@@ -1091,5 +1091,18 @@
   "Albums": "Alben",
   "AlbumsHint": "Keins angehakt: die ganze Bibliothek in den Daten.",
   "AlbumCount": "{0} ({1})",
-  "CatalogAsking": "Der Server wird gefragt…"
+  "CatalogAsking": "Der Server wird gefragt…",
+  "Command.UpdateMedia": "Fotoangaben ändern",
+  "Command.UpdateProduction": "Ausgabe ändern",
+  "AssistantStep": "Assistent: {0}",
+  "ConnectAssistant": "KI-Assistent verbinden",
+  "AssistantReadOnly": "Nur lesen: Der Assistent kann schauen, aber nichts ändern",
+  "AssistantConfiguration": "Konfiguration für deinen Assistenten",
+  "AssistantIntro": "Assistenten wie Claude können über MCP an diesem Projekt arbeiten: Kapitel und Seiten anordnen, Fotos platzieren, Bildunterschriften schreiben und Seiten prüfen. Trag dies in die MCP-Einstellungen deines Assistenten ein.",
+  "AssistantChanges": "Solange das Projekt hier offen ist, erscheinen die Änderungen des Assistenten sofort, und du kannst sie rückgängig machen („Assistent: …“). Ohne Fenster arbeitet er an der Datei und speichert jede Änderung.",
+  "AssistantPrivacy": "Der Server läuft auf diesem Computer und erreicht nur dieses Projekt und die Pfade, die du ihm gibst. Online geht er nur zu deinem eigenen Immich-Server, wenn er von dort importiert.",
+  "AgentGuideHint": "Die Anleitung erklärt das Projekt Assistenten, die im Terminal arbeiten.",
+  "SaveAgentGuide": "Anleitung speichern (SKILL.md)",
+  "CopyConfiguration": "Kopieren",
+  "Command.AssistantChanges": "Änderungen des Assistenten"
 }

@@ -18,8 +18,7 @@ internal static class Program
         }
         if (args is ["--mcp", ..])
         {
-            Console.Error.WriteLine("--mcp comes in version 0.4.");
-            Environment.ExitCode = 2;
+            Environment.ExitCode = Jourfin.Infrastructure.McpLauncher.RunAsync(args[1..]).GetAwaiter().GetResult();
             return;
         }
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

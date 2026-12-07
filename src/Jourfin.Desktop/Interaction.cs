@@ -102,4 +102,7 @@ public interface IInteraction
 
     /// <summary>"Add an Immich server": address, key and a test; null when cancelled.</summary>
     Task<ImmichDraft?> AddImmichAsync(ShellModel model);
+
+    /// <summary>"Connect an AI assistant": the ready configuration to copy.</summary>
+    Task ConnectAssistantAsync(ShellModel model);
 }

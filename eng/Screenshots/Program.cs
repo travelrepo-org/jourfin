@@ -45,6 +45,7 @@ try
             m.Interaction = answers;
             // Never the keyring of whoever runs the tool.
             m.Secrets = new NoKeyring();
+            m.ListenForAssistants = false;
             if (language == "de") m.SetSetting("language", "de");
 
             async Task Settle(int ms = 200)
@@ -337,6 +338,7 @@ public sealed class ScriptedAnswers(Dialogs real) : IInteraction
     public Task PresetsAsync(ShellModel model) => real.PresetsAsync(model);
     public Task<bool> ImportBrowserAsync(ImportBrowser browser) => real.ImportBrowserAsync(browser);
     public Task<ImmichDraft?> AddImmichAsync(ShellModel model) => real.AddImmichAsync(model);
+    public Task ConnectAssistantAsync(ShellModel model) => real.ConnectAssistantAsync(model);
 }
 
 /// <summary>Example release notes for the capture of What's new and the version history; not a real release.</summary>

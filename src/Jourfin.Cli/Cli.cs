@@ -91,7 +91,7 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
             "validate" => await ValidateAsync(operands, cancellation),
             "template" => Template(operands),
             "export" => await ExportAsync(operands, cancellation),
-            "--mcp" => Later("0.4", "--mcp"),
+            "--mcp" => await Jourfin.Infrastructure.McpLauncher.RunAsync(operands, cancellation),
             "--from-trip" => Later("0.2", "--from-trip"),
             "--open" => Open(operands),
             _ => Usage(_s.Format("Cli.UnknownCommand", command)),

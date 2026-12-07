@@ -72,7 +72,7 @@
   "Cli.Help.Verbose": "Also say when all is well, with codes",
   "Cli.Help.Version": "Show the version",
   "Cli.Help.Help": "Show this help",
-  "Cli.Help.Later": "Coming later: --mcp <file> (0.4).",
+  "Cli.Help.Later": "--mcp <file> [--read-only]: serve the project to an AI assistant (MCP) over standard input and output; attached to the Jourfin window that has it open.",
   "Cli.Help.ExitCodes": "Exit codes: 0 done, 1 problems found, 2 wrong use, 3 not a Jourfin project, 4 open in another program.",
   "Cli.SeeHelp": "See jourfin --help.",
   "Cli.UnknownCommand": "There is no command “{0}”.",
@@ -1091,5 +1091,18 @@
   "Albums": "Albums",
   "AlbumsHint": "None ticked: the whole library within the dates.",
   "AlbumCount": "{0} ({1})",
-  "CatalogAsking": "Asking the server…"
+  "CatalogAsking": "Asking the server…",
+  "Command.UpdateMedia": "Change photo details",
+  "Command.UpdateProduction": "Change output",
+  "AssistantStep": "Assistant: {0}",
+  "ConnectAssistant": "Connect an AI assistant",
+  "AssistantReadOnly": "Read only: the assistant can look but not change anything",
+  "AssistantConfiguration": "Configuration for your assistant",
+  "AssistantIntro": "Assistants such as Claude can work on this project through MCP: arrange chapters and pages, place photos, write captions and check pages. Add this to your assistant's MCP settings.",
+  "AssistantChanges": "While the project is open here, the assistant's changes show at once and you can undo them (“Assistant: …”). Without the window, it works on the file and saves each change.",
+  "AssistantPrivacy": "The server runs on this computer and reaches only this project and the paths you give it. It goes online only to your own Immich server when importing from it.",
+  "AgentGuideHint": "The guide explains the project to assistants that work in a terminal.",
+  "SaveAgentGuide": "Save the guide (SKILL.md)",
+  "CopyConfiguration": "Copy",
+  "Command.AssistantChanges": "Changes by the assistant"
 }

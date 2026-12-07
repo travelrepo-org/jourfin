@@ -126,5 +126,6 @@ dotnet run --project src/Jourfin.Cli -- validate samples/minimal.jourfin --verbo
 | `jourfin info <file>` | Show what a project holds |
 | `jourfin validate <file>` | Check a project for problems |
 | `jourfin export <file>` | Export a photo book as PDF, with its problems listed first |
+| `jourfin --mcp <file>` | Let an AI assistant work on the project (MCP); see [docs/mcp.md](docs/mcp.md) |
 
 See [docs/development.md](docs/development.md).

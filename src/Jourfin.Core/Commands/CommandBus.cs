@@ -74,6 +74,9 @@ public sealed class CommandBus
     /// <summary>The label key of the step undo would revert.</summary>
     public string? UndoLabelKey => CanUndo ? _undo.Peek().Forward.LabelKey : null;
 
+    /// <summary>Who made the step that would be undone: the person, an assistant, or Jourfin itself.</summary>
+    public CommandOrigin? UndoOrigin => CanUndo ? _undo.Peek().Forward.Origin : null;
+
     /// <summary>The label key of the step redo would repeat.</summary>
     public string? RedoLabelKey => CanRedo ? _redo.Peek().Forward.LabelKey : null;
 

@@ -397,11 +397,14 @@ public static class ShellViews
         menu.Items.Add(new Separator());
         var exportItem = new MenuItem { Header = s["ExportMenu"], Icon = Ui.Icon("download", 16), InputGesture = Shortcuts.Gesture("Ctrl+E"), IsEnabled = m.ExportableOutput is not null };
         exportItem.Click += async (_, _) => await m.ExportAsync();
+        var assistant = new MenuItem { Header = s["ConnectAssistant"], Icon = Ui.Icon("bot", 16) };
+        assistant.Click += async (_, _) => await m.ConnectAssistantAsync();
         var presets = new MenuItem { Header = s["PresetsMenu"], Icon = Ui.Icon("ruler", 16) };
         presets.Click += async (_, _) => await m.PresetsAsync();
         menu.Items.Add(save);
         menu.Items.Add(exportItem);
         menu.Items.Add(presets);
+        menu.Items.Add(assistant);
         menu.Items.Add(close);
         menu.Items.Add(new Separator());
         menu.Items.Add(whatsNew);

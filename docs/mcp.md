@@ -71,10 +71,9 @@ Writing (not offered with `--read-only`):
 | `calibrate_camera` | Set a camera's clock: an offset in a zone (`SetCameraOffset`), or an anchor photo with a known time or the schedule item it was taken during (`AnchorPhoto`); two anchors give the drift. |
 | `create_chapter`, `update_chapter`, `merge_chapters`, `choose_media` | Storyboard edits. |
 | `build_draft` | Create or rebuild a storyboard and production from templates with options. |
-| `create_production`, `update_production` | Kind, preset, theme. |
+| `create_production`, `update_production` | Kind, title, preset, theme. |
 | `add_page`, `remove_page`, `move_page`, `apply_template` | Pages. |
 | `add_element`, `update_element`, `remove_element` | Elements: geometry, transform, crop, text, style, map options; JSON merge patch. |
-| `set_timing` | Durations, transitions, motion for time-based productions. |
 | `import_media` | Import items from the source catalogue into the library. |
 | `remove_media` | Remove library items that no production references; refused otherwise, naming the pages. |
 | `import_folder`, `import_tracks` | Add a folder source or GPX files (paths the server can read). |
@@ -82,9 +81,19 @@ Writing (not offered with `--read-only`):
 | `save` | Save the project. Assistants are told to save only when asked. |
 | `begin_changes` / `end_changes` | Group several calls into one undo step with one label. |
 
+`set_timing` for slideshows and videos comes with time on pages in 0.4.
+
 Results are compact JSON. Geometry is in the production's unit. Times are shown as local wall time with
 the zone, as in TravelRepo. Every writing tool returns the validation outcome; invalid requests change
 nothing and name the failed rule.
+
+As built in 0.3 (T09): `Jourfin.Mcp` with `ModelContextProtocol.Core`; `jourfin --mcp <file> [--read-only]`
+and the same arguments on the desktop executable. A window that opens a project listens on a named pipe
+(a Unix socket on Linux and macOS) named by the file's hash, with a card `<app data>/assistants/<hash>.json`
+that only the user can read and that holds the pipe's name and a per-session token. `--mcp` connects
+when it finds a card that answers and hands over standard input and output; otherwise it opens the file
+headless. Not yet: the hand-over when a window opens a file a headless server holds (the window opens it
+read-only meanwhile), and the notice in the window.
 
 ## 4. Safety
 

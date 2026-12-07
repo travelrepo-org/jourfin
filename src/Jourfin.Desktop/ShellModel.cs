@@ -240,6 +240,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             Refresh();
         });
         Remember();
+        StartAssistants();
         Refresh();
     }
 
@@ -258,6 +259,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         autosave.Stop();
         await SaveAsync();
         DetachTrips();
+        StopAssistants();
         DisposeExports();
         Workspace = null;
         w.Dispose();
@@ -395,7 +397,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     }
 
     /// <summary>"Undo Rename chapter", or null when there is nothing to undo.</summary>
-    public string? UndoLabel => Workspace?.Bus.UndoLabelKey is { } key ? Strings.Format("UndoStep", Strings[key]) : null;
+    public string? UndoLabel => Workspace?.Bus.UndoLabelKey is { } key
+        ? Strings.Format("UndoStep", Workspace.Bus.UndoOrigin == CommandOrigin.Assistant ? Strings.Format("AssistantStep", Strings[key]) : Strings[key]) : null;
 
     /// <summary>"Redo Rename chapter", or null.</summary>
     public string? RedoLabel => Workspace?.Bus.RedoLabelKey is { } key ? Strings.Format("RedoStep", Strings[key]) : null;
@@ -456,6 +459,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             list.Add(new("output", s["NewOutput"], null, "plus"));
             if (ExportableOutput is { } exportable) list.Add(new("export", s.Format("ExportOutput", exportable.Title), null, "download", "Ctrl+E"));
             list.Add(new("presets", s["PresetsMenu"], null, "ruler"));
+            list.Add(new("assistant", s["ConnectAssistant"], null, "bot"));
             list.Add(new("chapter", s["NewChapter"], null, "plus"));
             foreach (var page in Pages.All) list.Add(new("page:" + page.Key, s.Format("GoTo", s[page.Key]), s[page.Stage], page.Icon));
             list.Add(new("close", s["CloseProject"], null, "x"));
@@ -486,6 +490,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             case "output": await NewOutputAsync(); break;
             case "export": await ExportAsync(); break;
             case "presets": await PresetsAsync(); break;
+            case "assistant": await ConnectAssistantAsync(); break;
             case "chapter": await NewChapterAsync(); break;
             case "close": await CloseAsync(); break;
             case "settings": await Interaction.SettingsAsync(this); break;
@@ -524,6 +529,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         imports?.Cancel();
         editorTiles?.Dispose();
         templateWatcher?.Dispose();
+        StopAssistants();
         DisposeExports();
         DetachTrips();
         Workspace?.Dispose();
