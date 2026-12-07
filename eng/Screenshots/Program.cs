@@ -286,6 +286,8 @@ public sealed class ScriptedAnswers(Dialogs real) : IInteraction
     public Task CopyAsync(string text) => Task.CompletedTask;
     public void Open(string target) { }
     public void Toast(string message) { }
+    public Task ExportAsync(ExportSession session) => real.ExportAsync(session);
+    public Task PresetsAsync(ShellModel model) => real.PresetsAsync(model);
 }
 
 /// <summary>Example release notes for the capture of What's new and the version history; not a real release.</summary>

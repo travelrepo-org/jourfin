@@ -256,6 +256,28 @@ public sealed class PageRenderTests
     }
 
     [Fact]
+    public void TheExportedBookRendersPageByPageAsItsReference()
+    {
+        // The pages as the PDF export draws them: pictures resampled to the print resolution, with the bleed.
+        var project = Nikko();
+        var production = Book(new Size(297, 210));
+        var photos = project.Library.Skip(project.Library.Count - 4).ToList();
+        var pages = new[] { "jourfin.pages.cover", "jourfin.pages.chapter-opener", "jourfin.pages.photos", "jourfin.pages.trip-summary" }
+            .Select((template, i) => Build(project, production, template, i == 2 ? photos.Take(3).ToList() : photos) with { Id = IdOf<Page>(0x2600 + i) }).ToList();
+        var book = production with { Pages = [.. pages] };
+        var context = Context(project, book) is var c ? new PageRenderContext { Project = c.Project, Production = c.Production, Theme = c.Theme, Templates = c.Templates, Images = c.Images, Tracks = c.Tracks, PixelsPerInch = 150 } : null!;
+        for (var i = 0; i < pages.Count; i++)
+        {
+            var (bitmap, problems) = PageRenderer.Render(context, pages[i], 606, bleed: true);
+            using (bitmap)
+            {
+                Assert.Empty(problems);
+                RenderSupport.Matches(bitmap, $"book/page-{i + 1}");
+            }
+        }
+    }
+
+    [Fact]
     public void ThePageRendersTheSamePixelsTwiceAndTheSameLayoutAtEverySize()
     {
         var project = Nikko();

@@ -73,6 +73,15 @@ public sealed class TestInteraction(Dialogs real) : IInteraction
     public Task CopyAsync(string text) => Task.CompletedTask;
     public void Open(string target) { }
     public void Toast(string message) => Toasts.Add(message);
+    public List<ExportSession> Exports { get; } = [];
+    /// <summary>Records the session and, when set, runs it as the dialog's Export button would.</summary>
+    public bool RunExports { get; set; }
+    public async Task ExportAsync(ExportSession session)
+    {
+        Exports.Add(session);
+        if (RunExports && session.CanStart) await session.RunAsync(null, CancellationToken.None);
+    }
+    public Task PresetsAsync(ShellModel model) => real.PresetsAsync(model);
 }
 
 /// <summary>A window on a fresh data folder with scripted answers.</summary>

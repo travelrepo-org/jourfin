@@ -295,8 +295,10 @@ public static class ShellViews
         {
             if (m.Jourfold.Executable is { } exe) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { ArgumentList = { d.Trips[0].Path }, UseShellExecute = false });
         };
-        var export = Ui.IconButton("download", s["ExportComesLater"]);
-        export.IsEnabled = false;
+        var exportable = m.ExportableOutput;
+        var export = Ui.IconButton("download", exportable is null ? s["ExportNothing"] : s.Format("ExportOutput", exportable.Title) + " (" + Shortcuts.Label("Ctrl+E") + ")");
+        export.IsEnabled = exportable is not null;
+        export.Click += async (_, _) => await m.ExportAsync();
         var add = Ui.Button(s["Add"], "plus", "primary");
         add.Flyout = AddMenu(w);
         ToolTip.SetTip(add, s["QuickAdd"] + " (" + Shortcuts.Label("Ctrl+N") + ")");
@@ -391,7 +393,13 @@ public static class ShellViews
         menu.Items.Add(undo);
         menu.Items.Add(redo);
         menu.Items.Add(new Separator());
+        var exportItem = new MenuItem { Header = s["ExportMenu"], Icon = Ui.Icon("download", 16), InputGesture = Shortcuts.Gesture("Ctrl+E"), IsEnabled = m.ExportableOutput is not null };
+        exportItem.Click += async (_, _) => await m.ExportAsync();
+        var presets = new MenuItem { Header = s["PresetsMenu"], Icon = Ui.Icon("ruler", 16) };
+        presets.Click += async (_, _) => await m.PresetsAsync();
         menu.Items.Add(save);
+        menu.Items.Add(exportItem);
+        menu.Items.Add(presets);
         menu.Items.Add(close);
         menu.Items.Add(new Separator());
         menu.Items.Add(whatsNew);

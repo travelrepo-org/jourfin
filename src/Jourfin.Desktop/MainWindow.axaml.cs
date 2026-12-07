@@ -97,6 +97,7 @@ public partial class MainWindow : Window
             (Key.Z, true, true) or (Key.Y, true, false) when !typing => () => { Model.Redo(); return Task.CompletedTask; }
             ,
             (Key.S, true, false) => Model.SaveAsync,
+            (Key.E, true, false) when Model.ExportableOutput is not null => () => Model.ExportAsync(),
             (Key.O, true, false) => Model.OpenAsync,
             (Key.N, true, true) => () => Model.NewProjectAsync(),
             (Key.N, true, false) when Model.HasProject => Model.NewOutputAsync,

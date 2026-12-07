@@ -80,4 +80,10 @@ public interface IInteraction
 
     /// <summary>A short message at the bottom of the window.</summary>
     void Toast(string message);
+
+    /// <summary>The export dialog: problems, options, target, progress, and what to do with the result.</summary>
+    Task ExportAsync(ExportSession session);
+
+    /// <summary>The preset editor.</summary>
+    Task PresetsAsync(ShellModel model);
 }

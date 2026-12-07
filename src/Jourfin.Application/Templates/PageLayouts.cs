@@ -67,9 +67,7 @@ public static class PageLayouts
     /// <param name="catalog">The catalog.</param>
     /// <param name="project">The project.</param>
     /// <param name="production">The production.</param>
-    public static Theme Theme(TemplateCatalog catalog, Project project, Production production) =>
-        (production.Theme is { } id && project.Themes.FirstOrDefault(t => t.Id == id)?.Template is { } template ? catalog.Theme(template) : null)
-        ?? catalog.Theme("jourfin.themes.calm")!;
+    public static Theme Theme(TemplateCatalog catalog, Project project, Production production) => catalog.ThemeFor(project, production);
 
     /// <summary>
     /// The bindings of a page with what the tracks add: <c>chapter.distance_km</c> on the chapter's days,

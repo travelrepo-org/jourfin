@@ -214,7 +214,12 @@ public static class InspectorView
             p.BleedMm is { } bleed ? Row(s["Field.Bleed"], $"{bleed:0.#} mm") : null,
             p.Calendar is { } c ? Row(s["Field.Months"], s.Format("CalendarMonths", c.Months, c.Start.ToString("MMMM yyyy", s.Culture))) : null,
             Row(s["Field.Pages"], p.Pages.Count.ToString(s.Culture)),
-            m.ShowIds ? Row("Id", p.Id.ToString()) : null));
+            m.ShowIds ? Row("Id", p.Id.ToString()) : null,
+            m.Exports?.For(p) is null ? null : Ui.Button(s["ExportMenu"], "download", "compact").Also(b =>
+            {
+                b.Margin = new Avalonia.Thickness(0, 10, 0, 0);
+                b.Click += async (_, _) => await m.ExportAsync(p.Id.Value);
+            })));
     }
 
     private static Control ChapterDetails(ShellModel m, Chapter c)

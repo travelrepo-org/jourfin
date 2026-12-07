@@ -90,6 +90,7 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
             "info" => await InfoAsync(operands, cancellation),
             "validate" => await ValidateAsync(operands, cancellation),
             "template" => Template(operands),
+            "export" => await ExportAsync(operands, cancellation),
             "--mcp" => Later("0.4", "--mcp"),
             "--from-trip" => Later("0.2", "--from-trip"),
             "--open" => Open(operands),
@@ -253,6 +254,95 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
     }
 
     /// <summary>
+    /// <c>jourfin export &lt;file&gt;</c> exports a production (OUTPUTS.md §5): the problems first, then the files. Errors stop it
+    /// unless <c>--force</c>. Pictures go in without their metadata, so no location leaves with them.
+    /// </summary>
+    private async Task<int> ExportAsync(List<string> operands, CancellationToken cancellation)
+    {
+        string? file = null, which = null, target = null;
+        var options = new Jourfin.Core.Abstractions.OutputOptions { Language = _s.Language };
+        var force = false;
+        for (var i = 0; i < operands.Count; i++)
+        {
+            switch (operands[i])
+            {
+                case "--production" when i + 1 < operands.Count:
+                    which = operands[++i];
+                    break;
+                case "--output" or "-o" when i + 1 < operands.Count:
+                    target = operands[++i];
+                    break;
+                case "--dpi" when i + 1 < operands.Count && int.TryParse(operands[i + 1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var dpi) && dpi is >= 72 and <= 1200:
+                    options = options with { MaxDpi = dpi };
+                    i++;
+                    break;
+                case "--screen":
+                    options = options with { Screen = true };
+                    break;
+                case "--crop-marks":
+                    options = options with { CropMarks = true };
+                    break;
+                case "--force":
+                    force = true;
+                    break;
+                case var o when o.StartsWith('-'):
+                    return Usage(_s.Format("Cli.UnknownOption", o));
+                default:
+                    if (file is not null) return Usage(_s["Cli.NeedsOneFile"]);
+                    file = operands[i];
+                    break;
+            }
+        }
+        if (file is null) return Usage(_s["Cli.NeedsOneFile"]);
+        var opened = await ProjectWorkspace.OpenAsync(file, clock, cancellation: cancellation);
+        if (!opened.Succeeded) return Fail(opened.Diagnostics);
+        using var workspace = opened.Value!;
+        var productions = workspace.Document.Productions;
+        var production = which is null
+            ? productions.FirstOrDefault(p => p.Kind == ProductionKind.PhotoBook) ?? productions.FirstOrDefault()
+            : productions.FirstOrDefault(p => p.Id.Value.ToString("D") == which || string.Equals(p.Title, which, StringComparison.OrdinalIgnoreCase));
+        if (production is null) return Usage(_s.Format("Cli.Export.NoProduction", which ?? Path.GetFileName(file)));
+        var store = new Jourfin.Infrastructure.LocalStore();
+        using var cache = new Jourfin.Infrastructure.MediaCache(Path.Combine(store.Root, "cache"));
+        var templates = new Jourfin.Templates.TemplateCatalog(null, Path.Combine(store.Root, "templates"));
+        var decoder = Jourfin.Media.FfmpegLocator.Find() is { } tools ? new Jourfin.Media.FfmpegDecoder(tools) : null;
+        using var exports = new Jourfin.Application.Outputs.Exports(workspace, cache, decoder, templates);
+        if (exports.For(production) is null) return Usage(_s.Format("Cli.Export.NoOutput", production.Title));
+        target ??= Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!, production.Title + ".pdf");
+        var progress = _quiet || _json ? null : new Progress<Jourfin.Core.Abstractions.OutputProgress>(p => error.Write($"\r{_s.Format("Cli.Export.Progress", p.Page, p.Pages)}"));
+        var outcome = await exports.ExportAsync(production.Id, options, target, progress, force, cancellation);
+        if (progress is not null) error.WriteLine();
+        if (_json)
+        {
+            WriteJson(new JsonObject
+            {
+                ["exported"] = outcome.Value is not null,
+                ["files"] = new JsonArray((outcome.Value ?? []).Select(f => (JsonNode?)JsonValue.Create(f)).ToArray()),
+                ["diagnostics"] = new JsonArray(outcome.Diagnostics.Select(d => (JsonNode)new JsonObject
+                {
+                    ["code"] = d.Code,
+                    ["severity"] = d.Severity.ToString().ToLowerInvariant(),
+                    ["subject"] = d.Subject?.ToString("D"),
+                    ["message"] = Message(d),
+                }).ToArray()),
+            });
+            return outcome.Value is null ? Exit.Problems : Exit.Done;
+        }
+        foreach (var d in outcome.Diagnostics)
+        {
+            if (_quiet && d.Severity != Severity.Error || d.Severity == Severity.Info && !_verbose) continue;
+            (d.Severity == Severity.Error ? error : output).WriteLine($"{Label(d.Severity)} {Message(d)}{(_verbose ? $" [{d.Code}]" : "")}");
+        }
+        if (outcome.Value is null)
+        {
+            error.WriteLine(_s["Cli.Export.Stopped"]);
+            return Exit.Problems;
+        }
+        foreach (var written in outcome.Value) output.WriteLine(_s.Format("Cli.Export.Written", written));
+        return Exit.Done;
+    }
+
+    /// <summary>
     /// <c>jourfin template validate &lt;folder&gt;</c> checks a template package against its schema and the semantic checks
     /// (TEMPLATES.md §10); <c>jourfin template preview &lt;folder&gt;</c> writes its gallery preview <c>preview.svg</c>.
     /// </summary>
@@ -343,6 +433,8 @@ internal sealed class Cli(TextWriter output, TextWriter error, IClock clock)
         $"      {_s["Cli.Help.Info"]}",
         $"  validate <file> [--json]",
         $"      {_s["Cli.Help.Validate"]}",
+        $"  export <file> [--production <title>] [--output <pdf>] [--screen] [--crop-marks] [--dpi <n>] [--force] [--json]",
+        $"      {_s["Cli.Help.Export"]}",
         $"  template validate <folder> [--json]",
         $"      {_s["Cli.Help.TemplateValidate"]}",
         $"  template preview <folder>",

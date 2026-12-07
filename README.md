@@ -121,5 +121,6 @@ dotnet run --project src/Jourfin.Cli -- validate samples/minimal.jourfin --verbo
 | `jourfin new <file> --name <name> --storage portable\|linked` | Create an empty project |
 | `jourfin info <file>` | Show what a project holds |
 | `jourfin validate <file>` | Check a project for problems |
+| `jourfin export <file>` | Export a photo book as PDF, with its problems listed first |
 
 See [docs/development.md](docs/development.md).

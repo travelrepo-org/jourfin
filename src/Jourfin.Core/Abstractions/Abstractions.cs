@@ -30,6 +30,56 @@ public enum OutputCapabilities
 /// <param name="Path">The file or folder to write.</param>
 public sealed record OutputTarget(string Path);
 
+/// <summary>How an export is made (OUTPUTS.md §1).</summary>
+public sealed record OutputOptions
+{
+    /// <summary>The time written into the file (PDF creation date, MP4 metadata), so renders can be pinned; null for now.</summary>
+    public Instant? Timestamp { get; init; }
+
+    /// <summary>"Remove location metadata": no embedded picture carries GPS.</summary>
+    public bool StripLocation { get; init; } = true;
+
+    /// <summary>"Screen version": no bleed, smaller pictures, links work.</summary>
+    public bool Screen { get; init; }
+
+    /// <summary>Crop marks outside the bleed.</summary>
+    public bool CropMarks { get; init; }
+
+    /// <summary>The most pixels per inch a picture keeps; null for the default (300 print, 150 screen).</summary>
+    public int? MaxDpi { get; init; }
+
+    /// <summary>The language of the document and its strings, such as <c>en</c>.</summary>
+    public string Language { get; init; } = "en";
+
+    /// <summary>The pixels per inch pictures are embedded at.</summary>
+    public int Dpi => MaxDpi ?? (Screen ? 150 : 300);
+}
+
+/// <summary>How far an export is: the page being rendered of how many.</summary>
+/// <param name="Page">Pages done.</param>
+/// <param name="Pages">Pages in all.</param>
+public readonly record struct OutputProgress(int Page, int Pages)
+{
+    /// <summary>From 0 to 1.</summary>
+    public double Fraction => Pages == 0 ? 1 : (double)Page / Pages;
+}
+
+/// <summary>The output formats registered at a composition root (Desktop, CLI, MCP); nothing else knows the concrete formats.</summary>
+/// <param name="formats">The formats.</param>
+public sealed class OutputRegistry(IEnumerable<IOutputFormat> formats)
+{
+    /// <summary>All formats, in the order they were registered.</summary>
+    public IReadOnlyList<IOutputFormat> All { get; } = [.. formats];
+
+    /// <summary>The format with an id, or null.</summary>
+    /// <param name="id">Such as <c>photobook</c>.</param>
+    public IOutputFormat? Get(string id) => All.FirstOrDefault(f => f.Id == id);
+
+    /// <summary>The formats that render a production kind.</summary>
+    /// <param name="kind">The kind.</param>
+    public IReadOnlyList<IOutputFormat> For(ProductionKind kind) => [.. All.Where(f => f.Kinds.Contains(kind))];
+}
+
 /// <summary>
 /// A file format a production can be exported to, such as the PDF of a photo book or the MP4 of a video.
 /// Each format is its own project registered at the composition root; adding one changes nothing in Core.
@@ -51,15 +101,18 @@ public interface IOutputFormat
     /// <summary>What would go wrong or look worse in an export, such as missing fonts or small photos.</summary>
     /// <param name="project">The project.</param>
     /// <param name="production">The production to export.</param>
-    ValueList<Diagnostic> Prepare(Project project, Id<Production> production);
+    /// <param name="options">How the export is to be made.</param>
+    ValueList<Diagnostic> Prepare(Project project, Id<Production> production, OutputOptions options);
 
     /// <summary>Writes the export.</summary>
     /// <param name="project">The project.</param>
     /// <param name="production">The production to export.</param>
+    /// <param name="options">How the export is to be made.</param>
     /// <param name="target">Where to write.</param>
-    /// <param name="progress">Progress from 0 to 1.</param>
+    /// <param name="progress">Pages done of how many.</param>
     /// <param name="cancellation">Stops the export; a partial file is removed.</param>
-    Task RenderAsync(Project project, Id<Production> production, OutputTarget target, IProgress<double>? progress, CancellationToken cancellation);
+    /// <returns>The files written.</returns>
+    Task<IReadOnlyList<string>> RenderAsync(Project project, Id<Production> production, OutputOptions options, OutputTarget target, IProgress<OutputProgress>? progress, CancellationToken cancellation);
 }
 
 /// <summary>What a media source can do beyond listing files.</summary>

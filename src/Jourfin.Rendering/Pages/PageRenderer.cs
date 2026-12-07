@@ -71,6 +71,12 @@ public sealed class PageRenderContext
     /// <summary>Built tracks, from a cache when there is one.</summary>
     public Func<Track, BuiltTrack>? Tracks { get; init; }
 
+    /// <summary>
+    /// For outputs: the pixels per inch pictures are resampled to. Each photo then carries only its visible part at that
+    /// resolution (or less, if it has fewer pixels), re-encoded without its metadata. Null draws pictures at the canvas's scale.
+    /// </summary>
+    public int? PixelsPerInch { get; init; }
+
     /// <summary>The language of map labels.</summary>
     public string Language => Project.Language;
 }
@@ -156,7 +162,7 @@ public static class PageRenderer
     private static SKRect RectOf(Rect r) => new((float)r.X, (float)r.Y, (float)(r.X + r.Width), (float)(r.Y + r.Height));
 
     /// <summary>A colour from a theme token or a literal, or null for none.</summary>
-    internal static SKColor? Color(Theme theme, string? value) => theme.Resolve(value) is { } hex && SKColor.TryParse(hex, out var c) ? c : null;
+    public static SKColor? Color(Theme theme, string? value) => theme.Resolve(value) is { } hex && SKColor.TryParse(hex, out var c) ? c : null;
 
     private static void Clip(SKCanvas canvas, MediaElement e, SKRect frame)
     {
@@ -183,6 +189,8 @@ public static class PageRenderer
         var frame = RectOf(e.Frame);
         var item = e.Media is { } id ? context.Project.Library.FirstOrDefault(m => m.Id == id) : null;
         Clip(canvas, e, frame);
+        // Pixels per unit: the canvas's scale, or the output's resolution.
+        if (context.PixelsPerInch is { } ppi) scale = (float)(ppi / 25.4 / LayoutResolver.Millimetres(1, context.Production.Unit));
         var longest = (int)Math.Ceiling(Math.Max(frame.Width, frame.Height) * scale * Math.Max(1, e.Transform.Scale) * (e.Transform.Rotate % 180 == 0 ? 1 : 1.5));
         var still = item is null ? null : Stills.For(e, item);
         SKImage? image;
@@ -228,7 +236,19 @@ public static class PageRenderer
         canvas.RotateDegrees((float)e.Transform.Rotate);
         canvas.Scale(e.Transform.MirrorX ? -cover : cover, cover);
         var destination = SKRect.Create(-frame.Width / 2, -frame.Height / 2, frame.Width, frame.Height);
-        canvas.DrawImage(image, source, destination, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+        var sampling = new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear);
+        if (context.PixelsPerInch is not null)
+        {
+            // Only the visible part, at the output's resolution or the picture's own if that is less; no metadata goes along.
+            var factor = Math.Min(1, frame.Width * scale * e.Transform.Scale / source.Width);
+            var (w, h) = ((int)Math.Max(1, Math.Round(source.Width * factor)), (int)Math.Max(1, Math.Round(source.Height * factor)));
+            using var surface = SKSurface.Create(new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Premul));
+            surface.Canvas.DrawImage(image, source, SKRect.Create(w, h), sampling);
+            using var visible = surface.Snapshot();
+            using var raster = visible.ToRasterImage(ensurePixelData: true);
+            canvas.DrawImage(raster, destination, sampling);
+        }
+        else canvas.DrawImage(image, source, destination, sampling);
         if (owned) image.Dispose();
     }
 

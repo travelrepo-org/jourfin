@@ -38,6 +38,12 @@ services.AddOutput<PhotoBookOutput>().AddOutput<SlideshowOutput>().AddOutput<Vid
 The export dialog, the CLI and the MCP `list_outputs` tool enumerate the registry; nothing else knows
 the concrete formats.
 
+The contract as implemented (`Jourfin.Core.Abstractions`): `Prepare(project, production, options)` returns
+diagnostics; `RenderAsync(project, production, options, target, progress, cancellation)` returns the files
+written and reports `OutputProgress(page, pages)`. `OutputOptions` carries `Timestamp`, `Screen`,
+`CropMarks`, `MaxDpi` (300 print, 150 screen by default), `StripLocation` and `Language`. The registry is
+`OutputRegistry`; `Jourfin.Application.Outputs.Exports` builds it for an open project.
+
 ## 2. Photo book (PDF)
 
 `Jourfin.Outputs.PhotoBook`. Capabilities: Print.
@@ -60,6 +66,14 @@ the concrete formats.
   missing fonts, inferred-position maps without provenance styling when the user disabled it (info).
 - Option: "Remove location metadata" (strips EXIF GPS from embedded images), "Screen version" (smaller,
   no bleed, hyperlinks work).
+- Files: the book block as `<name>.pdf` (pages with `/TrimBox` and `/BleedBox`, ADR-006); with a preset that
+  has a cover, `<name>-cover.pdf`: back, spine (`spine_mm.base + per_page × block pages`) and front, with
+  the wrap and bleed around and the title on a spine of 6 mm or more. A first page on the preset's cover
+  template becomes the front cover. Home printing: no bleed, cover page kept in the block, an even page
+  count for duplex. Screen version: no bleed, no cover sheet, 150 dpi.
+- Diagnostic codes: `output.low-resolution` (warning below 200 dpi, error below 120), `output.view-resolution`
+  (the same for a 360° view), `output.missing-original`, `output.missing-font`, `output.system-font`,
+  `output.outside-safe-area`, `output.no-pages`, `output.srgb` (info).
 - Videos and motion photos appear as a still (the frame the element names); 360° photos and videos as a
   flat view, panorama strip or little planet (VIDEO_AND_360.md). The effective-DPI check uses the
   resolution of the frame or of the projected view.

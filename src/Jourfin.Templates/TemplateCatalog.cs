@@ -111,6 +111,13 @@ public sealed class TemplateCatalog
     /// <param name="id">The id.</param>
     public Theme? Theme(string id) => Get(id) is { Kind: "theme" } p ? Templates.Theme.From(p.Manifest) : null;
 
+    /// <summary>The theme a production uses, or the default theme.</summary>
+    /// <param name="project">The project.</param>
+    /// <param name="production">The production.</param>
+    public Theme ThemeFor(Project project, Production production) =>
+        (production.Theme is { } id && project.Themes.FirstOrDefault(t => t.Id == id)?.Template is { } template ? Theme(template) : null)
+        ?? Theme("jourfin.themes.calm")!;
+
     /// <summary>A preset, or null.</summary>
     /// <param name="id">The id.</param>
     public Preset? Preset(string id) => Get(id) is { Kind: "preset" } p ? Templates.Preset.From(p.Manifest) : null;
