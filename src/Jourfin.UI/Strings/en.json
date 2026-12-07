@@ -1145,5 +1145,6 @@
   "Rank.Favorite": "a favourite",
   "Rank.Stars": "rated",
   "Rank.NearPlace": "near a trip place",
-  "Rank.Burst": "one of a burst"
+  "Rank.Burst": "one of a burst",
+  "AssistantHandedOver": "An assistant was working on this file; it continues here, and you can undo its changes."
 }

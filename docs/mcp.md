@@ -35,10 +35,14 @@ works in one of two modes, chosen at start and re-evaluated while it runs:
   validated, applied, shown immediately, added to undo history with the label "Assistant: …", and the
   result goes back. The app saves when the user saves, or on the assistant's `save` tool.
 - **Headless**: nobody has the file open. The server loads it, applies commands in memory and saves
-  atomically after each writing tool call (or batches with `begin_changes`/`end_changes`). If a Jourfin
-  window opens the file meanwhile, the app sees the server's lock file and connects to the server, which
-  flushes and hands the document over; the server then switches to attached mode. The user sees a short
-  notice ("An assistant is working on this project").
+  atomically after each writing tool call (or batches with `begin_changes`/`end_changes`). While it holds
+  the file it offers a release endpoint (`<data>/assistants/<hash>.holder.json`, a pipe and a token, readable
+  only by the person). If a Jourfin window opens the file meanwhile, the window asks for it: the server closes
+  an open group of changes, saves, lets go of the file and its lock, and answers; the window then opens the
+  file with write access and its own endpoint, and the server forwards every further tool call there, so
+  the assistant keeps its session and its changes show and undo in the window. The person sees a short
+  notice ("An assistant was working on this file; it continues here"). A card left by a server that ended
+  without removing it is ignored and deleted.
 
 Either way, the assistant never sees the difference except for the `mode` field in `get_project`.
 

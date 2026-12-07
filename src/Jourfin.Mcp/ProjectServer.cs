@@ -102,7 +102,8 @@ public static class ProjectServer
         var decoder = FfmpegLocator.Find() is { } tools ? new FfmpegDecoder(tools) : null;
         var immich = new Jourfin.Media.Immich.ImmichSource(secrets);
         using var host = new HeadlessHost(opened.Value!, cache, catalog, templates, s => s.Kind == SourceKind.Immich ? immich : new FolderSource(), decoder);
-        var options = Options(host, readOnly || opened.Value!.ReadOnly);
+        await using var session = new HeadlessSession(file, state, host, readOnly || opened.Value!.ReadOnly);
+        var options = session.Options;
         await using var server = McpServer.Create(new StdioServerTransport(options), options);
         await server.RunAsync(cancellation);
         return 0;
@@ -113,6 +114,91 @@ public static class ProjectServer
         using var stream = typeof(ProjectServer).Assembly.GetManifestResourceStream("Jourfin.Mcp.SKILL.md")!;
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+}
+
+/// <summary>
+/// A headless server's side of the hand-over (gap round after T09; mcp.md §2): while it holds the file it offers a
+/// release endpoint. When a Jourfin window opens the file it asks for it; the server saves, lets go of the file, and
+/// from then on forwards every tool call to the window's endpoint, so the assistant keeps its session and its changes
+/// appear in the window, undoable there.
+/// </summary>
+public sealed class HeadlessSession : IAsyncDisposable
+{
+    private readonly string file;
+    private readonly string state;
+    private readonly HeadlessHost host;
+    private readonly bool readOnly;
+    private readonly CancellationTokenSource stop = new();
+    private readonly Task listening;
+    private readonly SemaphoreSlim connecting = new(1, 1);
+    private ModelContextProtocol.Client.McpClient? window;
+
+    /// <summary>Starts offering the release endpoint.</summary>
+    /// <param name="file">The project file.</param>
+    /// <param name="state">The local app data folder.</param>
+    /// <param name="host">The headless host.</param>
+    /// <param name="readOnly">Only the reading tools.</param>
+    public HeadlessSession(string file, string state, HeadlessHost host, bool readOnly)
+    {
+        (this.file, this.state, this.host, this.readOnly) = (Path.GetFullPath(file), state, host, readOnly);
+        Options = ProjectServer.Options(host, readOnly);
+        Options.Filters.Request.CallToolFilters.Add(next => async (request, cancellation) =>
+        {
+            if (!host.Released) return await next(request, cancellation);
+            var client = await WindowAsync(cancellation);
+            if (client is null)
+            {
+                return new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = "project.handed-over: the project is open in a Jourfin window that does not answer; start the server again." }] };
+            }
+            return await client.CallToolAsync(request.Params!, cancellation);
+        });
+        listening = AssistantEndpoint.OfferReleaseAsync(this.file, state, async () => await host.ReleaseAsync(), stop.Token);
+    }
+
+    /// <summary>The server's options, with the forwarding filter.</summary>
+    public McpServerOptions Options { get; }
+
+    /// <summary>Whether calls go to a window now.</summary>
+    public bool Forwarding => window is not null;
+
+    private async Task<ModelContextProtocol.Client.McpClient?> WindowAsync(CancellationToken cancellation)
+    {
+        await connecting.WaitAsync(cancellation);
+        try
+        {
+            // The window publishes its endpoint once it has opened the file; wait for it a while.
+            for (var tries = 0; window is null && tries < 120; tries++)
+            {
+                if (await AssistantEndpoint.TryConnectAsync(file, state, readOnly, cancellation) is { } pipe)
+                {
+                    window = await ModelContextProtocol.Client.McpClient.CreateAsync(new StreamClientTransport(pipe, pipe), cancellationToken: cancellation);
+                    break;
+                }
+                await Task.Delay(250, cancellation);
+            }
+            return window;
+        }
+        finally
+        {
+            connecting.Release();
+        }
+    }
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        await stop.CancelAsync();
+        try
+        {
+            await listening;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        if (window is not null) await window.DisposeAsync();
+        stop.Dispose();
+        connecting.Dispose();
     }
 }
 
@@ -129,6 +215,99 @@ public static class AssistantEndpoint
 
     private static string CardPath(string file, string state) => Path.Combine(state, "assistants", Hash(file) + ".json");
 
+    private static string HolderPath(string file, string state) => Path.Combine(state, "assistants", Hash(file) + ".holder.json");
+
+    private static async Task<(string Path, Card Card)> Publish(string path, string file, CancellationToken cancellation)
+    {
+        var card = new Card("jourfin-" + Hash(file) + "-" + Guid.NewGuid().ToString("N")[..8], Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)));
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(card), cancellation);
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        return (path, card);
+    }
+
+    private static void Remove(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    /// <summary>
+    /// A headless server's release endpoint: a window that proves the token with <c>release</c> gets the file; the
+    /// server answers <c>released</c> once it has saved and let go. Ends after one release or when cancelled.
+    /// </summary>
+    /// <param name="file">The project file.</param>
+    /// <param name="state">The local app data folder.</param>
+    /// <param name="release">Saves and lets go of the file.</param>
+    /// <param name="cancellation">Stops offering it and removes the endpoint file.</param>
+    public static async Task OfferReleaseAsync(string file, string state, Func<Task> release, CancellationToken cancellation)
+    {
+        var (path, card) = await Publish(HolderPath(Path.GetFullPath(file), state), Path.GetFullPath(file), cancellation);
+        try
+        {
+            while (!cancellation.IsCancellationRequested)
+            {
+                await using var pipe = new NamedPipeServerStream(card.Pipe, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await pipe.WaitForConnectionAsync(cancellation);
+                var line = await ReadLine(pipe, cancellation);
+                if (line != card.Token + " release") continue;
+                Remove(path);
+                await release();
+                await pipe.WriteAsync("released\n"u8.ToArray(), cancellation);
+                await pipe.FlushAsync(cancellation);
+                return;
+            }
+        }
+        finally
+        {
+            Remove(path);
+        }
+    }
+
+    /// <summary>
+    /// Asks a headless server that holds the file to let go of it, before a window opens it. True when one did; false
+    /// when none holds it or it did not answer within the timeout.
+    /// </summary>
+    /// <param name="file">The project file.</param>
+    /// <param name="state">The local app data folder.</param>
+    /// <param name="cancellation">Stops it.</param>
+    public static async Task<bool> RequestReleaseAsync(string file, string state, CancellationToken cancellation = default)
+    {
+        var path = HolderPath(Path.GetFullPath(file), state);
+        if (!File.Exists(path)) return false;
+        Card? card;
+        try
+        {
+            card = JsonSerializer.Deserialize<Card>(await File.ReadAllTextAsync(path, cancellation));
+        }
+        catch (Exception e) when (e is IOException or JsonException)
+        {
+            return false;
+        }
+        if (card is null) return false;
+        await using var pipe = new NamedPipeClientStream(".", card.Pipe, PipeDirection.InOut, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        try
+        {
+            await pipe.ConnectAsync(2000, cancellation);
+            await pipe.WriteAsync(Encoding.UTF8.GetBytes(card.Token + " release\n"), cancellation);
+            await pipe.FlushAsync(cancellation);
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+            timeout.CancelAfter(15000);
+            return await ReadLine(pipe, timeout.Token) == "released";
+        }
+        catch (Exception e) when (e is TimeoutException or IOException or OperationCanceledException)
+        {
+            // A card left behind by a server that ended without removing it.
+            if (!cancellation.IsCancellationRequested) Remove(path);
+            return false;
+        }
+    }
+
     /// <summary>
     /// Listens for assistants on a project until cancelled. Each connection that proves the token gets a server over
     /// the pipe with the host the window gives.
@@ -140,11 +319,7 @@ public static class AssistantEndpoint
     public static async Task ListenAsync(string file, string state, IProjectHost host, CancellationToken cancellation)
     {
         file = Path.GetFullPath(file);
-        var card = new Card("jourfin-" + Hash(file) + "-" + Guid.NewGuid().ToString("N")[..8], Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(24)));
-        var path = CardPath(file, state);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        await File.WriteAllTextAsync(path, JsonSerializer.Serialize(card), cancellation);
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        var (path, card) = await Publish(CardPath(file, state), file, cancellation);
         try
         {
             while (!cancellation.IsCancellationRequested)

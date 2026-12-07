@@ -169,6 +169,49 @@ public sealed partial class McpServerTests
         Assert.False(File.Exists(Path.Combine(state, "assistants")) && Directory.GetFiles(Path.Combine(state, "assistants")).Length > 0);
     }
 
+    [AvaloniaFact]
+    public async Task AHeadlessServerHandsTheFileToTheWindowThatOpensItAndKeepsItsSession()
+    {
+        using var t = new TestWindow();
+        await t.CreateAsync("Odds and ends");
+        var m = t.Model;
+        await Fill(m.Workspace!, m.Cache, t.File("Camera"));
+        var path = m.Workspace!.Path;
+        await m.Workspace.SaveAsync(TestContext.Current.CancellationToken);
+        await m.CloseAsync();
+        m.ListenForAssistants = true;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        // An assistant works headless on the closed file.
+        var workspace = (await ProjectWorkspace.OpenAsync(path, new FixedClock(TestWindow.Now))).Value!;
+        Assert.False(workspace.ReadOnly);
+        using var host = new HeadlessHost(workspace, m.Cache, m.Cache, TemplateCatalog.BuiltIn, _ => new FolderSource(), null);
+        await using var session = new HeadlessSession(path, m.Store.Root, host, readOnly: false);
+        var toServer = new Pipe();
+        var toClient = new Pipe();
+        var server = McpServer.Create(new StreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream()), session.Options);
+        _ = server.RunAsync(stop.Token);
+        var client = await McpClient.CreateAsync(new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream()), cancellationToken: stop.Token);
+        var first = workspace.Document.Library[0].Id.Value.ToString();
+        await Call(client, "set_caption", new { id = first, caption = "Before the window opened" });
+        Assert.Equal("headless", (string)(await Call(client, "get_project"))["mode"]!);
+
+        // The person opens the file: the server lets go, the window holds it, and the same session goes on there.
+        await Pump(m.OpenAsync(path).ContinueWith(_ => true, TaskScheduler.Default));
+        Assert.True(host.Released);
+        Assert.False(m.Workspace!.ReadOnly);
+        Assert.Contains(m.Workspace.Document.Library, x => x.Caption == "Before the window opened");
+        Assert.Contains(t.Answers.Toasts, x => x == m.Strings["AssistantHandedOver"]);
+        var project = await Pump(Call(client, "get_project"));
+        Assert.Equal("attached", (string)project["mode"]!);
+        Assert.True(session.Forwarding);
+        var second = m.Workspace.Document.Library[1].Id.Value.ToString();
+        await Pump(Call(client, "set_caption", new { id = second, caption = "After the window opened" }));
+        Assert.Contains(m.Workspace.Document.Library, x => x.Caption == "After the window opened");
+        Assert.Equal("Undo: Assistant: Change photo details", m.UndoLabel);
+        await stop.CancelAsync();
+    }
+
     /// <summary>Runs the UI thread while a call that needs it is under way.</summary>
     private static async Task<T> Pump<T>(Task<T> call)
     {

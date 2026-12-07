@@ -1145,5 +1145,6 @@
   "Rank.Favorite": "ein Favorit",
   "Rank.Stars": "bewertet",
   "Rank.NearPlace": "nahe einem Reiseort",
-  "Rank.Burst": "aus einer Serie"
+  "Rank.Burst": "aus einer Serie",
+  "AssistantHandedOver": "Ein Assistent hat an dieser Datei gearbeitet; er macht hier weiter, und du kannst seine Änderungen rückgängig machen."
 }

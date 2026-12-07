@@ -206,6 +206,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public async Task OpenAsync(string path)
     {
         if (Workspace is not null) await CloseAsync();
+        // An assistant's headless server that holds the file hands it over and forwards its calls here from now on.
+        if (await Jourfin.Mcp.AssistantEndpoint.RequestReleaseAsync(path, Store.Root)) Interaction.Toast(Strings["AssistantHandedOver"]);
         var opened = await ProjectWorkspace.OpenAsync(path, Clock);
         if (!opened.Succeeded)
         {
