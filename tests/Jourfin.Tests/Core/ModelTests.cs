@@ -41,7 +41,7 @@ public sealed class ModelTests
         Assert.Equal(Severity.Error, refused.Severity);
         Assert.Equal(IdOf<MediaItem>(10).Value, refused.Subject);
         Assert.Equal("Diagnostic.MediaInUse", refused.MessageKey);
-        Assert.Equal(["Spring in Japan, Japan 2028", "2"], refused.Arguments);
+        Assert.Equal(["Spring in Japan 1; Japan 2028 1", "2"], refused.Arguments);
     }
 
     [Fact]

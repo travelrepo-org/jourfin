@@ -308,6 +308,7 @@ public sealed class ScriptedAnswers(Dialogs real) : IInteraction
     public void Toast(string message) { }
     public Task ExportAsync(ExportSession session) => real.ExportAsync(session);
     public Task PresetsAsync(ShellModel model) => real.PresetsAsync(model);
+    public Task<bool> ImportBrowserAsync(ImportBrowser browser) => real.ImportBrowserAsync(browser);
 }
 
 /// <summary>Example release notes for the capture of What's new and the version history; not a real release.</summary>

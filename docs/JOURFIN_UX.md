@@ -169,6 +169,14 @@ library (and their originals into a portable project) and returns to the library
 the project by browsing alone. Files dropped onto the library or a page, pasted, or picked with a file
 dialog are imported directly under the implicit source "Added files".
 
+As built in 0.3 (T07): "Browse sources" (Photos toolbar, the Add menu, and right after adding a folder
+source, which no longer imports the whole folder) scans the folder sources into the catalogue in the local
+cache with progress, showing what was known at once. Filters: "Suggested for the trip" (its days, within
+25 km of its places, what the library lacks; the default with a trip), dates, a trip place or all of them
+with a radius, camera, source, kind, and hiding what is imported. Everything that passes is selected at
+first; tiles toggle; "Import N" brings in the selection. Not yet: rating, a place from a map click,
+ranking within the suggestion.
+
 ### Sources
 List of sources with health (reachable, items, last scan), add source (Folder, Immich; more via registry),
 re-link when missing, rescan.

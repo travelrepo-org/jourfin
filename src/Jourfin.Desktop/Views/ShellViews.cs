@@ -366,8 +366,9 @@ public static class ShellViews
         }
         menu.Items.Add(Item(s["AddPhotos"], "images", null, m.Workspace is { ReadOnly: false } ? m.AddPhotosAsync : null));
         menu.Items.Add(Item(s["AddSource"], "folder-open", null, m.Workspace is { ReadOnly: false } ? m.AddSourceAsync : null));
+        menu.Items.Add(Item(s["BrowseSources"], "search", s["BrowseSourcesHint"], m.Workspace is { ReadOnly: false } ? () => m.BrowseSourcesAsync() : null));
         menu.Items.Add(Item(s["AddRecordings"], "route", s["AddRecordingsHint"], m.Workspace is { ReadOnly: false } ? m.AddRecordingsAsync : null));
-        menu.Items.Add(Item(s["AddPage"], "file", s["ComesIn03"], null));
+        menu.Items.Add(Item(s["AddPage"], "file", null, m.OpenProduction is not null && m.Workspace is { ReadOnly: false } ? () => { m.Navigate("Pages"); m.AddPage(m.PageTemplates().FirstOrDefault(t => t.Id == "jourfin.pages.photos")?.Id ?? "jourfin.pages.photos"); return Task.CompletedTask; } : null));
         menu.Items.Add(Item(s["NewChapter"], "layout-grid", null, m.NewChapterAsync));
         menu.Items.Add(Item(s["NewOutput"], "layers", null, m.NewOutputAsync));
         return menu;

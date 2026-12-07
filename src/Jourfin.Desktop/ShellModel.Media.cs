@@ -137,7 +137,8 @@ public sealed partial class ShellModel
         if (await Interaction.FolderAsync(Strings["ChooseSourceFolder"]) is not { } folder) return;
         var source = new MediaSource { Id = Id<MediaSource>.New(), Kind = SourceKind.Folder, Name = Path.GetFileName(folder.TrimEnd('/', '\\')), Root = folder };
         if (!w.Execute(new AddSource(source)).Succeeded) return;
-        await ImportAsync([folder], source.Id);
+        // The folder may hold far more than this trip: the browser shows it, filtered to the trip where there is one.
+        await BrowseSourcesAsync(source.Id.Value);
     }
 
     /// <summary>Imports files or folders into a source ("Added files" when null), with progress in the bell and a summary.</summary>

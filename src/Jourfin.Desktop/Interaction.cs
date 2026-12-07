@@ -86,4 +86,7 @@ public interface IInteraction
 
     /// <summary>The preset editor.</summary>
     Task PresetsAsync(ShellModel model);
+
+    /// <summary>The import browser: scans, filters and selects; true when the person chose to import the selection.</summary>
+    Task<bool> ImportBrowserAsync(ImportBrowser browser);
 }
