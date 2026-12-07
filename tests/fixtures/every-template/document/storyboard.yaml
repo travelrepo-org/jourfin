@@ -1,0 +1,140 @@
+type: storyboard
+chapters:
+  - id: 01a250c7-6fee-78ad-b740-80dabc3ca55b
+    type: chapter
+    title: "Frankfurt Airport → Tokyo Haneda Airport"
+    title_suggestion:
+      value: "Frankfurt Airport → Tokyo Haneda Airport"
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-04-02]
+    span_suggestion:
+      value:
+        days: [2027-04-02]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a250c7-6f04-79b7-9d65-965439901901
+  - id: 01a250c7-6ff5-7530-b6f9-981efa35581e
+    type: chapter
+    title: Hotel Gracery Shinjuku · Omoide Yokocho
+    title_suggestion:
+      value: Hotel Gracery Shinjuku · Omoide Yokocho
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-04-03]
+    span_suggestion:
+      value:
+        days: [2027-04-03]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    media: [01a250c7-716a-7718-9f73-f279865ac306, 01a250c7-719d-77f5-9a5d-e00a27a657b0, 01a250c7-71a6-7160-a19c-f1bf70cf0678, 01a250c7-71a8-7f73-a752-eb6f30b7f7d6, 01a250c7-71ab-79d7-b267-d9d8fb20c0cf, 01a250c7-71ae-71e9-8647-057040a36a25]
+    media_by: user
+    trip: 01a250c7-6f04-79b7-9d65-965439901901
+  - id: 01a250c7-6ff6-77b9-8f9d-d6939eded1a2
+    type: chapter
+    title: Tsukiji Outer Market · Senso-ji
+    title_suggestion:
+      value: Tsukiji Outer Market · Senso-ji
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-04-04]
+    span_suggestion:
+      value:
+        days: [2027-04-04]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a250c7-6f04-79b7-9d65-965439901901
+  - id: 01a250c7-6ff6-7e71-85a3-8de6fda204ec
+    type: chapter
+    title: Nikko Toshogu · Kegon Falls
+    title_suggestion:
+      value: Nikko Toshogu · Kegon Falls
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-04-05]
+    span_suggestion:
+      value:
+        days: [2027-04-05]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a250c7-6f04-79b7-9d65-965439901901
+  - id: 01a250c7-6ff6-7a6c-ae60-85190cff20e1
+    type: chapter
+    title: "Tokyo Station → Kyoto Station"
+    title_suggestion:
+      value: "Tokyo Station → Kyoto Station"
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-04-06]
+    span_suggestion:
+      value:
+        days: [2027-04-06]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a250c7-6f04-79b7-9d65-965439901901
+  - id: 01a250c7-6ff6-73db-8c80-870d5e9b96f2
+    type: chapter
+    title: Arashiyama Bamboo Grove · Nishiki Market
+    title_suggestion:
+      value: Arashiyama Bamboo Grove · Nishiki Market
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-04-07]
+    span_suggestion:
+      value:
+        days: [2027-04-07]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a250c7-6f04-79b7-9d65-965439901901
+  - id: 01a250c7-6ff6-73a5-9445-bb218848c8f2
+    type: chapter
+    title: Nara Park
+    title_suggestion:
+      value: Nara Park
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-04-08]
+    span_suggestion:
+      value:
+        days: [2027-04-08]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a250c7-6f04-79b7-9d65-965439901901
+  - id: 01a250c7-6ff6-7d67-877b-3647eea9d298
+    type: chapter
+    title: "Kansai Airport → Frankfurt Airport"
+    title_suggestion:
+      value: "Kansai Airport → Frankfurt Airport"
+      basis: trip
+      confidence: 0.8
+      reason: Suggestion.ChapterFromTripDay
+    span:
+      days: [2027-04-09]
+    span_suggestion:
+      value:
+        days: [2027-04-09]
+      basis: trip
+      confidence: 0.9
+      reason: Suggestion.ChapterFromTripDay
+    trip: 01a250c7-6f04-79b7-9d65-965439901901

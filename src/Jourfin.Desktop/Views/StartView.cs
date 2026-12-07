@@ -88,16 +88,20 @@ public static class StartView
     {
         var m = w.Model;
         var s = m.Strings;
-        var name = Path.GetFileName(trip.TrimEnd('/', '\\'));
-        var create = Ui.Button(s["CreateProjectForTrip"], "plus", "primary", "compact");
+        var name = m.FromTripTitle is { Length: > 0 } title ? title : Path.GetFileName(trip.TrimEnd('/', '\\'));
+        // A project that already links this trip comes first; a new one is the second choice.
+        var existing = m.ProjectForTrip(trip);
+        var create = Ui.Button(s["CreateProjectForTrip"], "plus", existing is null ? "primary" : "ghost", "compact");
         create.Click += async (_, _) => await m.NewProjectAsync(trip, name);
+        var open = existing is null ? null : Ui.Button(s.Format("OpenProjectForTrip", existing.Title), "folder-open", "primary", "compact");
+        if (open is not null) open.Click += async (_, _) => { m.FromTrip = null; await m.OpenAsync(existing!.Path); };
         var later = Ui.Button(s["NotNow"], null, "ghost", "compact");
         later.Click += (_, _) => { m.FromTrip = null; m.Refresh(); };
         var bar = new Border
         {
             Padding = new Thickness(28, 10),
             BorderThickness = new Thickness(0, 0, 0, 1),
-            Child = Ui.Columns("Auto,*,Auto", Ui.Icon("map-pin", 18, "Info"), Ui.Text(s.Format("StartedFromJourfold", name), "strong").Margin(12, 0), Ui.H(6, create, later)),
+            Child = Ui.Columns("Auto,*,Auto", Ui.Icon("map-pin", 18, "Info"), Ui.Text(s.Format("StartedFromJourfold", name), "strong").Margin(12, 0), Ui.H(6, open, create, later)),
         }.Res(Border.BackgroundProperty, "Info.Soft").Res(Border.BorderBrushProperty, "Line");
         AutomationProperties.SetName(bar, s.Format("StartedFromJourfold", name));
         return bar;

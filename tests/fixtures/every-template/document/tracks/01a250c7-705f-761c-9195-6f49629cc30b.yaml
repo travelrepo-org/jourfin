@@ -1,0 +1,9 @@
+id: 01a250c7-705f-761c-9195-6f49629cc30b
+type: track
+name: Kegon Falls
+kind: walk
+source: {kind: trip, trip: 01a250c7-6f04-79b7-9d65-965439901901, item: 01a250c7-6ba7-72e2-9ddb-9c5a306363b4}
+parts:
+  - id: 01a250c7-7060-72cc-a175-4865940b6005
+    type: recording
+    recording: 01a250c7-7020-70e1-afe7-e5fc52b3c980

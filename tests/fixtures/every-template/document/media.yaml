@@ -1,0 +1,56 @@
+type: library
+items:
+  - id: 01a250c7-716a-7718-9f73-f279865ac306
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: 60f0f23acdf25aef4fd104178dfaba60132d4287baaa33f5d4c3b4656480b44c}
+    name: DSC04800.JPG
+    media_type: image/jpeg
+    source: 01a250c7-6e9b-72b7-bb8e-9ccd8dcf5f9c
+    width: 60
+    height: 40
+  - id: 01a250c7-719d-77f5-9a5d-e00a27a657b0
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: a207671a7550220ce6fc99ce2c47eb521a0aa994ed5f4d76e80c148164b5d2d3}
+    name: DSC04801.JPG
+    media_type: image/jpeg
+    source: 01a250c7-6e9b-72b7-bb8e-9ccd8dcf5f9c
+    width: 60
+    height: 40
+  - id: 01a250c7-71a6-7160-a19c-f1bf70cf0678
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: cfe760f877fe2d7715d1e91341f027e80a20255e7ff8573e7b523cbcfbf39362}
+    name: DSC04802.JPG
+    media_type: image/jpeg
+    source: 01a250c7-6e9b-72b7-bb8e-9ccd8dcf5f9c
+    width: 40
+    height: 60
+  - id: 01a250c7-71a8-7f73-a752-eb6f30b7f7d6
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: 0aa37f9b4ae3c41cfee9b323dba36f7f5b87d815c3c4a131fd8eabaa41d2549c}
+    name: DSC04803.JPG
+    media_type: image/jpeg
+    source: 01a250c7-6e9b-72b7-bb8e-9ccd8dcf5f9c
+    width: 60
+    height: 40
+  - id: 01a250c7-71ab-79d7-b267-d9d8fb20c0cf
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: 7d667878481f650fb040a3c4e6f87e5cf377b7477681c511d11303e08347affa}
+    name: DSC04804.JPG
+    media_type: image/jpeg
+    source: 01a250c7-6e9b-72b7-bb8e-9ccd8dcf5f9c
+    width: 60
+    height: 40
+  - id: 01a250c7-71ae-71e9-8647-057040a36a25
+    type: media
+    kind: photo
+    hash: {algorithm: sha256, value: 002ba3fa57b65143ef5e4369de873fd5e94935b974db6d41303b493c12e66925}
+    name: DSC04805.JPG
+    media_type: image/jpeg
+    source: 01a250c7-6e9b-72b7-bb8e-9ccd8dcf5f9c
+    width: 40
+    height: 60

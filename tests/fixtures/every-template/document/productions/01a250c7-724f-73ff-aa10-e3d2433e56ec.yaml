@@ -1,0 +1,102 @@
+id: 01a250c7-724f-73ff-aa10-e3d2433e56ec
+type: production
+kind: calendar
+title: Our year
+preset: jourfin.presets.calendar-a4-landscape
+unit: mm
+page_size: {width: 297, height: 210}
+bleed_mm: 3
+calendar:
+  start: 2028-04
+  months: 1
+  layout: month
+  week_start: sunday
+  locale: en
+pages:
+  - id: 01a250c7-7282-7329-92fa-742531e99386
+    type: page
+    template: jourfin.pages.calendar-cover
+    month: 2028-04
+    elements:
+      - id: 46a8d52a-7a70-8312-8fe4-3475c1bb50d0
+        type: photo
+        slot: photo
+        frame: {x: 17.82, y: 16.8, width: 261.36, height: 147}
+        media: 01a250c7-71ae-71e9-8647-057040a36a25
+        mask: rounded
+        corner_radius: 2
+      - id: 26ced5db-f332-8e61-9e11-d57950b683ba
+        type: text
+        slot: title
+        frame: {x: 17.82, y: 170.10000000000002, width: 261.36, height: 16.8}
+        text: "{{production.title}}"
+        resolved_text: Our year
+        style: {font: Outfit, weight: 600, size_pt: 34, color: "@text"}
+        align: {horizontal: start, vertical: end}
+      - id: 1ed38508-57c1-8869-820d-44bf9537245e
+        type: text
+        slot: year
+        frame: {x: 17.82, y: 186.9, width: 261.36, height: 10.5}
+        text: "{{format_date(page.month, 'yyyy')}}"
+        resolved_text: "2028"
+        style: {font: Plus Jakarta Sans, weight: 700, size_pt: 22, color: "@text"}
+  - id: 01a250c7-728a-7e41-905b-1f3c7520e4e6
+    type: page
+    template: jourfin.pages.calendar-month-wide
+    month: 2028-04
+    elements:
+      - id: 077fac55-fda0-83db-8299-f1fdc2525c3c
+        type: photo
+        slot: top
+        frame: {x: 14.850000000000001, y: 21, width: 163.35000000000002, height: 86.1}
+        media: 01a250c7-716a-7718-9f73-f279865ac306
+        mask: rounded
+        corner_radius: 2
+      - id: 9e4b0f9e-ca47-8b7c-9f7b-b3b4cce69a39
+        type: photo
+        slot: bottom
+        frame: {x: 14.850000000000001, y: 111.30000000000001, width: 163.35000000000002, height: 86.1}
+        media: 01a250c7-719d-77f5-9a5d-e00a27a657b0
+        mask: rounded
+        corner_radius: 2
+      - id: 7602a34c-ad44-8ad9-92db-defec55a0b85
+        type: text
+        slot: title
+        frame: {x: 187.11, y: 21, width: 95.04, height: 16.8}
+        text: "{{format_date(page.month, 'MMMM yyyy')}}"
+        resolved_text: April 2028
+        style: {font: Plus Jakarta Sans, weight: 700, size_pt: 22, color: "@text"}
+        align: {horizontal: start, vertical: end}
+      - id: 54510fa0-50dc-8b24-ae58-bcc9f15b7c91
+        type: calendar_grid
+        slot: grid
+        frame: {x: 187.11, y: 46.2, width: 95.04, height: 151.2}
+        month: "{{page.month}}"
+  - id: 01a250c7-7292-7eb8-924d-252ca28a50e7
+    type: page
+    template: jourfin.pages.calendar-week-wide
+    month: 2028-04
+    week: 2028-03-26
+    elements:
+      - id: c73b5aa4-14d5-8714-8a93-8889188e9601
+        type: photo
+        slot: one
+        frame: {x: 14.850000000000001, y: 21, width: 148.5, height: 176.4}
+        media: 01a250c7-719d-77f5-9a5d-e00a27a657b0
+        mask: rounded
+        corner_radius: 2
+      - id: 4a85c531-b473-8390-98ce-849257a1d3ee
+        type: text
+        slot: title
+        frame: {x: 172.26, y: 21, width: 109.89, height: 14.700000000000001}
+        text: "{{day_month(page.week)}} – {{day_month(page.week_end)}} {{format_date(page.week_end, 'yyyy')}}"
+        resolved_text: "26 March – 1 April 2028"
+        style: {font: Plus Jakarta Sans, weight: 700, size_pt: 22, color: "@text"}
+        align: {horizontal: start, vertical: end}
+      - id: d71f02c5-eaca-8a1a-be56-9be78cbc3ce2
+        type: calendar_grid
+        slot: grid
+        frame: {x: 172.26, y: 42, width: 109.89, height: 155.4}
+        month: "{{page.week}}"
+        marks:
+          - {date: 2028-03-28, text: Sam}

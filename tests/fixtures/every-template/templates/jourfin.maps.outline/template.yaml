@@ -1,0 +1,25 @@
+# Country outlines, coastlines, lakes and rivers, the route; nothing else. Offline, from the bundled Natural
+# Earth data (docs/GEO.md §8, docs/TEMPLATES.md §7). Colours are theme tokens.
+id: jourfin.maps.outline
+kind: map-style
+version: 1
+name_key: MapStyle.Outline
+offline: true
+projections: [mercator, equal-earth]
+background: "@map-water"
+layers:
+  land: {fill: "@map-land"}
+  lakes: {fill: "@map-water", stroke: "@map-coast", width_pt: 0.4}
+  rivers: {stroke: "@map-river", width_pt: 0.6, from_zoom: 4}
+  coastline: {stroke: "@map-coast", width_pt: 0.6}
+  regions: {stroke: "@map-border", width_pt: 0.4, dash: [1, 1.5], from_zoom: 6}
+  borders: {stroke: "@map-border", width_pt: 0.7, dash: [3, 1.5]}
+  country_labels: {text: "@map-label", size_pt: 8.5, halo: "@map-land", until_zoom: 5}
+  place_labels: {text: "@map-label", size_pt: 8, halo: "@map-land", from_zoom: 4}
+  track: {stroke: "@track", width_pt: 1.8}
+  path_interpolated: {stroke: "@track", width_pt: 1.4, dash: [1, 2]}
+  path_inferred: {stroke: "@inferred", width_pt: 1.4, dash: [4, 3]}
+  path_manual: {stroke: "@drawn", width_pt: 1.8, dash: [5, 3]}
+  legs: {stroke: "@inferred", width_pt: 1.2, dash: [4, 3]}
+  media_markers: {fill: "@accent", size_pt: 4}
+  attribution: {text: "@map-label", size_pt: 6.5}

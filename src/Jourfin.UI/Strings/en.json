@@ -1178,5 +1178,6 @@
   "AllPhotos": "All photos",
   "MonthPhotos": "{0}, {1} photos",
   "RemoveFromMonth": "Take off this month",
-  "Field.Trip": "Trip"
+  "Field.Trip": "Trip",
+  "OpenProjectForTrip": "Open “{0}”"
 }

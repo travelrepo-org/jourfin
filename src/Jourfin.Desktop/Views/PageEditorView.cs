@@ -177,7 +177,9 @@ public static class PageEditorView
         var spread = Ui.Button(s["SpreadOverMonths"], "calendar", "compact");
         spread.IsEnabled = m.Workspace is { ReadOnly: false };
         spread.Click += (_, _) => m.SpreadOverMonths();
-        var head = Ui.Columns("*,Auto", Ui.H(8, Ui.Text(s["MonthStrip"], "strong"), Ui.Text(s["MonthStripHint"], "caption")), Ui.H(8, filter, spread)).Margin(0, 0, 0, 6);
+        var hint = Ui.Text(s["MonthStripHint"], "caption").Also(t => { t.TextTrimming = TextTrimming.CharacterEllipsis; t.VerticalAlignment = VerticalAlignment.Center; });
+        ToolTip.SetTip(hint, s["MonthStripHint"]);
+        var head = Ui.Columns("Auto,*,Auto", Ui.Text(s["MonthStrip"], "strong").Also(t => t.VerticalAlignment = VerticalAlignment.Center), hint.Margin(8, 0), Ui.H(8, filter, spread)).Margin(0, 0, 0, 6);
         var scroll = new ScrollViewer { Content = row, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         AutomationProperties.SetName(scroll, s["MonthStrip"]);
         var body = new DockPanel();
@@ -199,7 +201,8 @@ public static class PageEditorView
         var calendar = m.OpenCalendar;
         foreach (var item in (calendar is null ? m.TrayPhotos() : m.CalendarCandidates()).Take(120))
         {
-            var tile = new Button { Padding = new Thickness(2), Width = 72, Height = 72, Content = new Image { Source = m.Thumbnail(item), Stretch = Stretch.UniformToFill }, Tag = item.Id.Value }.Classed("tile");
+            var side = calendar is null ? 72 : 52;
+            var tile = new Button { Padding = new Thickness(2), Width = side, Height = side, Content = new Image { Source = m.Thumbnail(item), Stretch = Stretch.UniformToFill }, Tag = item.Id.Value }.Classed("tile");
             AutomationProperties.SetName(tile, s.Format("TrayPhoto", item.Name));
             ToolTip.SetTip(tile, item.Name);
             var production = m.OpenProduction!;
@@ -236,7 +239,14 @@ public static class PageEditorView
     }
 
     /// <summary>The pixels per unit of the canvas at the current zoom.</summary>
-    public static double Scale(ShellModel m, Production production) => FitWidth * (m.EditorZoom == 0 ? 1 : m.EditorZoom) / production.PageSize.Width;
+    public static double Scale(ShellModel m, Production production) => FitWidth * (m.EditorZoom == 0 ? Fit(production) : m.EditorZoom) / production.PageSize.Width;
+
+    /// <summary>
+    /// "Fit" for a calendar: its month strip and tray leave less height, so a sheet is fitted to about 270 pixels high
+    /// as well as to the width; books keep fitting the width.
+    /// </summary>
+    private static double Fit(Production production) =>
+        production.Kind != ProductionKind.Calendar ? 1 : Math.Min(1, 270 / (FitWidth * production.PageSize.Height / production.PageSize.Width));
 
     private static Bitmap? Render(ShellModel m, Page page, int width)
     {

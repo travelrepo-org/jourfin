@@ -1,0 +1,17 @@
+# A week on an upright or square sheet: a photo above, the seven days below with room to write; the top strip stays
+# free for hanging (docs/OUTPUTS.md §4a).
+id: jourfin.pages.calendar-week
+kind: page
+version: 1
+name: {en: Week with a photo above, de: Woche mit Foto oben}
+aspects: ["210:297", "1:1"]
+time: optional
+tags: [calendar, week]
+layout:
+  slots:
+    - {id: one, element: photo, frame: {x: 6%, y: 7%, width: 88%, height: 40%}, mask: rounded}
+    - {id: title, element: text, frame: {x: 6%, y: 49%, width: 88%, height: 4%}, text: "{{day_month(page.week)}} – {{day_month(page.week_end)}} {{format_date(page.week_end, 'yyyy')}}", style: {role: heading}, align: {horizontal: start, vertical: end}}
+    - {id: grid, element: calendar_grid, frame: {x: 6%, y: 55%, width: 88%, height: 40%}, month: "{{page.week}}"}
+fill:
+  from: selection
+  order: time

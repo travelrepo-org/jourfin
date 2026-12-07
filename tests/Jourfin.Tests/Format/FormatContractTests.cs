@@ -179,7 +179,7 @@ public sealed class FormatContractTests
     public void TheCommittedSamplesMatchTheirSources()
     {
         using var temp = new TempFolder();
-        foreach (var name in new[] { "minimal", "unknown-extensions" })
+        foreach (var name in new[] { "minimal", "unknown-extensions", "every-template" })
         {
             var packed = temp.File($"{name}.jourfin");
             FormatSupport.Pack(Path.Combine(FormatSupport.Root, "tests/fixtures", name), packed);
@@ -195,7 +195,7 @@ public sealed class FormatContractTests
     [Fact]
     public async Task TheCommittedSamplesValidate()
     {
-        foreach (var name in new[] { "minimal", "unknown-extensions" })
+        foreach (var name in new[] { "minimal", "unknown-extensions", "every-template" })
         {
             var found = await ProjectFile.ValidateAsync(Path.Combine(FormatSupport.Root, "samples", $"{name}.jourfin"), TestContext.Current.CancellationToken);
             Assert.Empty(found);

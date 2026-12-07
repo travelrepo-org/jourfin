@@ -272,11 +272,11 @@ public static class InspectorView
         var numbers = new ToggleSwitch { IsChecked = c.WeekNumbers, OnContent = null, OffContent = null, IsEnabled = writable };
         AutomationProperties.SetName(numbers, s["Field.WeekNumbers"]);
         numbers.IsCheckedChanged += (_, _) => m.SetCalendar(x => x with { WeekNumbers = numbers.IsChecked == true });
-        Control Field(string label, Control control) => Ui.Columns("*,Auto", Ui.Text(label, "label").Also(t => t.VerticalAlignment = VerticalAlignment.Center), control);
+        Control Field(string label, Control control) => Ui.V(4, Ui.Text(label, "label"), control.Also(c => c.HorizontalAlignment = HorizontalAlignment.Left));
         return Ui.Section(s["Section.Calendar"], Ui.V(8,
             Field(s["Field.Year"], year), Field(s["Field.CalendarLayout"], layout), Field(s["Field.WeekStart"], start),
             Field(s["Field.WeekNumbers"], numbers), Field(s["Field.CalendarLanguage"], language),
-            Ui.Text(s["CalendarLayoutHint"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap)));
+            Ui.Text(s["CalendarLayoutHint"], "caption").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 320; t.HorizontalAlignment = HorizontalAlignment.Left; })));
     }
 
     private static Control ChapterDetails(ShellModel m, Chapter c)

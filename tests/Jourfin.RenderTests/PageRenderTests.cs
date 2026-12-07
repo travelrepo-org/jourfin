@@ -382,4 +382,46 @@ public sealed class PageRenderTests
         var text = System.Text.Encoding.Latin1.GetString(pdf.ToArray());
         Assert.DoesNotContain("/Subtype /Image", text, StringComparison.Ordinal);
     }
+
+    public static TheoryData<string> CalendarTemplates =>
+        ["jourfin.pages.calendar-cover", "jourfin.pages.calendar-month", "jourfin.pages.calendar-month-wide", "jourfin.pages.calendar-week", "jourfin.pages.calendar-week-wide"];
+
+    /// <summary>
+    /// Each calendar template as its reference: English names, weeks from Sunday, with marks, on the sheet it is made
+    /// for (wide templates on landscape A4); the German Monday calendar with week numbers is checked in Jourfin.Tests.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(CalendarTemplates))]
+    public void EveryCalendarTemplateRendersAsItsReference(string template)
+    {
+        var project = Nikko();
+        var wide = template.EndsWith("-wide", StringComparison.Ordinal);
+        var size = wide ? new Size(297, 210) : new Size(210, 297);
+        var calendar = new Production
+        {
+            Id = IdOf<Production>(0x2700),
+            Kind = ProductionKind.Calendar,
+            Title = "A year of trips",
+            Unit = PageUnit.Millimetres,
+            PageSize = size,
+            Calendar = new CalendarSettings(new YearMonth(2027, 4), 12, template.Contains("week", StringComparison.Ordinal) ? CalendarLayout.Week : CalendarLayout.Month, IsoDayOfWeek.Sunday, "en"),
+        };
+        var t = TemplateCatalog.BuiltIn.Page(template)!;
+        var page = new Page { Id = IdOf<Page>(0x2701), Month = new YearMonth(2027, 4), Week = template.Contains("week", StringComparison.Ordinal) ? new LocalDate(2027, 4, 4) : null };
+        var scope = Bindings.For(project, calendar, null, 1, 1, page.Month, null, page.Week);
+        var photos = project.Library.Skip(project.Library.Count - 3).ToList();
+        var built = PageBuilder.Build(t, project, page, new PageGeometry(size, PageUnit.Millimetres, 3, PageSide.Single), scope, TemplateCatalog.BuiltIn.Theme("jourfin.themes.calm"), photos);
+        Assert.Empty(built.Problems);
+        // Two marks: the trip's first day in Nikko and a birthday, the second longer than its day.
+        var marked = built.Page with
+        {
+            Elements = [.. built.Page.Elements.Select(e => e is CalendarGridElement g ? g with { Marks = [new CalendarMark(new LocalDate(2027, 4, 5), "Nikko"), new CalendarMark(new LocalDate(2027, 4, 8), "Sam's birthday dinner in Kyoto")] } : e)],
+        };
+        var (bitmap, problems) = PageRenderer.Render(Context(project, calendar with { Pages = [marked] }), marked, wide ? 594 : 420);
+        using (bitmap)
+        {
+            Assert.Empty(problems);
+            RenderSupport.Matches(bitmap, $"calendar/{template.Split('.')[^1]}");
+        }
+    }
 }

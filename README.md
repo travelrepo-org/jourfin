@@ -29,7 +29,9 @@ next, with 0.3 (docs/ROADMAP.md).
 
 ![The Storyboard: a column per day of the sample trip with its suggested title and photos marked as suggested, the day's other photos to add below, and the chapter in the inspector](docs/screenshots/storyboard.png)
 
-![The page editor: the third page of the first draft, three painted photos from the templates, the large one selected with its frame and handles, the safe area dashed, the filmstrip of pages below and the photo's frame, turn, crop and swap in the inspector](docs/screenshots/editor.png)
+![The page editor: the third page of the first draft, three painted photos from the templates, the large one selected with its frame and handles, the safe area dashed, the photos still to place and the filmstrip of pages below, and the photo's frame, turn, crop and swap in the inspector](docs/screenshots/editor.png)
+
+![A calendar for 2028: January's page with two painted photos above the month's grid, the months below with the photos each was given, the library to drag from, the pages in the filmstrip and the calendar's year, page layout, week start, week numbers and language in the inspector](docs/screenshots/calendar.png)
 
 ![A project with four outputs: photo book, video, slideshow and calendar](docs/screenshots/shell-light.png)
 

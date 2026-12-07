@@ -1,0 +1,56 @@
+# The first page of a chapter: its title and day, a photo and the map of the day (docs/TEMPLATES.md §3).
+id: jourfin.pages.chapter-opener
+kind: page
+version: 1
+name: {en: Chapter opener with map, de: Kapitelanfang mit Karte}
+aspects: ["297:210", "210:297", "1:1"]
+time: optional
+tags: [chapter-opener, map]
+parameters:
+  gap:
+    type: length
+    default: 6mm
+    min: 0mm
+    max: 20mm
+    name: {en: Gap between pictures, de: Abstand zwischen Bildern}
+  map_style:
+    type: choice
+    choices: [jourfin.maps.outline, jourfin.maps.minimal]
+    default: jourfin.maps.outline
+    name: {en: Map style, de: Kartenstil}
+layout:
+  gutter_safe: 8mm
+  grid:
+    columns: [1fr, 1fr]
+    rows: [auto, auto, 1fr]
+    gap: "{{gap}}"
+    margin: 12mm
+  slots:
+    - id: title
+      element: text
+      area: {column: 1, column_span: 2, row: 1}
+      text: "{{chapter.title}}"
+      fallback: "{{production.title}}"
+      style: {role: heading}
+    - id: day
+      element: text
+      area: {column: 1, column_span: 2, row: 2}
+      text:
+        en: "Day {{chapter.day_number}} · {{format_date(chapter.date, 'dddd, d MMMM')}}"
+        de: "Tag {{chapter.day_number}} · {{format_date(chapter.date, 'dddd, d. MMMM')}}"
+      fallback: ""
+      style: {role: caption}
+    - id: photo
+      element: photo
+      area: {column: 1, row: 3}
+      mask: rounded
+      prefer: {orientation: portrait, rating: high}
+    - id: map
+      element: map
+      area: {column: 2, row: 3}
+      style: "{{map_style}}"
+      region: {auto: true, padding: 0.1}
+      layers: [land, borders, track, legs, media_markers, attribution]
+fill:
+  from: chapter
+  order: rating

@@ -47,6 +47,7 @@ public partial class App : Avalonia.Application
                 if (request.FromTrip is { } trip)
                 {
                     window.Model.FromTrip = trip;
+                    window.Model.FromTripTitle = request.Title;
                     window.Model.Refresh();
                 }
             };
@@ -71,18 +72,25 @@ public partial class App : Avalonia.Application
 /// <summary>What the command line asks the window to do.</summary>
 /// <param name="Open">A project to open: <c>--open FILE</c> or a file passed by the system.</param>
 /// <param name="FromTrip">A Jourfold trip folder: <c>--from-trip FOLDER</c>.</param>
-public sealed record StartRequest(string? Open, string? FromTrip)
+/// <param name="Title">The trip's title for a new project: <c>--title TITLE</c>.</param>
+/// <param name="Variant">
+/// The variant Jourfold is on: <c>--variant BRANCH</c>. It is the one checked out in the trip's folder, which is the one
+/// Jourfin reads, so it is kept for what the start screen says (jourfold-integration.md §2).
+/// </param>
+public sealed record StartRequest(string? Open, string? FromTrip, string? Title = null, string? Variant = null)
 {
     /// <summary>Reads the arguments; unknown ones are ignored, <c>jourfin://</c> links are reserved for the Jourfold handoff.</summary>
     public static StartRequest Parse(IReadOnlyList<string> args)
     {
-        string? open = null, trip = null;
+        string? open = null, trip = null, title = null, variant = null;
         for (var i = 0; i < args.Count; i++)
         {
             if (args[i] == "--open" && i + 1 < args.Count) open = args[++i];
             else if (args[i] == "--from-trip" && i + 1 < args.Count) trip = args[++i];
+            else if (args[i] == "--title" && i + 1 < args.Count) title = args[++i];
+            else if (args[i] == "--variant" && i + 1 < args.Count) variant = args[++i];
             else if (!args[i].StartsWith('-') && args[i].EndsWith(".jourfin", StringComparison.OrdinalIgnoreCase)) open = args[i];
         }
-        return new StartRequest(open, trip);
+        return new StartRequest(open, trip, title, variant);
     }
 }

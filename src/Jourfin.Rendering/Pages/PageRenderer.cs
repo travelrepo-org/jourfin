@@ -427,6 +427,8 @@ public static class PageRenderer
 
         var (tracks, lines, markers) = MapContent(context, page, e);
         var points = lines.SelectMany(l => l.Points).Concat(markers.Select(m => m.At)).ToList();
+        // Nothing has a place and no region is set: the map steps aside rather than show an arbitrary part of the world.
+        if (points.Count == 0 && (e.Region.Auto || e.Region.Bounds is null)) return;
         var pixelsPerPoint = scale * LayoutResolver.Points(1, context.Production.Unit);
         var camera = MapRenderer.Fit(Region(e, points), width, height, 0);
         var scene = new MapScene(camera, width, height, style, context.Theme) { Lines = lines, Markers = markers, Language = context.Language, PixelsPerPoint = pixelsPerPoint, VectorTiles = context.VectorTiles };

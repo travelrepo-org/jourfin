@@ -1,0 +1,155 @@
+id: 01a250c7-71c9-7a42-bd0b-b8e759771872
+type: production
+kind: photobook
+title: Spring in Japan
+preset: jourfin.presets.a4-landscape
+unit: mm
+page_size: {width: 297, height: 210}
+bleed_mm: 3
+pages:
+  - id: 01a250c7-71fd-76be-92dd-2c34d2a3b9fb
+    type: page
+    chapter: 01a250c7-6ff5-7530-b6f9-981efa35581e
+    template: jourfin.pages.chapter-opener
+    elements:
+      - id: e1fc74e3-e484-85bd-b0a6-ea9d0712950d
+        type: text
+        slot: title
+        frame: {x: 20, y: 12, width: 265, height: 10.089444444444446}
+        text: "{{chapter.title}}"
+        resolved_text: Hotel Gracery Shinjuku · Omoide Yokocho
+        style: {font: Plus Jakarta Sans, weight: 700, size_pt: 22, color: "@text"}
+      - id: 83f15704-2895-85b0-adb6-13029ca76ce2
+        type: text
+        slot: day
+        frame: {x: 20, y: 28.089444444444446, width: 265, height: 3.8981944444444423}
+        text: "Day {{chapter.day_number}} · {{format_date(chapter.date, 'dddd, d MMMM')}}"
+        resolved_text: "Day 2 · Saturday, 3 April"
+        style: {font: Plus Jakarta Sans, weight: 400, size_pt: 8.5, color: "@muted"}
+      - id: afc29921-2ee1-8ba6-8cb2-16e36e6c7122
+        type: photo
+        slot: photo
+        frame: {x: 20, y: 37.98763888888889, width: 129.5, height: 160.01236111111112}
+        media: 01a250c7-71a6-7160-a19c-f1bf70cf0678
+        mask: rounded
+        corner_radius: 2
+      - id: 3e0259b7-9fa7-8445-b6e6-670c571c9e40
+        type: map
+        slot: map
+        frame: {x: 155.5, y: 37.98763888888889, width: 129.5, height: 160.01236111111112}
+        style: jourfin.maps.outline
+        layers: [land, borders, track, legs, media_markers, attribution]
+  - id: 01a250c7-723c-7711-b6b7-9a0061b8e318
+    type: page
+    template: jourfin.pages.cover
+    elements:
+      - id: eb6acf7c-9651-854e-b799-953514b0d194
+        type: photo
+        slot: photo
+        frame: {x: -3, y: -3, width: 303, height: 216}
+        media: 01a250c7-716a-7718-9f73-f279865ac306
+      - id: b459a17f-7ad6-8542-ba9c-f481c6c3a220
+        type: shape
+        slot: band
+        frame: {x: -3, y: 155.4, width: 303, height: 57.599999999999994}
+        shape: rect
+        fill: "@bg"
+      - id: 7ee6c315-339b-8d8e-8fed-4db101db1094
+        type: text
+        slot: title
+        frame: {x: 20.790000000000003, y: 161.70000000000002, width: 178.2, height: 25.2}
+        text: "{{trip.title}}"
+        resolved_text: Spring in Japan
+        style: {font: Outfit, weight: 600, size_pt: 34, color: "@text"}
+        align: {horizontal: start, vertical: end}
+      - id: f9e7a589-98a0-8015-9708-f6ef7492113d
+        type: text
+        slot: dates
+        frame: {x: 20.790000000000003, y: 186.9, width: 178.2, height: 12.6}
+        text: "{{format_date(trip.start, 'd MMMM')}} – {{format_date(trip.end, 'd MMMM yyyy')}}"
+        resolved_text: "2 April – 9 April 2027"
+        style: {font: Plus Jakarta Sans, weight: 400, size_pt: 8.5, color: "@muted"}
+      - id: 7b972b3e-e741-8191-a857-782373612272
+        type: map
+        slot: map
+        frame: {x: 213.84, y: 161.70000000000002, width: 62.37, height: 37.8}
+        style: jourfin.maps.outline
+        region: {auto: true, padding: 0.15}
+        layers: [land, borders, track, legs]
+  - id: 01a250c7-7240-7e48-b0cb-1622b517085a
+    type: page
+    chapter: 01a250c7-6ff5-7530-b6f9-981efa35581e
+    template: jourfin.pages.photos
+    elements:
+      - id: a32e5798-7b04-88f0-ba45-15afcc43ae8b
+        type: photo
+        slot: large
+        frame: {x: 20, y: 12, width: 173.33333333333334, height: 186}
+        media: 01a250c7-716a-7718-9f73-f279865ac306
+        mask: rounded
+        corner_radius: 2
+      - id: 983963f0-5a2c-8887-aa8f-c84385d2d97a
+        type: photo
+        slot: top
+        frame: {x: 198.33333333333334, y: 12, width: 86.66666666666666, height: 90.5}
+        media: 01a250c7-719d-77f5-9a5d-e00a27a657b0
+        mask: rounded
+        corner_radius: 2
+      - id: 08befdec-ae17-8cd5-b9ad-b4b03b14f267
+        type: photo
+        slot: bottom
+        frame: {x: 198.33333333333334, y: 107.5, width: 86.66666666666666, height: 90.5}
+        media: 01a250c7-71a6-7160-a19c-f1bf70cf0678
+        mask: rounded
+        corner_radius: 2
+  - id: 01a250c7-7245-713e-8767-182ea0f9b5cd
+    type: page
+    chapter: 01a250c7-6ff5-7530-b6f9-981efa35581e
+    template: jourfin.pages.text
+    elements:
+      - id: 8b2785c9-aa7a-8aa4-bc4e-34cde7995835
+        type: text
+        slot: heading
+        frame: {x: 20, y: 20, width: 249, height: 10.089444444444446}
+        text: ""
+        resolved_text: ""
+        style: {font: Plus Jakarta Sans, weight: 700, size_pt: 22, color: "@text"}
+      - id: f3557ea5-8afa-8d4d-8ff0-2b59466b156a
+        type: text
+        slot: body
+        frame: {x: 20, y: 36.089444444444446, width: 249, height: 153.91055555555556}
+        text: ""
+        resolved_text: ""
+        style: {font: Plus Jakarta Sans, weight: 400, size_pt: 10.5, color: "@text"}
+  - id: 01a250c7-724a-72fa-9cda-d5432a367742
+    type: page
+    template: jourfin.pages.trip-summary
+    elements:
+      - id: 1e3f28bb-ae1b-8eb6-b4cc-13c74db6cc87
+        type: text
+        slot: title
+        frame: {x: 20, y: 12, width: 265, height: 10.089444444444446}
+        text: "{{trip.title}}"
+        resolved_text: Spring in Japan
+        style: {font: Plus Jakarta Sans, weight: 700, size_pt: 22, color: "@text"}
+      - id: a37fb7d5-440a-8fcb-aef7-93c19009ae3d
+        type: text
+        slot: numbers
+        frame: {x: 20, y: 26.089444444444446, width: 265, height: 4.815416666666668}
+        text: "{{trip.days_count}} days · {{km(stats.distance_total_km)}} · {{stats.photos}} photos"
+        resolved_text: "8 days · 0.2 km · 6 photos"
+        style: {font: Plus Jakarta Sans, weight: 400, size_pt: 10.5, color: "@text"}
+      - id: 9fd10e78-fc5d-8fc1-9d7c-75f1bb963af7
+        type: text
+        slot: people
+        frame: {x: 20, y: 34.90486111111112, width: 265, height: 3.8981944444444423}
+        text: "{{join(trip.people, ' · ')}}"
+        resolved_text: Alex · Sam
+        style: {font: Plus Jakarta Sans, weight: 400, size_pt: 8.5, color: "@muted"}
+      - id: 52b629a2-2716-8c18-b3d7-86ffcfaceb5e
+        type: map
+        slot: map
+        frame: {x: 20, y: 42.80305555555556, width: 265, height: 155.19694444444445}
+        style: jourfin.maps.outline
+        region: {auto: true, padding: 0.08}
+        layers: [land, borders, track, legs, places, attribution]

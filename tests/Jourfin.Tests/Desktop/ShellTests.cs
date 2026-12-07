@@ -254,7 +254,9 @@ public sealed class ShellTests
     {
         Assert.Equal(new StartRequest("/home/sam/Kyoto.jourfin", null), StartRequest.Parse(["/home/sam/Kyoto.jourfin"]));
         Assert.Equal(new StartRequest("/a/b.jourfin", null), StartRequest.Parse(["--open", "/a/b.jourfin"]));
-        Assert.Equal(new StartRequest(null, "/trips/Weekend in Hamburg"), StartRequest.Parse(["--from-trip", "/trips/Weekend in Hamburg", "--variant", "main"]));
+        Assert.Equal(new StartRequest(null, "/trips/Weekend in Hamburg", null, "main"), StartRequest.Parse(["--from-trip", "/trips/Weekend in Hamburg", "--variant", "main"]));
+        // As Jourfold's "Open in Jourfin" passes them: an argument array, a title with spaces and quotes stays one argument.
+        Assert.Equal(new StartRequest(null, "/trips/Spring in Japan", "Spring \"in\" Japan", "main"), StartRequest.Parse(["--from-trip", "/trips/Spring in Japan", "--variant", "main", "--title", "Spring \"in\" Japan"]));
         Assert.Equal(new StartRequest(null, null), StartRequest.Parse(["jourfin://open?x=1"]));
     }
 
@@ -279,6 +281,19 @@ public sealed class ShellTests
         var page = Probe.Texts(t.Window);
         Assert.Contains("Autumn in Hamburg", page);
         Assert.Contains("Trip up to date", page);
+
+        // Started from Jourfold again with the same trip: the project that links it is offered first and opens.
+        var path = t.Model.Workspace.Path;
+        await t.Model.CloseAsync();
+        Assert.Equal(path, t.Model.ProjectForTrip(trip)!.Path);
+        t.Model.FromTrip = trip;
+        t.Model.FromTripTitle = "Autumn in Hamburg";
+        t.Model.Refresh();
+        Probe.Layout();
+        Probe.Click(Probe.Host(t.Window, "StartHost"), "Open “Autumn in Hamburg”");
+        await Probe.Until(() => t.Model.HasProject, 20000);
+        Assert.Equal(path, t.Model.Workspace!.Path);
+        Assert.Null(t.Model.FromTrip);
     }
 
     [AvaloniaFact]
