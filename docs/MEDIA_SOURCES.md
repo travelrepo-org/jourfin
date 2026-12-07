@@ -43,6 +43,12 @@ Sources never write. They never contact anything the user has not configured. A 
 - Change detection by modification time and size; hashing on first import and when those change.
 - Re-link: when a root is missing, the user picks the new root; items match by relative path, then by hash.
 
+## 2a. Following a source
+
+Every source kind can be followed (ROADMAP 0.6): what is new in it joins the library by itself. A new kind
+of source is not complete until it can be followed. The library stays the one pool: neither the person's
+assistant nor anything else searches a source past the library (mcp.md §4).
+
 ## 3. Immich source
 
 - Server URL plus API key (secret store). Capabilities: Albums, TimeRange, Place, ServerThumbnails, Videos.

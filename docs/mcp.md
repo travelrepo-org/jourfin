@@ -97,6 +97,10 @@ read-only meanwhile), and the notice in the window.
 
 ## 4. Safety
 
+- The library is the assistant's pool. The server never searches a server source (Immich and later ones)
+  itself: `search_sources` answers from the catalogue the person filled by browsing in Jourfin, and from
+  folder sources. Sources the person follows bring new items into the library by themselves (ROADMAP 0.6).
+
 - Every change goes through `Jourfin.Application`'s command bus: the same validation as the UI.
 - The server reaches only the project file it was started with and the paths explicitly passed to
   `import_folder`, `import_tracks` and `export`. It cannot change settings, sources' secrets or other
