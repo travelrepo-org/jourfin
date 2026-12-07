@@ -179,7 +179,24 @@ public static class InspectorView
         {
             timeAndPlace.Children.Add(Ui.Button(s["ClearPlacement"], "rotate-ccw", "ghost", "compact").Also(b => { b.IsEnabled = writable; b.Click += (_, _) => m.ClearPlacementOf([item.Id]); }));
         }
-        return Ui.V(14, preview, ask, toTrack, timeAndPlace.Children.Count > 0 ? timeAndPlace : null, Ui.Section(s["Section.Photo"], Ui.V(2,
+        // A linked original that changed or went missing, with what can be done about it.
+        Control? original = null;
+        if (m.Workspace!.OriginalChecks.FirstOrDefault(d => d.Subject == item.Id.Value) is { } check)
+        {
+            var actions = Ui.H(6);
+            if (check.Code == Jourfin.Application.Media.Originals.Changed)
+            {
+                var accept = Ui.Button(s["UseNewVersion"], "refresh-cw", "compact");
+                accept.Click += async (_, _) => await m.UseNewVersionAsync(item.Id.Value);
+                actions.Children.Add(accept);
+            }
+            var relink = Ui.Button(s["RelinkPhoto"], "link", "compact", "ghost");
+            relink.Click += async (_, _) => await m.RelinkAsync(item.Id.Value);
+            actions.Children.Add(relink);
+            original = Ui.Card(Ui.V(8, Ui.H(6, Ui.Icon("triangle-alert", 15, "Warning"), Ui.Text(s[check.Code == Jourfin.Application.Media.Originals.Changed ? "OriginalChangedTitle" : "OriginalMissingTitle"], "strong")),
+                Ui.Text(m.Message(check), "caption").Also(t => t.TextWrapping = TextWrapping.Wrap), actions), 12);
+        }
+        return Ui.V(14, preview, original, ask, toTrack, timeAndPlace.Children.Count > 0 ? timeAndPlace : null, Ui.Section(s["Section.Photo"], Ui.V(2,
             Row(s["Field.Taken"], when),
             Row(s["Field.Place"], place),
             Row(s["Field.Camera"], item.Camera ?? s["UnknownCamera"]),

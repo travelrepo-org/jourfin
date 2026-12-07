@@ -43,6 +43,18 @@ Sources never write. They never contact anything the user has not configured. A 
 - Change detection by modification time and size; hashing on first import and when those change.
 - Re-link: when a root is missing, the user picks the new root; items match by relative path, then by hash.
 
+## 1a. Linked originals that change or go missing
+
+In a linked project the originals stay in their sources. When a project opens, Jourfin checks the linked
+folder originals against the hash each was imported with (cheaply: the cache remembers the hash of a file
+whose size and time did not change). An original that changed (edited, cropped, painted on elsewhere) or
+went missing becomes a check in the bell, never a silent change: the photo's inspector offers "Use the new
+version" (time, place, size and thumbnails read again; a crop on a page fills the frame again when the
+shape changed; one undo step) and "Re-link…" (another file, its folder becoming a source when it is not one
+yet). The export names photos whose original changed ("prints as it is now") and stops at missing ones.
+A server item prints from the copy downloaded at import, kept in the local cache, before the server is asked
+again, so a book also exports offline.
+
 ## 2a. Following a source
 
 Every source kind can be followed (ROADMAP 0.6): what is new in it joins the library by itself. A new kind

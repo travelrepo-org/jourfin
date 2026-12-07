@@ -18,6 +18,9 @@ public sealed record PendingImport(string Project, string Path, Guid Source);
 /// <summary>The local media cache as the import needs it; <c>MediaCache</c> in Jourfin.Infrastructure implements it.</summary>
 public interface IMediaCache
 {
+    /// <summary>Where originals downloaded from server sources are kept.</summary>
+    string Downloads { get; }
+
     /// <summary>Where a thumbnail lives.</summary>
     /// <param name="hash">The original's hash.</param>
     /// <param name="size">Its longest side.</param>
@@ -210,6 +213,40 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache, F
 
     /// <summary>The longest a video next to a photo of the same name may be to count as its Live Photo clip.</summary>
     public static readonly Duration LivePhotoLimit = Duration.FromSeconds(5);
+
+    /// <summary>
+    /// Reads a library item's original again after it changed (T09 gap round): new hash, size, time, GPS and
+    /// thumbnails from the file, while what the person wrote (caption, alt, rating, tags), the projection they set
+    /// and the item's identity stay. Null when the file cannot be read.
+    /// </summary>
+    /// <param name="item">The item as it is.</param>
+    /// <param name="file">Its original now.</param>
+    /// <param name="cancellation">Stops it.</param>
+    public async Task<MediaItem?> ReadAgainAsync(MediaItem item, string file, CancellationToken cancellation = default)
+    {
+        var source = workspace.Document.Sources.FirstOrDefault(s => s.Id == item.Source) ?? MediaSource.Added(item.Source);
+        try
+        {
+            var (fresh, _) = await ReadAsync(file, source, cancellation);
+            return item with
+            {
+                Hash = fresh.Hash,
+                Width = fresh.Width,
+                Height = fresh.Height,
+                Duration = fresh.Duration,
+                Camera = fresh.Camera,
+                Taken = fresh.Taken,
+                Position = item.Position is { Provenance: Provenance.Manual } ? item.Position : fresh.Position,
+                Gps = item.Position is { Provenance: Provenance.Manual } ? fresh.Position : null,
+                Projection = item.Projection.IsOverridden ? item.Projection : fresh.Projection,
+                Motion = fresh.Motion ?? item.Motion,
+            };
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            return null;
+        }
+    }
 
     private IReadOnlyDictionary<string, string>? refs;
 

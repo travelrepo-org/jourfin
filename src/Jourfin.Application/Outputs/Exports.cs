@@ -56,7 +56,12 @@ public sealed class Exports : IDisposable
     {
         var p = workspace.Document.Productions.FirstOrDefault(x => x.Id == production);
         if (p is null || For(p) is not { } format) return [DiagnosticCodes.Error(DiagnosticCodes.NotFound, production.Value)];
-        return format.Prepare(workspace.Document, production, options);
+        var found = format.Prepare(workspace.Document, production, options);
+        // A changed original prints as it is now; the person should know before the export.
+        var shown = p.Pages.SelectMany(x => x.Elements.OfType<MediaElement>()).Select(e => e.Media?.Value).ToHashSet();
+        var changed = workspace.OriginalChecks.Where(d => d.Code == Originals.Changed && shown.Contains(d.Subject))
+            .Select(d => Diagnostic.Warning("output.original-changed", d.Subject, "Diagnostic.Output.OriginalChanged", d.Arguments[0]));
+        return [.. found, .. changed];
     }
 
     /// <summary>Exports a production; errors from <see cref="Prepare"/> stop it before anything is written.</summary>

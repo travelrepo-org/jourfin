@@ -278,7 +278,10 @@ internal sealed class ProjectTools(IProjectHost host, bool readOnly)
         {
             (int From, int To) hours = timeOfDay switch
             {
-                "morning" => (5, 12), "afternoon" => (12, 17), "evening" => (17, 21), "night" => (21, 29),
+                "morning" => (5, 12),
+                "afternoon" => (12, 17),
+                "evening" => (17, 21),
+                "night" => (21, 29),
                 _ => throw new ProjectToolException("argument.time-of-day", "timeOfDay is morning, afternoon, evening or night."),
             };
             found = found.Where(m => (m.Taken?.Instant is { } at ? zones.Local(at).Hour : m.Taken?.Wall?.Hour) is { } h && (h >= hours.From && h < hours.To || h + 24 >= hours.From && h + 24 < hours.To));
@@ -754,7 +757,7 @@ internal sealed class ProjectTools(IProjectHost host, bool readOnly)
         {
             var import = new MediaImport(w, host.Cache, host.Decoder);
             return host.ReaderFor(s) is IServerSource server
-                ? await ServerImport.ImportAsync(import, server, s, items, Path.Combine(Path.GetDirectoryName(host.Cache.ThumbnailPath(ContentHash.Sha256(new string('0', 64)), 256))!, "..", "..", "downloads"))
+                ? await ServerImport.ImportAsync(import, server, s, items, host.Cache.Downloads)
                 : await import.ImportAsync([.. items.Select(i => Path.Combine(s.Root!, i.Ref))], s.Id);
         });
         return new JsonObject { ["added"] = result.Added, ["duplicates"] = result.Duplicates, ["failed"] = new JsonArray([.. result.Failed.Select(f => (JsonNode)(f.Path + ": " + f.Reason))]) };

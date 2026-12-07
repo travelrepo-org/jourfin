@@ -254,7 +254,7 @@ public sealed partial class ShellModel
         });
         try
         {
-            var result = await ServerImport.ImportAsync(new MediaImport(w, Cache, Decoder), server, source, chosen, Path.Combine(Cache.Root, "downloads"), progress, imports.Token);
+            var result = await ServerImport.ImportAsync(new MediaImport(w, Cache, Decoder), server, source, chosen, Cache.Downloads, progress, imports.Token);
             bitmaps.Clear();
             Interaction.Toast(Summary(result));
         }

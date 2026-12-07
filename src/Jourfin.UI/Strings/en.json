@@ -1104,5 +1104,15 @@
   "AgentGuideHint": "The guide explains the project to assistants that work in a terminal.",
   "SaveAgentGuide": "Save the guide (SKILL.md)",
   "CopyConfiguration": "Copy",
-  "Command.AssistantChanges": "Changes by the assistant"
+  "Command.AssistantChanges": "Changes by the assistant",
+  "Command.ReplaceMediaContent": "Use the new version",
+  "Command.RelinkMedia": "Re-link photo",
+  "Diagnostic.OriginalChanged": "The original of {0} changed since it was imported (shown on {1} pages). Use the new version or re-link it.",
+  "Diagnostic.OriginalMissing": "The original of {0} cannot be found (shown on {1} pages). Re-link it, or connect the drive it is on.",
+  "UseNewVersion": "Use the new version",
+  "RelinkPhoto": "Re-link…",
+  "OriginalChangedTitle": "The original changed",
+  "OriginalMissingTitle": "The original is missing",
+  "OriginalUnreadable": "The original could not be read.",
+  "Diagnostic.Output.OriginalChanged": "The original of {0} changed since it was imported; the PDF prints it as it is now."
 }

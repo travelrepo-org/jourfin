@@ -46,6 +46,9 @@ public sealed class MediaCache : IMediaCache, Jourfin.Application.Media.ICatalog
     /// <summary>The cache folder.</summary>
     public string Root { get; }
 
+    /// <inheritdoc />
+    public string Downloads => Path.Combine(Root, "downloads");
+
     /// <summary>Where the thumbnail of a hash at a size lives.</summary>
     /// <param name="hash">The original's hash.</param>
     /// <param name="size">The longest side.</param>

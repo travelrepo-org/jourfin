@@ -31,7 +31,16 @@ public static class BellView
             var head = Ui.H(6, Ui.Icon(blocks ? "triangle-alert" : "info", 15, blocks ? "Danger" : "Info"), Ui.Text(d.Code, "strong"),
                 blocks ? Ui.Pill(s["BlocksExport"], null, "Danger.Soft", "Danger") : null);
             var show = Ui.Button(s["Show"], null, "compact");
-            show.Click += (_, _) => { m.BellOpen = false; m.Select(d.Subject is { } id ? new Selection("project", m.Workspace!.Document.Id.Value) : null); };
+            show.Click += (_, _) =>
+            {
+                m.BellOpen = false;
+                if (d.Subject is { } id && m.Workspace!.Document.Library.Any(x => x.Id.Value == id))
+                {
+                    m.Navigate("Photos");
+                    m.SelectMedia(id, false);
+                }
+                else m.Select(d.Subject is not null ? new Selection("project", m.Workspace!.Document.Id.Value) : null);
+            };
             var later = Ui.Button(s["Later"], null, "compact", "ghost");
             later.Click += (_, _) => m.Later(d);
             var done = Ui.Button(s["Done"], null, "compact", "ghost");

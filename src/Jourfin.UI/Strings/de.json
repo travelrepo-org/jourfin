@@ -1104,5 +1104,15 @@
   "AgentGuideHint": "Die Anleitung erklärt das Projekt Assistenten, die im Terminal arbeiten.",
   "SaveAgentGuide": "Anleitung speichern (SKILL.md)",
   "CopyConfiguration": "Kopieren",
-  "Command.AssistantChanges": "Änderungen des Assistenten"
+  "Command.AssistantChanges": "Änderungen des Assistenten",
+  "Command.ReplaceMediaContent": "Neue Fassung übernehmen",
+  "Command.RelinkMedia": "Foto neu verknüpfen",
+  "Diagnostic.OriginalChanged": "Das Original von {0} hat sich seit dem Import geändert (auf {1} Seiten zu sehen). Übernimm die neue Fassung oder verknüpfe es neu.",
+  "Diagnostic.OriginalMissing": "Das Original von {0} ist nicht zu finden (auf {1} Seiten zu sehen). Verknüpfe es neu oder schließ das Laufwerk an, auf dem es liegt.",
+  "UseNewVersion": "Neue Fassung übernehmen",
+  "RelinkPhoto": "Neu verknüpfen…",
+  "OriginalChangedTitle": "Das Original hat sich geändert",
+  "OriginalMissingTitle": "Das Original fehlt",
+  "OriginalUnreadable": "Das Original ließ sich nicht lesen.",
+  "Diagnostic.Output.OriginalChanged": "Das Original von {0} hat sich seit dem Import geändert; das PDF druckt es so, wie es jetzt ist."
 }

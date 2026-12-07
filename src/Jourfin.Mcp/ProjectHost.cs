@@ -95,7 +95,9 @@ public sealed class HeadlessHost : IProjectHost, IDisposable
         workspace.Templates = templates;
         TemplatesBase = templates;
         Exports = new Exports(workspace, cache, decoder, templates);
-        workspace.OpenFromServer = async (source, reference, ct) => readers(source) is IServerSource server ? await server.OpenAsync(source, reference, ct) : null;
+        workspace.OpenFromServer = async (source, reference, ct) =>
+            Jourfin.Application.Media.ServerImport.Cached(cache.Downloads, source, reference) is { } copy ? File.OpenRead(copy)
+            : readers(source) is IServerSource server ? await server.OpenAsync(source, reference, ct) : null;
     }
 
     private TemplateCatalog TemplatesBase { get; }
