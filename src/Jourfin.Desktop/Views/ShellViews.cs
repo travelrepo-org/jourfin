@@ -450,7 +450,8 @@ public static class ShellViews
                 break;
             case "Pages":
                 left = d.Productions.Count == 0 ? null : Segmented(d.Productions.Select(p => (p.Id.Value.ToString(), p.Title, (string?)null)), m.CurrentOutput?.ToString() ?? "", key => m.OpenOutput(Guid.Parse(key)));
-                status = m.CurrentOutput is null ? s["PagesStatusChoose"] : s["PagesStatusEmpty"];
+                status = m.OpenProduction is not { } open ? s["PagesStatusChoose"] : open.Pages.Count == 0 ? s["PagesStatusEmpty"] : s.Format("PageOf", open.Pages.ToList().FindIndex(x => x.Id == m.OpenPage!.Id) + 1, open.Pages.Count);
+                if (m.OpenProduction is { Kind.Value: "photobook" } || m.OpenProduction is { Pages.Count: > 0 }) actions = PageEditorView.Actions(w);
                 break;
             case "Storyboard":
                 left = null;

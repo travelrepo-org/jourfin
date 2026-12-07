@@ -54,7 +54,9 @@ public static class PageViews
             case "Sources" when d.Sources.Any(x => x.Kind != Jourfin.Core.Model.SourceKind.Added):
                 return Ui.Scroll(Sources(w), 24);
             case "Pages" when m.CurrentOutput is { } id && d.Productions.FirstOrDefault(p => p.Id.Value == id) is { } output:
-                return Ui.EmptyState("file", output.Title, s.Format("PagesEmptyFor", s["Kind." + output.Kind.Value]));
+                return output.Kind == ProductionKind.PhotoBook || output.Pages.Count > 0
+                    ? PageEditorView.Build(w)
+                    : Ui.EmptyState("file", output.Title, s.Format("PagesEmptyFor", s["Kind." + output.Kind.Value]));
         }
         return m.Page switch
         {

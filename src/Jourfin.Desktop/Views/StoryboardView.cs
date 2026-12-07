@@ -95,7 +95,7 @@ public static class StoryboardView
             CornerRadius = new CornerRadius(10),
             BorderThickness = new Thickness(1),
             VerticalAlignment = VerticalAlignment.Top,
-        }.Res(Border.BackgroundProperty, "Bg.Raised").Res(Border.BorderBrushProperty, selected ? "Accent" : "Border");
+        }.Res(Border.BackgroundProperty, "Bg.Raised").Res(Border.BorderBrushProperty, selected ? "Accent" : "Line");
         AutomationProperties.SetName(card, name);
         DragDrop.SetAllowDrop(card, true);
         return card;

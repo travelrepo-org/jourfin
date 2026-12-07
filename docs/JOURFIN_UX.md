@@ -222,6 +222,19 @@ file name, and "by time" is offered only when times exist. Suggested titles and 
 "Build a first draft" still works and lays the chapters out in the given order.
 
 ### Pages (editor)
+
+As built in 0.3 (T06): the page at its aspect drawn by the scene renderer, a ruler, the safe area dashed,
+zoom (fit, in, out), element frames to click or Tab to. Keys on a focused element: arrows move (Shift 10,
+Ctrl 0.1), Alt+arrows resize, [ and ] turn (Shift 15°), M mirrors, Enter crops a photo (arrows pan, + and −
+zoom, 0 fills the frame, Enter or Escape finishes) or edits a text in place (Ctrl+Enter keeps it), Delete
+removes, Escape deselects. Dragging moves and snaps to the page, the safe area and other elements; the
+corner handle resizes. The inspector has every value as a number, the photo swap, the still's frame, the
+360° view, the text with its font, size, weight, alignment and bindings (shown as chips), and the map's
+style, layers and fit. The filmstrip opens, moves, duplicates and removes pages; "Change layout" and "Add
+page" open the template gallery filtered by the production's aspect; "Reset to template" puts moved
+elements back. Every change is one undo step and marks the page edited, so drafts keep it. Not yet: groups,
+spacing guides, dragging in the filmstrip and from the tray, map regions and 360° views by dragging on the
+element, system fonts in the chooser.
 The canvas with the current page or spread at true aspect ratio; zoom and pan; rulers in mm or px; snap to
 grid, guides and other elements; smart spacing guides. Filmstrip below with page thumbnails, drag to
 reorder, add page from template gallery, duplicate, delete.

@@ -225,15 +225,23 @@ try
                 await Sheet("new-project", () => window.Dialogs.NewProjectAsync(projects, ""));
                 await Sheet("new-output", () => window.Dialogs.NewOutputAsync());
 
-                // The export dialog for the photo book with two pages built from the templates, and the preset editor.
+                // The first draft from the storyboard, the page editor with a photo selected, and the export dialog.
                 var w = m.Workspace!;
-                var book = w.Document.Productions.First(p => p.Kind == Jourfin.Core.Model.ProductionKind.PhotoBook);
-                var placed = w.Document.Library.Where(i => i.Position is not null).Take(4).ToList();
-                foreach (var template in new[] { "jourfin.pages.cover", "jourfin.pages.photos" })
-                {
-                    var page = new Jourfin.Core.Model.Page { Id = Jourfin.Core.Id<Jourfin.Core.Model.Page>.New(), Chapter = w.Document.Storyboard.Chapters.FirstOrDefault()?.Id };
-                    if (Jourfin.Application.Templates.PageLayouts.Build(m.Templates, w.Document, book, page, template, placed) is { } built) m.Run(new AddPage(book.Id, built.Page));
-                }
+                await m.BuildDraftAsync();
+                var book = m.OpenProduction!;
+                m.OpenPageInEditor(book.Pages[Math.Min(2, book.Pages.Count - 1)].Id.Value);
+                if (m.OpenPage!.Elements.OfType<Jourfin.Core.Model.PhotoElement>().FirstOrDefault() is { } photo) m.SelectElement(photo.Id.Value);
+                await Settle(400);
+                await Capture("editor");
+                m.SetSetting("theme", "Dark");
+                await Settle(300);
+                await Capture("editor-dark");
+                m.SetSetting("theme", "Light");
+                m.SetSetting("language", language == "de" ? "en" : "de");
+                await Settle(300);
+                await Capture(language == "de" ? "editor-en" : "editor-de");
+                m.SetSetting("language", language);
+                m.SelectElement(null);
                 await Sheet("export", () => window.Dialogs.ExportAsync(m.StartExport(book.Id.Value)!), "Cancel");
                 await Sheet("presets", () => window.Dialogs.PresetsAsync(m));
 
