@@ -12,7 +12,7 @@ public interface IMediaSource
 {
     SourceId Id { get; }
     SourceKind Kind { get; }                       // "folder", "immich", ...
-    SourceCapabilities Capabilities { get; }       // Albums, TimeRange, ServerThumbnails, Watch, Videos
+    SourceCapabilities Capabilities { get; }       // Albums, TimeRange, Place, ServerThumbnails, Watch, Videos
     IAsyncEnumerable<SourceItem> EnumerateAsync(SourceQuery query, CancellationToken ct);
     Task<Stream> OpenOriginalAsync(SourceItemRef item, CancellationToken ct);
     Task<Stream?> OpenThumbnailAsync(SourceItemRef item, int longestSide, CancellationToken ct);
