@@ -8,7 +8,7 @@ highlights:
     de: "Ein Jourfin-Projekt hält Fotobücher, Diashows, Videos und Kalender aus einer gemeinsamen Bibliothek in einer einzigen .jourfin-Datei. Es bewahrt, was es nicht kennt, sodass eine Datei aus einem neueren Jourfin das Speichern mit diesem übersteht."
   - icon: layout-grid
     en: "The window works like Jourfold's: a library of your projects, chapters and outputs in the sidebar, the command palette with Ctrl+K, light and dark, English and German."
-    de: "Das Fenster arbeitet wie das von Jourfold: eine Bibliothek Ihrer Projekte, Kapitel und Ausgaben in der Seitenleiste, die Befehlspalette mit Strg+K, hell und dunkel, Deutsch und Englisch."
+    de: "Das Fenster arbeitet wie das von Jourfold: eine Bibliothek deiner Projekte, Kapitel und Ausgaben in der Seitenleiste, die Befehlspalette mit Strg+K, hell und dunkel, Deutsch und Englisch."
 changes:
   - en: "Projects are either portable, with the photos inside the file, or linked to the folders the photos are in."
     de: "Projekte sind entweder portabel, mit den Fotos in der Datei, oder mit den Ordnern verknüpft, in denen die Fotos liegen."
