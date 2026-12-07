@@ -337,6 +337,39 @@ public sealed record MapElement : Element
 
     /// <summary>The tracks it draws; empty draws the page's chapter's tracks (TRACKS.md §5.1).</summary>
     public ValueList<Id<Track>> Tracks { get; init; } = [];
+
+    /// <summary>How the map is looked at: from the top (null), or tilted with the track lifted (TRACKS.md §5.3).</summary>
+    public MapPerspective? View { get; init; }
+}
+
+/// <summary>How a map is looked at (TRACKS.md §5.3).</summary>
+public enum MapViewMode
+{
+    /// <summary>Straight down, the default.</summary>
+    Top,
+
+    /// <summary>A tilted plane with the track lifted by its elevation.</summary>
+    Tilted,
+}
+
+/// <summary>
+/// A tilted map's fixed camera (T10): which way it looks, how far it tilts, what it frames and how much the track's
+/// elevation is exaggerated, with a curtain down to the ground. Unknown fields, such as the keyframes slideshows and
+/// videos add later, stay in <see cref="Extensions"/>.
+/// </summary>
+/// <param name="Mode">Top or tilted.</param>
+/// <param name="Bearing">Degrees, the direction the camera looks (0 north).</param>
+/// <param name="Pitch">Degrees from straight down, 0 to 75.</param>
+/// <param name="FitTrack">Frame the track (true) or the region (false).</param>
+/// <param name="Lift">Elevation exaggeration; 0 lays the track flat.</param>
+/// <param name="Curtain">Whether a translucent band goes down from the track to the ground.</param>
+public sealed record MapPerspective(MapViewMode Mode, double Bearing = 0, double Pitch = 55, bool FitTrack = true, double Lift = 3, bool Curtain = true)
+{
+    /// <summary>Fields this version does not know, kept as they were.</summary>
+    public Extensions Extensions { get; init; } = Extensions.Empty;
+
+    /// <summary>The largest pitch: steeper shows mostly sky.</summary>
+    public const double MaxPitch = 75;
 }
 
 /// <summary>A shape, such as a coloured band behind text.</summary>

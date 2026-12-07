@@ -230,8 +230,22 @@ layers:
   attribution: {type: caption, position: bottom-right}
 ```
 
-Tile-based styles add `tiles: {provider: <id from config/map-providers.json>, zoom: auto}` and are
-marked `online: true`; the UI asks before the first use and shows what is sent.
+Tile-based styles name their provider with `tiles: <id>` (a `kind: map-tiles` template) and `offline: false`;
+the UI asks before the first use and shows what is sent. A style drawn from vector tiles adds `vector:`, a
+subset of the MapLibre style language drawn in order:
+
+```yaml
+vector:
+  - {id: water, source_layer: water, type: fill, fill: "@map-water"}
+  - {id: road-major, source_layer: transportation, type: line, filter: {class: [primary, trunk, motorway]},
+     stroke: "@map-road-major", width_pt: 2.0, width_growth: 1.3}       # width at width_zoom (14), × growth per zoom
+  - {id: places, source_layer: place, type: symbol, filter: {class: [city, town, village]}, text: "@map-label",
+     halo: "@map-land", size_pt: 8.5, field: name}                      # name:<lang>, name_<lang>, name:latin, name
+```
+
+`type` is `fill` (areas), `line` (lines and area outlines) or `symbol` (names); `filter` lists accepted
+values per property; `from_zoom`/`until_zoom` as for the offline layers. The style's `attribution` is drawn
+whenever tiles were.
 
 ## 8. Motion and transitions
 

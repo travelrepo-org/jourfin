@@ -91,7 +91,7 @@ public sealed partial class ShellModel
             if (Workspace is not { } w) return null;
             if (exports is not null && exportsFor == w) return exports;
             exports?.Dispose();
-            exports = new Exports(w, Cache, Decoder, Templates);
+            exports = new Exports(w, Cache, Decoder, Templates, OutputTiles);
             exportsFor = w;
             return exports;
         }

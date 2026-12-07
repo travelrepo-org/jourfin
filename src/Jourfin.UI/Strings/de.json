@@ -1146,5 +1146,18 @@
   "Rank.Stars": "bewertet",
   "Rank.NearPlace": "nahe einem Reiseort",
   "Rank.Burst": "aus einer Serie",
-  "AssistantHandedOver": "Ein Assistent hat an dieser Datei gearbeitet; er macht hier weiter, und du kannst seine Änderungen rückgängig machen."
+  "AssistantHandedOver": "Ein Assistent hat an dieser Datei gearbeitet; er macht hier weiter, und du kannst seine Änderungen rückgängig machen.",
+  "Diagnostic.Map.TilesToFetch": "Diese Straßenkarte braucht {0} Kartenkacheln; sie werden beim Export von {1} geholt.",
+  "Diagnostic.Map.TilesMissing": "Diese Straßenkarte bräuchte {0} Kartenkacheln; Online-Karten für Ausgaben sind aus, darum wird sie ohne Straßen gedruckt.",
+  "Diagnostic.Map.TilesFailed": "{0} Kartenkacheln ließen sich nicht von {1} holen; diese Teile werden ohne Straßen gedruckt.",
+  "Diagnostic.Map.AttributionCovered": "Ein anderes Element verdeckt die Quellenangabe der Karte unten rechts; die Bedingungen der Karte verlangen, dass sie sichtbar ist.",
+  "MapStyle.Street": "Straßenkarte (online)",
+  "OutputMapTitle": "Straßenkarten in Ausgaben verwenden?",
+  "OutputMapBody": "Straßenkarten zeichnet Jourfin aus Kartendaten von {0} (OpenFreeMap). Für jede Straßenkarte werden nur die Kacheln ihres Ausschnitts angefragt, mit Jourfins Namen und Version; nichts über dich oder deine Fotos wird gesendet. Die Kacheln bleiben im Cache dieses Computers, nicht im Projekt. Du kannst das unter Einstellungen → Datenschutz wieder ausschalten.",
+  "Setting.outputmap": "Straßenkarten in Ausgaben",
+  "Setting.outputmapHint": "Holt die Kartendaten von Straßenkarten bei Bedarf von {0}; aus, werden sie ohne Straßen gedruckt.",
+  "Field.Tilted": "Geneigte Ansicht",
+  "Field.Bearing": "Blickrichtung",
+  "Field.Lift": "Höhenüberhöhung",
+  "Field.Curtain": "Vorhang zum Boden"
 }

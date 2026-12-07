@@ -79,7 +79,7 @@ public sealed partial class ShellModel
             editorFonts = d.Fonts.Count == 0 ? FontLibrary.Default : new FontLibrary(d.Fonts, hash => w.OpenAssetAsync(hash).GetAwaiter().GetResult());
             editorFontsFor = d.Fonts;
         }
-        return new PageRenderContext { Project = d, Production = p, Theme = catalog.ThemeFor(d, p), Templates = catalog, Images = e.Pictures, Tracks = Built, Fonts = editorFonts };
+        return new PageRenderContext { Project = d, Production = p, Theme = catalog.ThemeFor(d, p), Templates = catalog, Images = e.Pictures, Tracks = Built, Fonts = editorFonts, VectorTiles = OutputTiles };
     }
 
     private FontLibrary editorFonts = FontLibrary.Default;

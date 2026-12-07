@@ -757,7 +757,10 @@ internal static class Codec
             case MapElement map:
                 w.Text("style", map.Style).FlowMap("region", map.Region == MapRegion.Fit ? null : Region(map.Region))
                     .List("layers", map.Layers, YamlTree.Text, flow: true)
-                    .List("tracks", map.Tracks, t => YamlTree.Typed(Id(t)), flow: true);
+                    .List("tracks", map.Tracks, t => YamlTree.Typed(Id(t)), flow: true)
+                    .Map("view", map.View is { } mapView ? new Writer().Typed("mode", mapView.Mode == MapViewMode.Tilted ? "tilted" : "top")
+                        .Number("bearing", mapView.Bearing).Number("pitch", mapView.Pitch).Typed("fit", mapView.FitTrack ? "track" : "region")
+                        .Number("lift", mapView.Lift).Bool("curtain", mapView.Curtain, null).Rest(mapView.Extensions) : null);
                 break;
             case ElevationProfileElement profile:
                 w.List("tracks", profile.Tracks, t => YamlTree.Typed(Id(t)), flow: true)
@@ -777,6 +780,13 @@ internal static class Codec
         }
         return w.Rest(e.Extensions);
     }
+
+    private static MapPerspective ReadMapView(Fields v) => new(
+        v.OptText("mode") == "tilted" ? MapViewMode.Tilted : MapViewMode.Top,
+        v.Number("bearing", 0), Math.Clamp(v.Number("pitch", 55), 0, MapPerspective.MaxPitch), v.OptText("fit") != "region", v.Number("lift", 3), v.Bool("curtain", true))
+    {
+        Extensions = v.Rest(),
+    };
 
     private static ElevationProfileElement ReadProfile(Fields f, Id<Element> id, Rect frame)
     {
@@ -822,6 +832,7 @@ internal static class Codec
                 Region = f.OptMap("region") is { } region ? ReadRegion(region) : MapRegion.Fit,
                 Layers = f.Texts("layers"),
                 Tracks = f.Parsed("tracks", ParseId<Track>),
+                View = f.OptMap("view") is { } mapView ? ReadMapView(mapView) : null,
             },
             "elevation_profile" => ReadProfile(f, id, frame),
             "shape" => new ShapeElement { Id = id, Frame = frame, Shape = f.Text("shape"), Fill = f.OptText("fill"), Stroke = f.OptText("stroke") },

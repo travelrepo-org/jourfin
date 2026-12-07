@@ -32,7 +32,10 @@ public static class PageEditorView
     private const string PageFormat = "jourfin-page";
     private static readonly DataFormat<string> Tray = DataFormat.CreateStringApplicationFormat(TrayFormat);
     private static readonly DataFormat<string> PageDrag = DataFormat.CreateStringApplicationFormat(PageFormat);
-    private static readonly ConditionalWeakTable<Page, Dictionary<int, Bitmap>> Renders = [];
+    private static ConditionalWeakTable<Page, Dictionary<int, Bitmap>> Renders = [];
+
+    /// <summary>Forgets every page picture, as when street tiles arrived.</summary>
+    public static void Forget() => Renders = [];
 
     /// <summary>The toolbar's actions: zoom, the template gallery, "Reset to template", add page.</summary>
     public static Control Actions(MainWindow w)
@@ -161,6 +164,7 @@ public static class PageEditorView
         var cache = Renders.GetOrCreateValue(page);
         if (cache.TryGetValue(width, out var known)) return known;
         if (m.EditorContext() is not { } context) return null;
+        if (page.Elements.OfType<MapElement>().Any()) _ = m.FetchStreetTilesAsync();
         var (bitmap, _) = PageRenderer.Render(context, page, width);
         using (bitmap)
         {

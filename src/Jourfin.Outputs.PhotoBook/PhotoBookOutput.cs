@@ -24,6 +24,9 @@ public sealed class PhotoBookServices
 
     /// <summary>The fonts of a project: bundled and its font files.</summary>
     public Func<Project, FontLibrary>? Fonts { get; init; }
+
+    /// <summary>Vector tiles at hand for street maps; null prints them without streets.</summary>
+    public Jourfin.Rendering.Maps.IVectorTileSource? VectorTiles { get; init; }
 }
 
 /// <summary>
@@ -162,6 +165,7 @@ public sealed class PhotoBookOutput(PhotoBookServices services) : IOutputFormat
             Templates = catalog,
             Images = services.Images(project),
             Fonts = services.Fonts?.Invoke(project) ?? FontLibrary.Default,
+            VectorTiles = services.VectorTiles,
             PixelsPerInch = options.Dpi,
             Tracks = t => tracks.TryGetValue(TrackBuilder.Key(t, project), out var b) ? b : tracks[TrackBuilder.Key(t, project)] = TrackBuilder.Instance.Build(t, project),
         };

@@ -28,3 +28,19 @@ public interface INotifyTiles
     /// <summary>Raised on any thread when a tile arrived.</summary>
     event EventHandler? Arrived;
 }
+
+/// <summary>
+/// Vector tiles for a style drawn from them, such as <c>street</c> (T10): answered from what is at hand only (the local
+/// cache), so drawing never waits for a server; fetching is the caller's business, after the person allowed it.
+/// </summary>
+public interface IVectorTileSource
+{
+    /// <summary>The highest zoom the server offers; closer views draw its tiles larger.</summary>
+    int MaxZoom { get; }
+
+    /// <summary>A tile if it is at hand, else null.</summary>
+    /// <param name="zoom">Zoom.</param>
+    /// <param name="x">Column, already wrapped into the world.</param>
+    /// <param name="y">Row.</param>
+    Jourfin.Geo.VectorTile? Tile(int zoom, int x, int y);
+}

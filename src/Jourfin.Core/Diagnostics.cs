@@ -33,6 +33,14 @@ public sealed record Diagnostic(string Code, Severity Severity, Guid? Subject, s
     public static Diagnostic Error(string code, Guid? subject, string messageKey, params string[] arguments) =>
         new(code, Severity.Error, subject, messageKey, arguments.ToValueList());
 
+    /// <summary>Information.</summary>
+    /// <param name="code">The stable code.</param>
+    /// <param name="subject">What it is about.</param>
+    /// <param name="messageKey">The message's string key.</param>
+    /// <param name="arguments">The message's arguments.</param>
+    public static Diagnostic Info(string code, Guid? subject, string messageKey, params string[] arguments) =>
+        new(code, Severity.Info, subject, messageKey, arguments.ToValueList());
+
     /// <summary>A warning.</summary>
     /// <param name="code">The stable code.</param>
     /// <param name="subject">What it is about.</param>

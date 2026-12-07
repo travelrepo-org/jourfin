@@ -441,7 +441,14 @@ pages:
         region: {auto: true, padding: 0.1}
         layers: [land, borders, track, legs, media_markers, place_labels, attribution]
         tracks: [<track id>]                             # default: the chapter's tracks
-        view: {mode: top}                                # top | tilted, with bearing, pitch, lift, keyframes (TRACKS.md §5.3)
+        view:                                            # optional; absent = top (TRACKS.md §5.3)
+          mode: tilted                                   # top | tilted
+          bearing: 35                                    # degrees the camera looks towards
+          pitch: 55                                      # 0 to 75
+          fit: track                                     # track | region
+          lift: 3.0                                      # elevation exaggeration; 0 = flat
+          curtain: true
+          # keyframes (slideshow and video, later) are kept by versions that do not read them
         animate: {kind: draw_track, pacing: time, duration: PT4S, head: {symbol: walker}}   # slideshow and video
       - id: ...
         type: elevation_profile

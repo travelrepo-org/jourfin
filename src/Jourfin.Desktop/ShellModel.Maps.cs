@@ -87,8 +87,59 @@ public sealed partial class ShellModel
         return true;
     }
 
+    private Jourfin.Infrastructure.OutputTiles? outputTiles;
+    private Task? fetchingStreets;
+
+    /// <summary>The street maps' vector tiles (T10): the local cache, fetched into only after the person allowed it.</summary>
+    public Jourfin.Infrastructure.OutputTiles OutputTiles =>
+        outputTiles ??= new Jourfin.Infrastructure.OutputTiles(Store.Root, Store, BuiltInTemplates.TileProviderById("openfreemap")!, MapHttp());
+
+    /// <summary>Whether online maps for outputs (street maps) are on.</summary>
+    public bool OutputMapEnabled => OutputTiles.Allowed;
+
+    /// <summary>Raised when street tiles arrived, so the canvas draws again.</summary>
+    public event EventHandler? StreetTilesArrived;
+
+    /// <summary>Asks to turn online maps for outputs on, naming the server and what it receives; true when the person agreed.</summary>
+    public async Task<bool> TurnOnOutputMapAsync()
+    {
+        if (!await Interaction.ConfirmAsync(Strings["OutputMapTitle"], Strings.Format("OutputMapBody", OutputTiles.Host), Strings["EditorMapTurnOn"])) return false;
+        Store.Set(Jourfin.Application.Outputs.IOutputTiles.EnabledKey, "true");
+        Refresh();
+        return true;
+    }
+
+    /// <summary>Turns online maps for outputs off; street maps print without streets from what is not cached.</summary>
+    public void TurnOffOutputMap()
+    {
+        Store.Set(Jourfin.Application.Outputs.IOutputTiles.EnabledKey, null);
+        Refresh();
+    }
+
+    /// <summary>
+    /// Fetches the tiles the open production's street maps lack, in the background and only while allowed, then lets
+    /// the canvas draw again.
+    /// </summary>
+    public Task FetchStreetTilesAsync()
+    {
+        if (!OutputMapEnabled || OpenProduction is not { } production || Exports is not { } exports) return Task.CompletedTask;
+        if (fetchingStreets is { IsCompleted: false } running) return running;
+        var needed = exports.StreetTiles(production).SelectMany(x => x.Tiles).Distinct().Where(t => !OutputTiles.Has(t.Zoom, t.X, t.Y)).ToList();
+        if (needed.Count == 0) return Task.CompletedTask;
+        return fetchingStreets = Task.Run(async () =>
+        {
+            await OutputTiles.FetchAsync(needed);
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                PageEditorView.Forget();
+                StreetTilesArrived?.Invoke(this, EventArgs.Empty);
+                Refresh();
+            });
+        });
+    }
+
     /// <summary>Bytes the map cache uses.</summary>
-    public long MapCacheSize => MapTiles.CacheSize(Store.Root);
+    public long MapCacheSize => MapTiles.CacheSize(Store.Root) + OutputTiles.CacheBytes;
 
     /// <summary>Clears the map cache.</summary>
     public void ClearMapCache()
@@ -96,6 +147,9 @@ public sealed partial class ShellModel
         editorTiles?.Dispose();
         editorTiles = null;
         MapTiles.ClearCache(Store.Root);
+        OutputTiles.Clear();
+        PageEditorView.Forget();
+        StreetTilesArrived?.Invoke(this, EventArgs.Empty);
         Refresh();
     }
 }

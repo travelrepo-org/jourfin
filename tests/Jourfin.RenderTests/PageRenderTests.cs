@@ -122,8 +122,9 @@ public sealed class PageRenderTests
 
     private static readonly Dictionary<string, BuiltTrack> Built = [];
 
-    private static PageRenderContext Context(Project project, Production production, string theme = "jourfin.themes.calm", IMediaImages? images = null) => new()
+    private static PageRenderContext Context(Project project, Production production, string theme = "jourfin.themes.calm", IMediaImages? images = null, Jourfin.Rendering.Maps.IVectorTileSource? tiles = null) => new()
     {
+        VectorTiles = tiles,
         Project = project,
         Production = production,
         Theme = TemplateCatalog.BuiltIn.Theme(theme)!,
@@ -300,5 +301,85 @@ public sealed class PageRenderTests
             }
         }
         Assert.True(differing < a.Width * a.Height / 4 * 0.03, $"{differing} sampled pixels differ between the sizes");
+    }
+
+    /// <summary>
+    /// The stored test tiles (T10): made here, the same every time, so no test asks a server. Each tile has a lake in its
+    /// lower left, a wood in its upper right, a main and a minor road across, a path, two houses and a place name.
+    /// </summary>
+    private sealed class TestTiles : Jourfin.Rendering.Maps.IVectorTileSource
+    {
+        private readonly Dictionary<(int, int, int), Jourfin.Geo.VectorTile> made = [];
+
+        public int MaxZoom => 14;
+
+        public List<(int, int, int)> Asked { get; } = [];
+
+        public Jourfin.Geo.VectorTile? Tile(int zoom, int x, int y)
+        {
+            Asked.Add((zoom, x, y));
+            if (made.TryGetValue((zoom, x, y), out var known)) return known;
+            var w = new Jourfin.Geo.VectorTileWriter()
+                .Add("water", Jourfin.Geo.VectorGeometry.Polygon, new() { ["class"] = "lake" }, [(-64, 2600), (1500, 2400), (1900, 4160), (-64, 4160), (-64, 2600)])
+                .Add("landcover", Jourfin.Geo.VectorGeometry.Polygon, new() { ["class"] = "wood" }, [(2600, -64), (4160, -64), (4160, 1500), (2900, 1300), (2600, -64)])
+                .Add("transportation", Jourfin.Geo.VectorGeometry.Line, new() { ["class"] = "primary" }, [(-64, 1800), (2000, 2000), (4160, 1700)])
+                .Add("transportation", Jourfin.Geo.VectorGeometry.Line, new() { ["class"] = "minor" }, [(2100, -64), (2050, 2000), (2300, 4160)])
+                .Add("transportation", Jourfin.Geo.VectorGeometry.Line, new() { ["class"] = "path" }, [(600, 600), (1400, 1200), (1900, 1900)])
+                .Add("building", Jourfin.Geo.VectorGeometry.Polygon, new(), [(2300, 2200), (2500, 2200), (2500, 2400), (2300, 2400), (2300, 2200)], [(2600, 2250), (2750, 2250), (2750, 2380), (2600, 2380), (2600, 2250)])
+                .Add("place", Jourfin.Geo.VectorGeometry.Point, new() { ["class"] = "town", ["name"] = "日光", ["name:latin"] = "Nikko" }, [(2048, 2048)]);
+            return made[(zoom, x, y)] = Jourfin.Geo.VectorTile.Read(w.ToBytes());
+        }
+    }
+
+    [Fact]
+    public void AStreetMapIsDrawnFromVectorTilesWithItsCreditAndWithoutThemItsGroundOnly()
+    {
+        var project = Nikko();
+        var production = Book(new Size(210, 150));
+        var map = new MapElement { Id = IdOf<Element>(0x2501), Frame = new Rect(10, 10, 190, 130), Style = "jourfin.maps.street" };
+        var page = new Page { Id = IdOf<Page>(0x2500), Chapter = IdOf<Chapter>(0x2101), Elements = [map] };
+        var tiles = new TestTiles();
+        var context = Context(project, production with { Pages = [page] }, tiles: tiles);
+        var (bitmap, problems) = PageRenderer.Render(context, page, 630);
+        using (bitmap)
+        {
+            Assert.Empty(problems);
+            RenderSupport.Matches(bitmap, "maps/street-kegon");
+        }
+        // The tiles it asked for are those the export would fetch, at the same detail whatever the resolution.
+        var needed = PageRenderer.VectorTilesFor(context, page, map, 14);
+        Assert.NotEmpty(needed);
+        Assert.All(tiles.Asked.Distinct(), t => Assert.Contains(t, needed));
+        using var fine = PageRenderer.Render(context, page, 1260).Bitmap;
+        Assert.All(tiles.Asked.Distinct(), t => Assert.Contains(t, needed));
+    }
+
+    [Fact]
+    public void TheKegonHikeTiltedLiftsItsTrackWithACurtainAndStaysVectorInThePdf()
+    {
+        var project = Nikko();
+        var production = Book(new Size(210, 150));
+        var tilted = new MapPerspective(MapViewMode.Tilted, Bearing: 300, Pitch: 58, Lift: 3);
+        var maps = new[]
+        {
+            new MapElement { Id = IdOf<Element>(0x2601), Frame = new Rect(10, 10, 92, 130), Style = "jourfin.maps.outline", View = tilted },
+            new MapElement { Id = IdOf<Element>(0x2602), Frame = new Rect(108, 10, 92, 130), Style = "jourfin.maps.street", View = tilted with { Bearing = 30, Lift = 5 } },
+        };
+        var page = new Page { Id = IdOf<Page>(0x2600), Chapter = IdOf<Chapter>(0x2101), Elements = [.. maps] };
+        var context = Context(project, production with { Pages = [page] }, tiles: new TestTiles());
+        var (bitmap, problems) = PageRenderer.Render(context, page, 630);
+        using (bitmap)
+        {
+            Assert.Empty(problems);
+            RenderSupport.Matches(bitmap, "maps/tilted-kegon");
+        }
+
+        // In a PDF the plane, the curtain and the line are paths: no picture is embedded.
+        using var pdf = new MemoryStream();
+        var points = (float)(72 / 25.4);
+        Jourfin.Rendering.Pdf.PdfWriter.Write(pdf, new Jourfin.Rendering.Pdf.PdfInfo("Nikko", "en", new DateTimeOffset(2027, 4, 20, 18, 0, 0, TimeSpan.Zero)),
+            [new Jourfin.Rendering.Pdf.PdfPage(210 * points, 150 * points, null, null, canvas => PageRenderer.Draw(canvas, context, page, points))]);
+        var text = System.Text.Encoding.Latin1.GetString(pdf.ToArray());
+        Assert.DoesNotContain("/Subtype /Image", text, StringComparison.Ordinal);
     }
 }

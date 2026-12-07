@@ -136,6 +136,16 @@ public sealed partial class Dialogs
                             Render();
                         };
                         Row(s["Setting.editormap"], s.Format("Setting.editormapHint", Jourfin.Infrastructure.EditorMap.Host(model.EditorProvider)), editorMap);
+                        // Street maps in outputs: off by default; turning it on asks and names the server.
+                        var outputMap = new ToggleSwitch { IsChecked = model.OutputMapEnabled, OnContent = null, OffContent = null };
+                        AutomationProperties.SetName(outputMap, s["Setting.outputmap"]);
+                        outputMap.IsCheckedChanged += async (_, _) =>
+                        {
+                            if (outputMap.IsChecked == true && !model.OutputMapEnabled && !await model.TurnOnOutputMapAsync()) outputMap.IsChecked = false;
+                            if (outputMap.IsChecked == false && model.OutputMapEnabled) model.TurnOffOutputMap();
+                            Render();
+                        };
+                        Row(s["Setting.outputmap"], s.Format("Setting.outputmapHint", model.OutputTiles.Host), outputMap);
                         var clear = Ui.Button(s["ClearMapCache"], "trash-2");
                         clear.IsEnabled = model.MapCacheSize > 0;
                         clear.Click += (_, _) => { model.ClearMapCache(); Render(); };

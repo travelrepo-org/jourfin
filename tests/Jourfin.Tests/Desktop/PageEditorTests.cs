@@ -291,4 +291,54 @@ public sealed class PageEditorTests
         Assert.True(m.Workspace.Bus.Undo().Succeeded);
         Assert.Empty(m.Workspace.Document.Fonts);
     }
+
+    [AvaloniaFact]
+    public async Task AStreetMapAsksBeforeItsServerIsUsedAndAMapTiltsFromTheInspector()
+    {
+        using var t = await DraftAsync();
+        var m = t.Model;
+        var requests = 0;
+        m.MapHttp = () => new HttpClient(new CountingHandler(() => requests++));
+        var page = m.OpenPage!;
+        var map = new MapElement { Id = Id<Element>.New(), Frame = new Rect(10, 10, 100, 60), Style = "jourfin.maps.outline", Region = new MapRegion(false, 0, new Jourfin.Core.Model.GeoBounds(36.72, 139.46, 36.76, 139.52)) };
+        Assert.True(m.Run(new AddElement(page.Id, map)));
+        m.SelectElement(map.Id.Value);
+        Probe.Layout();
+        var style = Probe.All<ComboBox>(t.Window).Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == m.Strings["Field.MapStyle"]);
+
+        // Declined: the map keeps its style, and no server hears of it.
+        t.Answers.Confirms.Enqueue(false);
+        style.SelectedItem = "jourfin.maps.street";
+        Probe.Layout();
+        Assert.Equal("jourfin.maps.outline", m.OpenPage!.Elements.OfType<MapElement>().Single().Style);
+        Assert.False(m.OutputMapEnabled);
+        Assert.Equal(0, requests);
+
+        // Agreed: the switch is on and the map is a street map.
+        style = Probe.All<ComboBox>(t.Window).Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == m.Strings["Field.MapStyle"]);
+        t.Answers.Confirms.Enqueue(true);
+        style.SelectedItem = "jourfin.maps.street";
+        await Probe.Until(() => m.OpenPage!.Elements.OfType<MapElement>().Single().Style == "jourfin.maps.street", 4000);
+        Assert.True(m.OutputMapEnabled);
+
+        // Tilting from the inspector: one switch, then direction, tilt and lift as numbers.
+        var tilted = Probe.All<ToggleSwitch>(t.Window).Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == m.Strings["Field.Tilted"]);
+        tilted.IsChecked = true;
+        Probe.Layout();
+        Assert.Equal(MapViewMode.Tilted, m.OpenPage!.Elements.OfType<MapElement>().Single().View!.Mode);
+        var bearing = Probe.All<NumericUpDown>(t.Window).Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == m.Strings["Field.Bearing"]);
+        bearing.Value = 120;
+        Probe.Layout();
+        Assert.Equal(120, m.OpenPage!.Elements.OfType<MapElement>().Single().View!.Bearing);
+        Assert.True(m.OpenPage.Edited);
+    }
+
+    private sealed class CountingHandler(Action counted) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            counted();
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
+        }
+    }
 }

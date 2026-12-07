@@ -143,7 +143,14 @@
             "required": ["style"],
             "properties": {
               "style": { "type": "string" }, "region": { "$ref": "common.schema.json#/$defs/region" }, "layers": { "$ref": "common.schema.json#/$defs/texts" },
-              "tracks": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } }
+              "tracks": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } },
+              "view": {
+                "type": "object",
+                "properties": {
+                  "mode": { "enum": ["top", "tilted"] }, "bearing": { "type": "number" }, "pitch": { "type": "number", "minimum": 0, "maximum": 75 },
+                  "fit": { "enum": ["track", "region"] }, "lift": { "type": "number", "minimum": 0 }, "curtain": { "type": "boolean" }
+                }
+              }
             }
           }
         },

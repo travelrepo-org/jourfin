@@ -68,6 +68,9 @@ public sealed class PageRenderContext
     /// <summary>The fonts.</summary>
     public FontLibrary Fonts { get; init; } = FontLibrary.Default;
 
+    /// <summary>Vector tiles at hand for street maps (T10), from the local cache only; null draws them without streets.</summary>
+    public Maps.IVectorTileSource? VectorTiles { get; init; }
+
     /// <summary>Built tracks, from a cache when there is one.</summary>
     public Func<Track, BuiltTrack>? Tracks { get; init; }
 
@@ -367,6 +370,26 @@ public static class PageRenderer
         return Region(e, [.. lines.SelectMany(l => l.Points), .. markers.Select(m => m.At)]);
     }
 
+    /// <summary>
+    /// The vector tiles a street map on a page needs (T10): the same area and detail the export draws, whatever the
+    /// output's resolution. Empty for a style without vector tiles.
+    /// </summary>
+    /// <param name="context">What the render needs.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="e">The map.</param>
+    /// <param name="maxZoom">The tile server's highest zoom.</param>
+    public static IReadOnlyList<(int Zoom, int X, int Y)> VectorTilesFor(PageRenderContext context, Page page, MapElement e, int maxZoom)
+    {
+        var style = context.Templates.MapStyle(e.Style) ?? BuiltInTemplates.MapStyle(e.Style);
+        if (style is not { Vector.Count: > 0 }) return [];
+        var scale = (float)(96.0 / 72.0 / LayoutResolver.Points(1, context.Production.Unit));
+        var frame = RectOf(e.Frame);
+        var (width, height) = ((int)Math.Max(1, Math.Round(frame.Width * scale)), (int)Math.Max(1, Math.Round(frame.Height * scale)));
+        var region = MapRegion(context, page, e);
+        var scene = new MapScene(MapRenderer.Fit(region, width, height, 0), width, height, style, context.Theme) { PixelsPerPoint = 96.0 / 72.0 };
+        return MapRenderer.VectorTilesFor(scene, maxZoom);
+    }
+
     /// <summary>What a map shows: its tracks, the trip's legs in the chapter's time, and the markers of the photos.</summary>
     private static (IReadOnlyList<(Track Track, BuiltTrack Built)> Tracks, List<MapLine> Lines, List<MapMarker> Markers) MapContent(PageRenderContext context, Page page, MapElement e)
     {
@@ -403,11 +426,16 @@ public static class PageRenderer
         var points = lines.SelectMany(l => l.Points).Concat(markers.Select(m => m.At)).ToList();
         var pixelsPerPoint = scale * LayoutResolver.Points(1, context.Production.Unit);
         var camera = MapRenderer.Fit(Region(e, points), width, height, 0);
-        var scene = new MapScene(camera, width, height, style, context.Theme) { Lines = lines, Markers = markers, Language = context.Language, PixelsPerPoint = pixelsPerPoint };
+        var scene = new MapScene(camera, width, height, style, context.Theme) { Lines = lines, Markers = markers, Language = context.Language, PixelsPerPoint = pixelsPerPoint, VectorTiles = context.VectorTiles };
 
         canvas.ClipRect(frame);
         canvas.Translate(frame.Left, frame.Top);
         canvas.Scale(1 / scale);
+        if (e.View is { Mode: MapViewMode.Tilted } tilted)
+        {
+            TiltedMap.Draw(canvas, context, scene, tilted, tracks, Region(e, points));
+            return;
+        }
         MapRenderer.Draw(canvas, scene);
         // Where the route starts and ends, and where it paused: drawn over the map, with shapes, not colour alone.
         var radius = (float)(2.2 * pixelsPerPoint);
