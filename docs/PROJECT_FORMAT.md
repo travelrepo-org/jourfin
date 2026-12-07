@@ -486,7 +486,9 @@ calendar:
   layout: month                 # month | week; switchable, pages are rebuilt from templates
   week_start: monday
   locale: de                    # month and weekday names
-  week_numbers: true            # ISO week numbers in the grid; absent = false
+  week_numbers: true            # ISO week numbers in the grid; absent = false. Jourfin 0.2 opens such a file but
+                                # forgets this one setting when it saves (it did not keep unknown calendar fields);
+                                # from 0.3 unknown fields of the calendar block are kept.
   holidays: null                # optional holiday set id; none in v1
 pages:
   - type: page

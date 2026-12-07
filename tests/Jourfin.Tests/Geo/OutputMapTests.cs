@@ -116,4 +116,25 @@ public sealed class OutputMapTests
         Assert.Equal(map.View with { Extensions = read.Pages[0].Elements.OfType<MapElement>().Single().View!.Extensions }, read.Pages[0].Elements.OfType<MapElement>().Single().View);
         Assert.Contains("keyframes", YamlTree.Write(Codec.WriteProduction(read)), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void ACalendarKeepsFieldsOfItsBlockThisVersionDoesNotKnow()
+    {
+        var calendar = new Production
+        {
+            Id = IdOf<Production>(0x7200),
+            Kind = ProductionKind.Calendar,
+            Title = "Unser Jahr",
+            Unit = PageUnit.Millimetres,
+            PageSize = new Size(210, 297),
+            Calendar = new CalendarSettings(new YearMonth(2028, 1), 12, CalendarLayout.Week, IsoDayOfWeek.Monday, "de") { WeekNumbers = true },
+        };
+        var text = YamlTree.Write(Codec.WriteProduction(calendar));
+        Assert.Contains("week_numbers: true", text, StringComparison.Ordinal);
+        var later = text.Replace("week_numbers: true", "week_numbers: true\n  holidays: de-he", StringComparison.Ordinal);
+        Assert.NotEqual(text, later);
+        var read = Codec.ReadProduction(YamlTree.Parse(later), "p");
+        Assert.True(read.Calendar!.WeekNumbers);
+        Assert.Contains("holidays: de-he", YamlTree.Write(Codec.WriteProduction(read)), StringComparison.Ordinal);
+    }
 }

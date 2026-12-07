@@ -84,6 +84,9 @@ public sealed record CalendarSettings(YearMonth Start, int Months, CalendarLayou
     /// <summary>Whether the grid shows ISO week numbers.</summary>
     public bool WeekNumbers { get; init; }
 
+    /// <summary>Fields of the calendar block this version does not know, kept as they were.</summary>
+    public Extensions Extensions { get; init; } = Extensions.Empty;
+
     /// <summary>The months it covers, in order.</summary>
     public IEnumerable<YearMonth> AllMonths => Enumerable.Range(0, Months).Select(i => Start.OnDayOfMonth(1).PlusMonths(i).ToYearMonth());
 }
