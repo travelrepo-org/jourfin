@@ -654,7 +654,7 @@ internal static class Codec
         .FlowMap("page_size", new Writer().Number("width", p.PageSize.Width).Number("height", p.PageSize.Height))
         .Number("bleed_mm", p.BleedMm)
         .Map("calendar", p.Calendar is { } c ? new Writer().Typed("start", Str(c.Start)).Int("months", c.Months).Typed("layout", Name(c.Layout))
-            .Typed("week_start", c.WeekStart.ToString().ToLowerInvariant()).Text("locale", c.Locale).Bool("week_numbers", c.WeekNumbers) : null)
+            .Typed("week_start", c.WeekStart.ToString().ToLowerInvariant()).Text("locale", c.Locale).Bool("week_numbers", c.WeekNumbers).Rest(c.Extensions) : null)
         .List("pages", p.Pages, page => WritePage(page).Build(), keepEmpty: true)
         .Rest(p.Extensions)
         .Build();
@@ -678,7 +678,7 @@ internal static class Codec
             Calendar = calendar is null ? null : new CalendarSettings(
                 calendar.Parse("start", ParseYearMonth), calendar.Parse("months", ParseInt), calendar.Parse("layout", ParseEnum<CalendarLayout>),
                 calendar.Parse("week_start", ParseEnum<NodaTime.IsoDayOfWeek>), calendar.Text("locale"))
-            { WeekNumbers = calendar.Bool("week_numbers", false) },
+            { WeekNumbers = calendar.Bool("week_numbers", false), Extensions = calendar.Rest() },
             Pages = f.List("pages", ReadPage),
             Extensions = f.Rest(),
         };
