@@ -87,6 +87,8 @@ public sealed class TestInteraction(Dialogs real) : IInteraction
     public Queue<ImmichDraft?> ImmichDrafts { get; } = new();
     public Task<ImmichDraft?> AddImmichAsync(ShellModel model) => Task.FromResult(ImmichDrafts.Count > 0 ? ImmichDrafts.Dequeue() : null);
     public Task ConnectAssistantAsync(ShellModel model) => real.ConnectAssistantAsync(model);
+    public string? FontFile { get; set; }
+    public Task<string?> PickFontAsync() => Task.FromResult(FontFile);
     public List<ImportBrowser> Browsers { get; } = [];
     /// <summary>Runs after the first scan, as a person would choose albums or filters; then the browser scans again.</summary>
     public Func<ImportBrowser, Task>? OnBrowser { get; set; }

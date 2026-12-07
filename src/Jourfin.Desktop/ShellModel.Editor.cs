@@ -58,6 +58,11 @@ public sealed partial class ShellModel
         {
             if (!add) SelectedElements.Clear();
             if (!SelectedElements.Contains(id)) SelectedElements.Add(id);
+            // A member of a group brings its group along, unless Ctrl picks it alone.
+            if (!add && OpenPage?.Elements.FirstOrDefault(e => e.Id.Value == id)?.Group is { } group)
+            {
+                foreach (var other in OpenPage.Elements.Where(e => e.Group == group && e.Id.Value != id)) SelectedElements.Add(other.Id.Value);
+            }
         }
         Selection = SelectedElements.Count > 0 ? new Selection("element", SelectedElements[0]) : CurrentOutput is { } o ? new Selection("output", o) : null;
         Refresh();
@@ -68,8 +73,17 @@ public sealed partial class ShellModel
     {
         if (Workspace?.Document is not { } d || OpenProduction is not { } p || Exports is not { } e) return null;
         var catalog = Templates.For(d.Templates);
-        return new PageRenderContext { Project = d, Production = p, Theme = catalog.ThemeFor(d, p), Templates = catalog, Images = e.Pictures, Tracks = Built };
+        if (!ReferenceEquals(editorFontsFor, d.Fonts))
+        {
+            var w = Workspace;
+            editorFonts = d.Fonts.Count == 0 ? FontLibrary.Default : new FontLibrary(d.Fonts, hash => w.OpenAssetAsync(hash).GetAwaiter().GetResult());
+            editorFontsFor = d.Fonts;
+        }
+        return new PageRenderContext { Project = d, Production = p, Theme = catalog.ThemeFor(d, p), Templates = catalog, Images = e.Pictures, Tracks = Built, Fonts = editorFonts };
     }
+
+    private FontLibrary editorFonts = FontLibrary.Default;
+    private object? editorFontsFor;
 
     /// <summary>How a screen reader names an element: "Photo 2 of 3, Fushimi Inari Taisha, 130 by 90 millimetres".</summary>
     /// <param name="element">The element.</param>
@@ -104,13 +118,149 @@ public sealed partial class ShellModel
     /// <summary>Moves the selection by a distance in the production's unit.</summary>
     public bool MoveSelection(double dx, double dy) => Change(e => e with { Frame = e.Frame with { X = Math.Round(e.Frame.X + dx, 3), Y = Math.Round(e.Frame.Y + dy, 3) } });
 
-    /// <summary>Resizes the selection from its top left; with <paramref name="keepAspect"/> the height follows the width.</summary>
-    public bool ResizeSelection(double dw, double dh, bool keepAspect = false) => Change(e =>
+    /// <summary>
+    /// Resizes the selection from its top left; with <paramref name="keepAspect"/> the height follows the width. Several
+    /// elements (a group) scale together: their box grows and each keeps its place in it.
+    /// </summary>
+    public bool ResizeSelection(double dw, double dh, bool keepAspect = false)
     {
-        var w = Math.Max(1, e.Frame.Width + dw);
-        var h = keepAspect ? w * e.Frame.Height / e.Frame.Width : Math.Max(1, e.Frame.Height + dh);
-        return e with { Frame = e.Frame with { Width = Math.Round(w, 3), Height = Math.Round(h, 3) } };
+        var selected = Selected;
+        if (selected.Count > 1)
+        {
+            var (left, top) = (selected.Min(e => e.Frame.X), selected.Min(e => e.Frame.Y));
+            var (width, height) = (selected.Max(e => e.Frame.X + e.Frame.Width) - left, selected.Max(e => e.Frame.Y + e.Frame.Height) - top);
+            var sx = Math.Max(1, width + dw) / width;
+            var sy = keepAspect ? sx : Math.Max(1, height + dh) / height;
+            return Change(e => e with { Frame = new Rect(Math.Round(left + (e.Frame.X - left) * sx, 3), Math.Round(top + (e.Frame.Y - top) * sy, 3), Math.Round(e.Frame.Width * sx, 3), Math.Round(e.Frame.Height * sy, 3)) });
+        }
+        return Change(e =>
+        {
+            var w = Math.Max(1, e.Frame.Width + dw);
+            var h = keepAspect ? w * e.Frame.Height / e.Frame.Width : Math.Max(1, e.Frame.Height + dh);
+            return e with { Frame = e.Frame with { Width = Math.Round(w, 3), Height = Math.Round(h, 3) } };
+        });
+    }
+
+    /// <summary>Puts the selected elements into one group (Ctrl+G).</summary>
+    public bool GroupSelection()
+    {
+        if (Selected.Count < 2) return false;
+        var ok = Run(new SetElementGroup([.. Selected.Select(e => e.Id)], Guid.CreateVersion7()));
+        Refresh();
+        return ok;
+    }
+
+    /// <summary>Takes the selected elements out of their groups (Ctrl+Shift+G).</summary>
+    public bool UngroupSelection()
+    {
+        var grouped = Selected.Where(e => e.Group is not null).Select(e => e.Id).ToValueList();
+        if (grouped.Count == 0) return false;
+        var ok = Run(new SetElementGroup(grouped, null));
+        Refresh();
+        return ok;
+    }
+
+    /// <summary>
+    /// Moves a map's area by a fraction of it (pan) or zooms it (above 1 shows less) and fixes the region there; the
+    /// first change takes the area the map shows now.
+    /// </summary>
+    public bool AdjustMap(double dx, double dy, double zoom = 1) => Change(e =>
+    {
+        if (e is not MapElement map || EditorContext() is not { } context || OpenPage is not { } page) return e;
+        var now = PageRenderer.MapRegion(context, page, map);
+        var (w, h) = ((now.East - now.West) / zoom, (now.North - now.South) / zoom);
+        var (cx, cy) = ((now.East + now.West) / 2 + dx * (now.East - now.West), (now.North + now.South) / 2 - dy * (now.North - now.South));
+        var bounds = new Core.Model.GeoBounds(Math.Max(-85, cy - h / 2), cx - w / 2, Math.Min(85, cy + h / 2), cx + w / 2);
+        return map with { Region = map.Region with { Auto = false, Bounds = bounds } };
     });
+
+    /// <summary>Lets a map fit its content again.</summary>
+    public bool FitMap() => Change(e => e is MapElement map ? map with { Region = map.Region with { Auto = true, Bounds = null } } : e);
+
+    /// <summary>Turns a 360° view by degrees and changes its field of view, as dragging and the wheel do.</summary>
+    public bool TurnView(double yaw, double pitch, double fovBy = 0)
+    {
+        if (Selected.FirstOrDefault() is not MediaElement e || e.Media is not { } id || Workspace?.Document.Library.FirstOrDefault(m => m.Id == id) is not { Projection.Value: Projection.Equirectangular } item) return false;
+        var view = SphericalViews.For(e, item);
+        var (min, max) = SphericalViews.FieldOfViewRange(view.Mode);
+        static double Wrap(double d) => ((d % 360) + 540) % 360 - 180;
+        return SetView(view with
+        {
+            Angles = view.Angles with { Yaw = Math.Round(Wrap(view.Angles.Yaw + yaw), 1), Pitch = Math.Round(Math.Clamp(view.Angles.Pitch + pitch, -90, 90), 1) },
+            FieldOfView = Math.Round(Math.Clamp(view.FieldOfView + fovBy, min, max), 1),
+        });
+    }
+
+    /// <summary>
+    /// A photo from the tray onto the page: into the frame it was dropped on, else as a new photo at a point (in the
+    /// production's unit), a third of the page wide.
+    /// </summary>
+    public bool PlacePhoto(Guid media, Guid? onElement, double x, double y)
+    {
+        if (OpenProduction is not { } p || OpenPage is not { } page) return false;
+        var item = new Id<MediaItem>(media);
+        if (onElement is { } target && page.Elements.FirstOrDefault(e => e.Id.Value == target) is PhotoElement frame)
+        {
+            var ok = Run(new ReplaceElement(frame with { Media = item, Crop = new Rect(0, 0, 1, 1), Still = null, View = null }));
+            Refresh();
+            return ok;
+        }
+        var photo = Workspace!.Document.Library.First(m => m.Id == item);
+        var width = p.PageSize.Width / 3;
+        var height = photo.Width > 0 && photo.Height > 0 ? width * photo.Height / photo.Width : width * 2 / 3;
+        var element = new PhotoElement { Id = Id<Element>.New(), Frame = new Rect(Math.Round(Math.Clamp(x - width / 2, 0, p.PageSize.Width - width), 2), Math.Round(Math.Clamp(y - height / 2, 0, p.PageSize.Height - height), 2), Math.Round(width, 2), Math.Round(height, 2)), Media = item };
+        var added = Run(new AddElement(page.Id, element));
+        if (added) SelectElement(element.Id.Value);
+        return added;
+    }
+
+    /// <summary>The photos the tray offers: the page's chapter's photos not on a page yet, then the rest of the library not used yet.</summary>
+    public IReadOnlyList<MediaItem> TrayPhotos()
+    {
+        if (Workspace?.Document is not { } d) return [];
+        var used = d.Productions.SelectMany(x => x.Pages).SelectMany(x => x.Elements).OfType<MediaElement>().Select(e => e.Media).OfType<Id<MediaItem>>().ToHashSet();
+        var chapter = OpenPage?.Chapter is { } c ? d.Storyboard.Chapters.FirstOrDefault(x => x.Id == c)?.Media.Value ?? [] : [];
+        return [.. chapter.Where(m => !used.Contains(m)).Select(m => d.Library.First(x => x.Id == m)).Concat(d.Library.Where(m => !used.Contains(m.Id) && !chapter.Contains(m.Id)))];
+    }
+
+    /// <summary>Moves a page before another, as dragging in the filmstrip does.</summary>
+    public bool MovePageBefore(Guid page, Guid? before)
+    {
+        if (page == before) return false;
+        var ok = Run(new MovePage(new Id<Page>(page), before is { } b ? new Id<Page>(b) : null));
+        Refresh();
+        return ok;
+    }
+
+    /// <summary>"Add a font file": the font joins the project's assets, so the text looks the same everywhere.</summary>
+    public async Task<string?> AddFontFileAsync()
+    {
+        if (Workspace is not { ReadOnly: false } w) return null;
+        var files = await Interaction.PickFontAsync();
+        if (files is not { } path) return null;
+        using var face = SkiaSharp.SKTypeface.FromFile(path);
+        if (face is null)
+        {
+            Interaction.Toast(Strings["FontUnreadable"]);
+            return null;
+        }
+        var bytes = await File.ReadAllBytesAsync(path);
+        var hash = ContentHash.Sha256(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)));
+        w.RegisterAsset(hash, bytes);
+        var style = (face.FontWeight >= 700 ? "Bold" : face.FontWeight >= 600 ? "SemiBold" : face.FontWeight >= 500 ? "Medium" : "Regular") + (face.FontSlant != SkiaSharp.SKFontStyleSlant.Upright ? " Italic" : "");
+        Run(new AddFontFile(new FontFile { Id = Id<FontFile>.New(), Family = face.FamilyName, Style = style, Origin = FontOrigin.User, File = hash }));
+        Refresh();
+        return face.FamilyName;
+    }
+
+    /// <summary>The fonts the chooser offers: bundled, the project's files, then this computer's.</summary>
+    public (IReadOnlyList<string> Bundled, IReadOnlyList<string> Project, IReadOnlyList<string> System) FontFamilies()
+    {
+        var bundled = FontLibrary.BundledFamilies;
+        var project = Workspace?.Document.Fonts.Select(f => f.Family).Distinct().Where(f => !bundled.Contains(f)).ToList() ?? [];
+        var system = SkiaSharp.SKFontManager.Default.FontFamilies.Where(f => !bundled.Contains(f) && !project.Contains(f)).Distinct().Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        return (bundled, project, system);
+    }
 
     /// <summary>Sets the selected element's frame as numbers, as the inspector does.</summary>
     public bool SetFrame(Rect frame) => frame.Width > 0 && frame.Height > 0 && Change(e => e with { Frame = frame });

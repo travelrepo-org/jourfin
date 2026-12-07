@@ -96,6 +96,7 @@
         "id": { "$ref": "common.schema.json#/$defs/id" },
         "type": { "type": "string", "minLength": 1 },
         "slot": { "type": "string" },
+        "group": { "$ref": "common.schema.json#/$defs/id" },
         "frame": { "$ref": "common.schema.json#/$defs/rect" },
         "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
       },

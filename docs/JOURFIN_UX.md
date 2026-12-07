@@ -240,9 +240,18 @@ corner handle resizes. The inspector has every value as a number, the photo swap
 360° view, the text with its font, size, weight, alignment and bindings (shown as chips), and the map's
 style, layers and fit. The filmstrip opens, moves, duplicates and removes pages; "Change layout" and "Add
 page" open the template gallery filtered by the production's aspect; "Reset to template" puts moved
-elements back. Every change is one undo step and marks the page edited, so drafts keep it. Not yet: groups,
-spacing guides, dragging in the filmstrip and from the tray, map regions and 360° views by dragging on the
-element, system fonts in the chooser.
+elements back. Every change is one undo step and marks the page edited, so drafts keep it.
+
+Added in the gap round: Ctrl+G groups the selected elements, Ctrl+Shift+G ungroups; a click on a member
+selects its group (Ctrl+click picks one alone), and the group moves and scales as one box. Dragging snaps
+to edges and centres of the page and the other elements and to the same gap as between the two neighbours
+before it, and shows these as guides. The media tray above the filmstrip offers the chapter's unplaced
+photos, then the library's; a photo dragged onto a frame replaces its photo, onto the page it becomes a new
+one, and Enter or a click places the focused one. Pages are dragged in the filmstrip. Enter (or a double
+click) on a map adjusts its region in place (drag or arrows move, wheel or + and − zoom, 0 fits the content
+again), on a 360° photo its view (drag or arrows turn, wheel or + and − change the field of view). The font
+chooser lists the bundled fonts, the project's font files and this computer's fonts in groups, with "Add a
+font file…" below it.
 The canvas with the current page or spread at true aspect ratio; zoom and pan; rulers in mm or px; snap to
 grid, guides and other elements; smart spacing guides. Filmstrip below with page thumbnails, drag to
 reorder, add page from template gallery, duplicate, delete.

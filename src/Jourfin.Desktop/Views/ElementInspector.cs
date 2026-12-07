@@ -151,11 +151,26 @@ public static class ElementInspector
         var chips = Ui.Flow(6);
         foreach (var name in Jourfin.Templates.Expressions.Names(e.Text).Distinct()) chips.Children.Add(Ui.Pill(name, "link", "Accent.Soft", "Accent.SoftText"));
 
-        var families = FontLibrary.BundledFamilies.Concat(m.Workspace!.Document.Fonts.Select(x => x.Family)).Distinct().ToList();
-        if (!families.Contains(e.Style.Font)) families.Add(e.Style.Font);
-        var font = new ComboBox { ItemsSource = families, SelectedItem = e.Style.Font, MinWidth = 200, IsEnabled = writable };
+        // Bundled first, then the project's font files, then this computer's (a system font gets the substitution note below).
+        var (bundled, inProject, onSystem) = m.FontFamilies();
+        var entries = new List<object>();
+        void Group(string header, IEnumerable<string> names)
+        {
+            var list = names.ToList();
+            if (list.Count == 0) return;
+            entries.Add(new ComboBoxItem { Content = Ui.Text(header, "caption"), IsEnabled = false });
+            entries.AddRange(list.Select(n => new ComboBoxItem { Content = n, Tag = n }));
+        }
+        Group(s["FontsBundled"], bundled);
+        Group(s["FontsProject"], inProject);
+        Group(s["FontsSystem"], onSystem.Contains(e.Style.Font) || bundled.Contains(e.Style.Font) || inProject.Contains(e.Style.Font) ? onSystem : [e.Style.Font, .. onSystem]);
+        var font = new ComboBox { ItemsSource = entries, MinWidth = 200, MaxDropDownHeight = 420, IsEnabled = writable };
+        font.SelectedItem = entries.OfType<ComboBoxItem>().FirstOrDefault(x => x.Tag as string == e.Style.Font);
         AutomationProperties.SetName(font, s["Field.Font"]);
-        font.SelectionChanged += (_, _) => { if (font.SelectedItem is string family && family != e.Style.Font) m.SetTextStyle(e.Style with { Font = family }); };
+        font.SelectionChanged += (_, _) => { if (font.SelectedItem is ComboBoxItem { Tag: string family } && family != e.Style.Font) m.SetTextStyle(e.Style with { Font = family }); };
+        var addFont = Ui.Button(s["AddFontFile"], "plus", "compact", "ghost");
+        addFont.IsEnabled = writable;
+        addFont.Click += async (_, _) => { if (await m.AddFontFileAsync() is { } family) m.SetTextStyle(e.Style with { Font = family }); };
         var (_, problem) = FontLibrary.Default.Resolve(e.Style.Font, e.Style.Weight);
         var note = problem is null ? null : Ui.H(6, Ui.Icon("triangle-alert", 14, "Warning"), Ui.Text(s[problem == "font.system" ? "FontSystemNote" : "FontMissingNote"], "caption").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 280; }));
         var weights = new[] { 400, 500, 600, 700 };
@@ -167,7 +182,7 @@ public static class ElementInspector
             v => m.SetTextAlign(e.Align with { Horizontal = Enum.Parse<Alignment>(v) }));
         return Ui.Section(s["Section.Text"], Ui.V(8,
             box, Ui.H(8, insert), chips.Children.Count == 0 ? null : chips,
-            Field(s["Field.Font"], font), note,
+            Field(s["Field.Font"], Ui.V(4, font, addFont)), note,
             Field(s["Field.Weight"], weight),
             Field(s["Field.Size"] + " (pt)", size),
             Field(s["Field.Align"], align)));

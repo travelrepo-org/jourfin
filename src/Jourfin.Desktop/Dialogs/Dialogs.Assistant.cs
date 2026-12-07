@@ -11,6 +11,13 @@ namespace Jourfin.Desktop;
 public sealed partial class Dialogs
 {
     /// <inheritdoc />
+    public async Task<string?> PickFontAsync()
+    {
+        var files = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = S["AddFontFile"], FileTypeFilter = [new FilePickerFileType(S["FontFiles"]) { Patterns = ["*.ttf", "*.otf"] }] });
+        return files.FirstOrDefault()?.TryGetLocalPath();
+    }
+
+    /// <inheritdoc />
     public async Task ConnectAssistantAsync(ShellModel shell)
     {
         var s = S;

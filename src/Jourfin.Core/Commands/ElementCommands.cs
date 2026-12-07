@@ -156,3 +156,31 @@ public static class SphericalViews
         _ => new SphericalView(mode, angles with { Pitch = -90 }, 270, []),
     };
 }
+
+/// <summary>
+/// Puts elements of one page into a group, so they are selected and moved together, or takes them out of their group
+/// with a null group (gap round after T09).
+/// </summary>
+/// <param name="Elements">The elements, all on one page; at least two to group.</param>
+/// <param name="Group">The group, or null to ungroup.</param>
+public sealed record SetElementGroup(ValueList<Id<Element>> Elements, Guid? Group) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => Group is null ? "Command.Ungroup" : "Command.Group";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document)
+    {
+        if (Elements.Count == 0 || document.PageOf(Elements[0]) is not { } page) return Invalid(DiagnosticCodes.NotFound, Elements.FirstOrDefault().Value);
+        if (Elements.Any(e => !page.Elements.Any(x => x.Id == e))) return Invalid(DiagnosticCodes.OutOfRange, page.Id.Value);
+        return Group is not null && Elements.Distinct().Count() < 2 ? Invalid(DiagnosticCodes.OutOfRange, page.Id.Value) : Valid;
+    }
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var page = document.PageOf(Elements[0])!;
+        var changed = document.WithElements(page.Id, elements => elements.Select(e => Elements.Contains(e.Id) ? e with { Group = Group } : e).ToValueList()).MarkEdited(page.Id);
+        return Done(changed, new ReplacePage(page), [.. Elements.Select(e => e.Value)]);
+    }
+}

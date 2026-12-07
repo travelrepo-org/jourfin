@@ -142,3 +142,39 @@ public sealed record RelinkMedia(Id<MediaItem> Media, Id<MediaSource> Source, st
         return Done(changed, new RelinkMedia(Media, old.Source, old.SourceRef ?? ""), Media.Value);
     }
 }
+
+/// <summary>Adds a font file to the project, so its texts look the same on every computer; its bytes go to the asset store.</summary>
+/// <param name="Font">The font.</param>
+public sealed record AddFontFile(FontFile Font) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.AddFontFile";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        ProjectIds.CheckNew(document, Font.Id.Value) is { Count: > 0 } taken ? taken
+        : string.IsNullOrWhiteSpace(Font.Family) ? Invalid(DiagnosticCodes.EmptyName, Font.Id.Value) : Valid;
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document) =>
+        Done(document with { Fonts = [.. document.Fonts, Font] }, new RemoveFontFile(Font.Id), Font.Id.Value);
+}
+
+/// <summary>Removes a font file from the project; texts in its family fall back with a diagnostic.</summary>
+/// <param name="Id">The font.</param>
+public sealed record RemoveFontFile(Id<FontFile> Id) : DocumentCommand
+{
+    /// <inheritdoc />
+    public override string LabelKey => "Command.RemoveFontFile";
+
+    /// <inheritdoc />
+    public override ValueList<Diagnostic> Validate(Project document) =>
+        document.Fonts.Any(f => f.Id == Id) ? Valid : Invalid(DiagnosticCodes.NotFound, Id.Value);
+
+    /// <inheritdoc />
+    public override Applied Apply(Project document)
+    {
+        var font = document.Fonts.First(f => f.Id == Id);
+        return Done(document with { Fonts = document.Fonts.Where(f => f.Id != Id).ToValueList() }, new AddFontFile(font), Id.Value);
+    }
+}

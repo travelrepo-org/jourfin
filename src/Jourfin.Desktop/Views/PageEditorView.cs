@@ -28,6 +28,10 @@ namespace Jourfin.Desktop;
 public static class PageEditorView
 {
     private const double FitWidth = 760;
+    private const string TrayFormat = "jourfin-tray-photo";
+    private const string PageFormat = "jourfin-page";
+    private static readonly DataFormat<string> Tray = DataFormat.CreateStringApplicationFormat(TrayFormat);
+    private static readonly DataFormat<string> PageDrag = DataFormat.CreateStringApplicationFormat(PageFormat);
     private static readonly ConditionalWeakTable<Page, Dictionary<int, Bitmap>> Renders = [];
 
     /// <summary>The toolbar's actions: zoom, the template gallery, "Reset to template", add page.</summary>
@@ -100,8 +104,53 @@ public static class PageEditorView
             dock.Children.Add(Ui.EmptyState("file", production.Title, s["NoPagesYet"], Ui.Button(s["BuildDraft"], "book-open", "primary").Also(b => b.Click += async (_, _) => await m.BuildDraftAsync())));
             return dock;
         }
+        var tray = PhotoTray(w);
+        DockPanel.SetDock(tray, Dock.Bottom);
+        dock.Children.Add(tray);
         dock.Children.Add(Canvas(w, production, page));
         return dock;
+    }
+
+    /// <summary>
+    /// The tray: photos of the page's chapter not on a page yet, then the rest of the library; dragged onto a frame
+    /// they replace its photo, onto the page they become a new one. Enter places the focused one on the page.
+    /// </summary>
+    private static Control PhotoTray(MainWindow w)
+    {
+        var m = w.Model;
+        var s = m.Strings;
+        var list = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        foreach (var item in m.TrayPhotos().Take(120))
+        {
+            var tile = new Button { Padding = new Thickness(2), Width = 72, Height = 72, Content = new Image { Source = m.Thumbnail(item), Stretch = Stretch.UniformToFill }, Tag = item.Id.Value }.Classed("tile");
+            AutomationProperties.SetName(tile, s.Format("TrayPhoto", item.Name));
+            ToolTip.SetTip(tile, item.Name);
+            var production = m.OpenProduction!;
+            tile.Click += (_, _) => m.PlacePhoto(item.Id.Value, m.Selected.FirstOrDefault() is PhotoElement p ? p.Id.Value : null, production.PageSize.Width / 2, production.PageSize.Height / 2);
+            PointerPressedEventArgs? pressed = null;
+            Point start = default;
+            tile.AddHandler(InputElement.PointerPressedEvent, (_, e) => { pressed = e; start = e.GetPosition(tile); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            tile.AddHandler(InputElement.PointerReleasedEvent, (_, _) => pressed = null, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            tile.AddHandler(InputElement.PointerMovedEvent, async (_, e) =>
+            {
+                if (pressed is not { } down || !e.GetCurrentPoint(tile).Properties.IsLeftButtonPressed || m.Workspace is not { ReadOnly: false }) return;
+                var at = e.GetPosition(tile);
+                if (Math.Abs(at.X - start.X) + Math.Abs(at.Y - start.Y) < 6) return;
+                pressed = null;
+                var data = new DataTransfer();
+                data.Add(DataTransferItem.Create(Tray, item.Id.Value.ToString()));
+                await DragDrop.DoDragDropAsync(down, data, DragDropEffects.Copy);
+            }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            list.Children.Add(tile);
+        }
+        var head = Ui.H(8, Ui.Text(s["Tray"], "strong"), Ui.Text(list.Children.Count == 0 ? s["TrayEmpty"] : s["TrayHint"], "caption")).Margin(0, 0, 0, 6);
+        var scroll = new ScrollViewer { Content = list, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
+        AutomationProperties.SetName(scroll, s["Tray"]);
+        var body = new DockPanel();
+        DockPanel.SetDock(head, Dock.Top);
+        body.Children.Add(head);
+        if (list.Children.Count > 0) body.Children.Add(scroll);
+        return new Border { Child = body, Padding = new Thickness(20, 8), BorderThickness = new Thickness(0, 1, 0, 0) }.Res(Border.BorderBrushProperty, "Line").Res(Border.BackgroundProperty, "Bg.Subtle");
     }
 
     /// <summary>The pixels per unit of the canvas at the current zoom.</summary>
@@ -152,11 +201,44 @@ public static class PageEditorView
             overlay.Children.Add(r);
         }
         foreach (var element in page.Elements) overlay.Children.Add(Frame(w, production, element, scale));
+        // A group's box, dashed, around the selected elements when there are several.
+        if (m.Selected.Count > 1)
+        {
+            var sel = m.Selected;
+            var (gx, gy) = (sel.Min(e => e.Frame.X), sel.Min(e => e.Frame.Y));
+            var box = new Rectangle { Width = (sel.Max(e => e.Frame.X + e.Frame.Width) - gx) * scale + 8, Height = (sel.Max(e => e.Frame.Y + e.Frame.Height) - gy) * scale + 8, StrokeDashArray = [3, 3], StrokeThickness = 1.5, IsHitTestVisible = false };
+            box.Res(Shape.StrokeProperty, "Accent");
+            Avalonia.Controls.Canvas.SetLeft(box, gx * scale - 4);
+            Avalonia.Controls.Canvas.SetTop(box, gy * scale - 4);
+            overlay.Children.Add(box);
+        }
+        var guides = new Canvas { Name = "guides", IsHitTestVisible = false, Width = width, Height = height };
+        overlay.Children.Add(guides);
+
+        // Photos dropped from the tray: into the frame under the pointer, else as a new photo there.
+        DragDrop.SetAllowDrop(overlay, true);
+        overlay.AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = e.DataTransfer.TryGetValue(Tray) is not null ? DragDropEffects.Copy : DragDropEffects.None);
+        overlay.AddHandler(DragDrop.DropEvent, (_, e) =>
+        {
+            if (e.DataTransfer.TryGetValue(Tray) is not { } text || !Guid.TryParse(text, out var media)) return;
+            var at = e.GetPosition(overlay);
+            Guid? target = (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { Tag: Guid id } ? id : null;
+            m.PlacePhoto(media, target, at.X / scale, at.Y / scale);
+            e.Handled = true;
+        });
 
         var paper = new Border { Child = new Panel { Children = { image, overlay } }, BoxShadow = BoxShadows.Parse("0 1 4 0 #26000000"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         var ruler = Ruler(production, scale, width);
         var stack = Ui.V(4, ruler.Also(r => r.HorizontalAlignment = HorizontalAlignment.Center), paper).Margin(24, 12, 24, 24);
-        var hint = Ui.Text(m.CropMode ? s["CropModeHint"] : s["EditorKeys"], "caption").Margin(24, 8, 24, 0);
+        var adjusting = m.CropMode ? m.Selected.FirstOrDefault() : null;
+        var hintKey = adjusting switch
+        {
+            MapElement => "MapAdjustHint",
+            MediaElement me when me.Media is { } mid && m.Workspace!.Document.Library.FirstOrDefault(x => x.Id == mid)?.Projection.Value == Projection.Equirectangular => "ViewAdjustHint",
+            MediaElement => "CropModeHint",
+            _ => "EditorKeys",
+        };
+        var hint = Ui.Text(s[hintKey], "caption").Margin(24, 8, 24, 0);
         var scroll = new ScrollViewer { Content = stack, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
         var dock = new DockPanel();
         DockPanel.SetDock(hint, Dock.Top);
@@ -233,7 +315,21 @@ public static class PageEditorView
         frame.DoubleTapped += (_, _) =>
         {
             if (element is TextElement t) EditText(w, frame, t, scale);
-            else if (element is MediaElement) { m.SelectElement(element.Id.Value); m.CropMode = true; m.Refresh(); }
+            else if (element is MediaElement or MapElement) { m.SelectElement(element.Id.Value); m.CropMode = true; m.Refresh(); }
+        };
+        // In adjust mode the wheel zooms the picture, the map or the 360° view.
+        frame.PointerWheelChanged += (_, e) =>
+        {
+            if (!m.CropMode || !selected) return;
+            var up = e.Delta.Y > 0;
+            _ = element switch
+            {
+                MapElement => m.AdjustMap(0, 0, up ? 1.25 : 0.8),
+                MediaElement when Is360(m, element) => m.TurnView(0, 0, up ? -5 : 5),
+                MediaElement => m.Crop(0, 0, up ? 1.1 : 1 / 1.1),
+                _ => false,
+            };
+            e.Handled = true;
         };
 
         // Dragging moves, the handle at the bottom right resizes; both snap to the page, the safe area and the other elements.
@@ -255,6 +351,7 @@ public static class PageEditorView
             if (from is not { } start) return;
             var now = e.GetPosition(frame.Parent as Visual);
             var (dx, dy) = ((now.X - start.X) / scale, (now.Y - start.Y) / scale);
+            if (m.CropMode && selected) return;
             if (resizing)
             {
                 frame.Width = Math.Max(6, (origin.Width + dx) * scale);
@@ -262,16 +359,33 @@ public static class PageEditorView
             }
             else
             {
-                var (x, y) = Snap(m, production, element, origin.X + dx, origin.Y + dy);
+                var (x, y, lines) = Snap(m, production, element, origin.X + dx, origin.Y + dy);
                 Avalonia.Controls.Canvas.SetLeft(frame, x * scale);
                 Avalonia.Controls.Canvas.SetTop(frame, y * scale);
+                DrawGuides(frame.Parent as Canvas, lines, production, scale);
             }
         });
         frame.AddHandler(InputElement.PointerReleasedEvent, (_, e) =>
         {
-            if (from is null) return;
+            if (from is not { } start) return;
             from = null;
             e.Pointer.Capture(null);
+            DrawGuides(frame.Parent as Canvas, null, production, scale);
+            if (m.CropMode && selected)
+            {
+                // Dragging in adjust mode moves what is shown inside the frame, not the frame.
+                var end = e.GetPosition(frame.Parent as Visual);
+                var (fx, fy) = ((end.X - start.X) / frame.Width, (end.Y - start.Y) / frame.Height);
+                if (Math.Abs(fx) + Math.Abs(fy) < 0.002) return;
+                _ = element switch
+                {
+                    MapElement => m.AdjustMap(-fx, -fy),
+                    MediaElement when Is360(m, element) => m.TurnView(-fx * 75, fy * 50),
+                    MediaElement me => m.Crop(-fx * me.Crop.Width, -fy * me.Crop.Height),
+                    _ => false,
+                };
+                return;
+            }
             var x = Avalonia.Controls.Canvas.GetLeft(frame) / scale;
             var y = Avalonia.Controls.Canvas.GetTop(frame) / scale;
             if (resizing) m.SetFrame(origin with { Width = Math.Round(frame.Width / scale, 2), Height = Math.Round(frame.Height / scale, 2) });
@@ -286,34 +400,103 @@ public static class PageEditorView
             handles.Children.Add(new Border { Width = 8, Height = 8, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(1), HorizontalAlignment = h, VerticalAlignment = v, Margin = new Thickness(-5) }
                 .Res(Border.BorderBrushProperty, "Accent").Res(Border.BackgroundProperty, "Bg.Raised"));
         }
-        if (!(m.CropMode && element is MediaElement)) box.Child = handles;
+        if (!(m.CropMode && element is MediaElement or MapElement)) box.Child = handles;
         else box.Child = new Panel { Children = { handles, Ui.Pill(s["CropMode"], "crop", "Accent", "Text.OnAccent").Also(p => { p.HorizontalAlignment = HorizontalAlignment.Left; p.VerticalAlignment = VerticalAlignment.Top; p.Margin = new Thickness(6); }) } };
         return frame;
     }
 
-    /// <summary>Snaps a moved frame's edges to the page edges, the safe area and other elements within 2 units, else to whole units.</summary>
-    private static (double X, double Y) Snap(ShellModel m, Production production, Element element, double x, double y)
+    /// <summary>Guides shown while dragging: lines where an edge or centre lines up, and equal gaps.</summary>
+    private sealed record Guides(List<double> Xs, List<double> Ys, List<(double X1, double Y1, double X2, double Y2)> Gaps);
+
+    /// <summary>
+    /// Snaps a moved frame (within 2 units) to the page's edges, centre and safe area and to other elements' edges and
+    /// centres, and to the same gap as between its neighbours; else to whole units. Returns what lined up.
+    /// </summary>
+    private static (double X, double Y, Guides Lines) Snap(ShellModel m, Production production, Element element, double x, double y)
     {
         var page = m.OpenPage!;
         var safe = SafeMargin(m, production);
-        var xs = new List<double> { 0, production.PageSize.Width, safe, production.PageSize.Width - safe };
-        var ys = new List<double> { 0, production.PageSize.Height, safe, production.PageSize.Height - safe };
-        foreach (var other in page.Elements.Where(e => e.Id != element.Id))
+        var (pw, ph) = (production.PageSize.Width, production.PageSize.Height);
+        var (w, h) = (element.Frame.Width, element.Frame.Height);
+        var moving = m.SelectedElements.ToHashSet();
+        var others = page.Elements.Where(e => !moving.Contains(e.Id.Value) && e.Id != element.Id).ToList();
+        var xs = new List<double> { 0, pw, pw / 2, safe, pw - safe };
+        var ys = new List<double> { 0, ph, ph / 2, safe, ph - safe };
+        foreach (var o in others)
         {
-            xs.AddRange([other.Frame.X, other.Frame.X + other.Frame.Width]);
-            ys.AddRange([other.Frame.Y, other.Frame.Y + other.Frame.Height]);
+            xs.AddRange([o.Frame.X, o.Frame.X + o.Frame.Width, o.Frame.X + o.Frame.Width / 2]);
+            ys.AddRange([o.Frame.Y, o.Frame.Y + o.Frame.Height, o.Frame.Y + o.Frame.Height / 2]);
         }
-        double One(double value, double size, List<double> lines)
+        var guides = new Guides([], [], []);
+        (double Value, double? Line) One(double value, double size, List<double> lines)
         {
-            foreach (var line in lines)
+            foreach (var line in lines.OrderBy(l => Math.Min(Math.Min(Math.Abs(value - l), Math.Abs(value + size - l)), Math.Abs(value + size / 2 - l))))
             {
-                if (Math.Abs(value - line) < 2) return line;
-                if (Math.Abs(value + size - line) < 2) return line - size;
+                if (Math.Abs(value - line) < 2) return (line, line);
+                if (Math.Abs(value + size - line) < 2) return (line - size, line);
+                if (Math.Abs(value + size / 2 - line) < 2) return (line - size / 2, line);
+                break;
             }
-            return Math.Round(value);
+            return (Math.Round(value), null);
         }
-        return (One(x, element.Frame.Width, xs), One(y, element.Frame.Height, ys));
+        var (sx, gx) = One(x, w, xs);
+        var (sy, gy) = One(y, h, ys);
+        if (gx is { } lx) guides.Xs.Add(lx);
+        if (gy is { } ly) guides.Ys.Add(ly);
+
+        // The same gap as between the two neighbours before it, in its row or column.
+        var row = others.Where(o => o.Frame.Y < sy + h && o.Frame.Y + o.Frame.Height > sy).OrderBy(o => o.Frame.X).ToList();
+        var left = row.Where(o => o.Frame.X + o.Frame.Width <= sx + 2).ToList();
+        if (gx is null && left.Count >= 2)
+        {
+            var (a, b) = (left[^2], left[^1]);
+            var gap = b.Frame.X - (a.Frame.X + a.Frame.Width);
+            var want = b.Frame.X + b.Frame.Width + gap;
+            if (gap > 0 && Math.Abs(sx - want) < 2)
+            {
+                sx = want;
+                var mid = sy + h / 2;
+                guides.Gaps.Add((a.Frame.X + a.Frame.Width, mid, b.Frame.X, mid));
+                guides.Gaps.Add((b.Frame.X + b.Frame.Width, mid, sx, mid));
+            }
+        }
+        var column = others.Where(o => o.Frame.X < sx + w && o.Frame.X + o.Frame.Width > sx).OrderBy(o => o.Frame.Y).ToList();
+        var above = column.Where(o => o.Frame.Y + o.Frame.Height <= sy + 2).ToList();
+        if (gy is null && above.Count >= 2)
+        {
+            var (a, b) = (above[^2], above[^1]);
+            var gap = b.Frame.Y - (a.Frame.Y + a.Frame.Height);
+            var want = b.Frame.Y + b.Frame.Height + gap;
+            if (gap > 0 && Math.Abs(sy - want) < 2)
+            {
+                sy = want;
+                var mid = sx + w / 2;
+                guides.Gaps.Add((mid, a.Frame.Y + a.Frame.Height, mid, b.Frame.Y));
+                guides.Gaps.Add((mid, b.Frame.Y + b.Frame.Height, mid, sy));
+            }
+        }
+        return (sx, sy, guides);
     }
+
+    /// <summary>Shows the guides of the current drag on the overlay, or clears them with null.</summary>
+    private static void DrawGuides(Canvas? overlay, Guides? lines, Production production, double scale)
+    {
+        if (overlay?.Children.OfType<Canvas>().FirstOrDefault(c => c.Name == "guides") is not { } layer) return;
+        layer.Children.Clear();
+        if (lines is null) return;
+        Line Make(double x1, double y1, double x2, double y2, bool gap)
+        {
+            var l = new Line { StartPoint = new Point(x1 * scale, y1 * scale), EndPoint = new Point(x2 * scale, y2 * scale), StrokeThickness = gap ? 2 : 1, StrokeDashArray = gap ? null : [4, 3] };
+            l.Res(Shape.StrokeProperty, "Guide");
+            return l;
+        }
+        foreach (var x in lines.Xs) layer.Children.Add(Make(x, 0, x, production.PageSize.Height, false));
+        foreach (var y in lines.Ys) layer.Children.Add(Make(0, y, production.PageSize.Width, y, false));
+        foreach (var (x1, y1, x2, y2) in lines.Gaps) layer.Children.Add(Make(x1, y1, x2, y2, true));
+    }
+
+    private static bool Is360(ShellModel m, Element element) =>
+        element is MediaElement { Media: { } id } && m.Workspace?.Document.Library.FirstOrDefault(x => x.Id == id)?.Projection.Value == Projection.Equirectangular;
 
     private static void Keys(MainWindow w, Element element, KeyEventArgs e)
     {
@@ -325,7 +508,36 @@ public static class PageEditorView
         var step = shift ? 10 : fine ? 0.1 : 1;
         var (dx, dy) = e.Key switch { Key.Left => (-1, 0), Key.Right => (1, 0), Key.Up => (0, -1), Key.Down => (0, 1), _ => (0, 0) };
         bool? done = null;
-        if (m.CropMode && element is MediaElement)
+        if (e.Key == Key.G && fine)
+        {
+            done = shift ? m.UngroupSelection() : m.GroupSelection();
+        }
+        else if (m.CropMode && element is MapElement)
+        {
+            var pan = shift ? 0.2 : 0.05;
+            done = e.Key switch
+            {
+                Key.Left or Key.Right or Key.Up or Key.Down => m.AdjustMap(dx * pan, dy * pan),
+                Key.OemPlus or Key.Add => m.AdjustMap(0, 0, 1.25),
+                Key.OemMinus or Key.Subtract => m.AdjustMap(0, 0, 0.8),
+                Key.D0 or Key.NumPad0 => m.FitMap(),
+                Key.Enter or Key.Escape => Leave(m),
+                _ => null,
+            };
+        }
+        else if (m.CropMode && Is360(m, element))
+        {
+            var turn = shift ? 10 : 1;
+            done = e.Key switch
+            {
+                Key.Left or Key.Right or Key.Up or Key.Down => m.TurnView(dx * turn, -dy * turn),
+                Key.OemPlus or Key.Add => m.TurnView(0, 0, -5),
+                Key.OemMinus or Key.Subtract => m.TurnView(0, 0, 5),
+                Key.Enter or Key.Escape => Leave(m),
+                _ => null,
+            };
+        }
+        else if (m.CropMode && element is MediaElement)
         {
             var pan = shift ? 0.1 : 0.01;
             done = e.Key switch
@@ -350,7 +562,7 @@ public static class PageEditorView
                 Key.OemCloseBrackets => m.RotateSelection(shift ? 15 : 1),
                 Key.M when e.KeyModifiers == KeyModifiers.None => m.MirrorSelection(),
                 Key.Delete or Key.Back => m.RemoveSelection(),
-                Key.Enter when element is MediaElement => Enter(m),
+                Key.Enter when element is MediaElement or MapElement => Enter(m),
                 Key.Enter when element is TextElement t => EditText(w, (Button)e.Source!, t, Scale(m, m.OpenProduction!)),
                 Key.Escape => Clear(m),
                 _ => null,
@@ -435,6 +647,21 @@ public static class PageEditorView
             var name = s.Format("PageOf", i + 1, production.Pages.Count) + (page.Template is { } t && m.Templates.Page(t) is { } tpl ? ", " + tpl.Name(s.Language) : "") + (page.Edited ? ", " + s["EditedPage"] : "");
             AutomationProperties.SetName(b, name);
             b.Click += (_, _) => m.OpenPageInEditor(page.Id.Value);
+            // Dragging a page in the filmstrip puts it before the page it is dropped on, or last.
+            PointerPressedEventArgs? pressed = null;
+            Point start = default;
+            b.AddHandler(InputElement.PointerPressedEvent, (_, e) => { pressed = e; start = e.GetPosition(b); }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            b.AddHandler(InputElement.PointerReleasedEvent, (_, _) => pressed = null, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+            b.AddHandler(InputElement.PointerMovedEvent, async (_, e) =>
+            {
+                if (pressed is not { } down || !e.GetCurrentPoint(b).Properties.IsLeftButtonPressed || m.Workspace is not { ReadOnly: false }) return;
+                var at = e.GetPosition(b);
+                if (Math.Abs(at.X - start.X) + Math.Abs(at.Y - start.Y) < 6) return;
+                pressed = null;
+                var data = new DataTransfer();
+                data.Add(DataTransferItem.Create(PageDrag, page.Id.Value.ToString()));
+                await DragDrop.DoDragDropAsync(down, data, DragDropEffects.Move);
+            }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
             row.Children.Add(b);
         }
         var tools = Ui.V(6,
@@ -445,6 +672,26 @@ public static class PageEditorView
         tools.IsVisible = open is not null;
         var scroll = new ScrollViewer { Content = row, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto, VerticalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         AutomationProperties.SetName(scroll, s["Filmstrip"]);
+        DragDrop.SetAllowDrop(row, true);
+        row.Background = Brushes.Transparent;
+        row.AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = e.DataTransfer.TryGetValue(PageDrag) is not null ? DragDropEffects.Move : DragDropEffects.None);
+        row.AddHandler(DragDrop.DropEvent, (_, e) =>
+        {
+            if (e.DataTransfer.TryGetValue(PageDrag) is not { } text || !Guid.TryParse(text, out var moved)) return;
+            Guid? target = (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true) is { Tag: Guid id } ? id : null;
+            if (target is { } t)
+            {
+                // Dropped on the right half of a page: after it.
+                var button = row.Children.OfType<Button>().First(x => x.Tag is Guid g && g == t);
+                if (e.GetPosition(button).X > button.Bounds.Width / 2)
+                {
+                    var index = production.Pages.ToList().FindIndex(x => x.Id.Value == t);
+                    target = index + 1 < production.Pages.Count ? production.Pages[index + 1].Id.Value : null;
+                }
+            }
+            m.MovePageBefore(moved, target);
+            e.Handled = true;
+        });
         var grid = Ui.Columns("*,Auto", scroll, new WrapPanel { Orientation = Orientation.Vertical, MaxHeight = 120, Children = { tools } }.Margin(10, 0, 0, 0));
         return new Border { Child = grid, Padding = new Thickness(20, 10), BorderThickness = new Thickness(0, 1, 0, 0) }.Res(Border.BorderBrushProperty, "Line").Res(Border.BackgroundProperty, "Bg.Subtle");
     }

@@ -38,7 +38,8 @@ public sealed class TemplatesFixture
             text = text with
             {
                 Edited = true,
-                Elements = [.. text.Elements.Select(e => e is TextElement { Slot: "heading" } t ? t with { Text = "Before we left", ResolvedText = "Before we left" } : e)],
+                // The heading and the body are grouped (gap round): they move together.
+                Elements = [.. text.Elements.Select(e => e is TextElement { Slot: "heading" } t ? t with { Text = "Before we left", ResolvedText = "Before we left", Group = IdOf<Page>(0x7004).Value } : e is TextElement { Slot: "body" } ? e with { Group = IdOf<Page>(0x7004).Value } : e)],
             };
             Assert.True(workspace.Execute(new AddPage(book.Id, text)).Succeeded);
             var summary = PageLayouts.Build(workspace.ProjectTemplates, workspace.Document, workspace.Document.Productions[0], new Page { Id = IdOf<Page>(0x7003) }, "jourfin.pages.trip-summary", [])!.Page;
@@ -59,5 +60,7 @@ public sealed class TemplatesFixture
         Assert.Equal(["jourfin.maps.outline", "jourfin.pages.text", "jourfin.pages.trip-summary", "jourfin.presets.a4-landscape"], expected.Templates.Select(t => t.Id));
         Assert.Equal(expected.Templates, fresh.Templates);
         Assert.Equal(expected.Productions.Single().Pages.Select(p => (p.Template, p.Elements.Count)), fresh.Productions.Single().Pages.Select(p => (p.Template, p.Elements.Count)));
+        Assert.Equal(2, expected.Productions.Single().Pages[0].Elements.Count(e => e.Group == IdOf<Page>(0x7004).Value));
+        Assert.Equal(expected.Productions.Single().Pages[0].Elements.Select(e => e.Group), fresh.Productions.Single().Pages[0].Elements.Select(e => e.Group));
     }
 }

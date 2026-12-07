@@ -340,6 +340,7 @@ public sealed class ScriptedAnswers(Dialogs real) : IInteraction
     public Task<bool> ImportBrowserAsync(ImportBrowser browser) => real.ImportBrowserAsync(browser);
     public Task<ImmichDraft?> AddImmichAsync(ShellModel model) => real.AddImmichAsync(model);
     public Task ConnectAssistantAsync(ShellModel model) => real.ConnectAssistantAsync(model);
+    public Task<string?> PickFontAsync() => Task.FromResult<string?>(null);
 }
 
 /// <summary>Example release notes for the capture of What's new and the version history; not a real release.</summary>

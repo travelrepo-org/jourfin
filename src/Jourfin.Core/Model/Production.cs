@@ -158,6 +158,9 @@ public abstract record Element : IEntity
     /// <summary>Where it is on the page.</summary>
     public required Rect Frame { get; init; }
 
+    /// <summary>The group it belongs to on its page: elements of one group are selected and moved together. Null for none.</summary>
+    public Guid? Group { get; init; }
+
     /// <inheritdoc />
     public Extensions Extensions { get; init; } = Extensions.Empty;
 

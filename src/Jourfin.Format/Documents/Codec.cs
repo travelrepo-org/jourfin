@@ -730,7 +730,7 @@ internal static class Codec
             ElevationProfileElement => "elevation_profile",
             UnknownElement u => u.Kind,
             _ => throw new ArgumentException($"No YAML form for {e.GetType().Name}.", nameof(e)),
-        }).Text("slot", e.Slot).FlowMap("frame", RectOf(e.Frame));
+        }).Text("slot", e.Slot).FlowMap("frame", RectOf(e.Frame)).Typed("group", e.Group is { } g ? g.ToString("D") : null);
         switch (e)
         {
             case MediaElement m:
@@ -808,6 +808,7 @@ internal static class Codec
         var id = f.Parse("id", ParseId<Element>);
         var slot = f.OptText("slot");
         var frame = ReadRect(f.Map("frame"));
+        var group = f.OptParse("group", ParseGuid);
         Element element = type switch
         {
             "photo" => ReadMediaElement(f, new PhotoElement { Id = id, Frame = frame }),
@@ -833,7 +834,7 @@ internal static class Codec
             },
             _ => new UnknownElement { Id = id, Frame = frame, Kind = type },
         };
-        return element with { Slot = slot, Extensions = f.Rest() };
+        return element with { Slot = slot, Group = group, Extensions = f.Rest() };
     }
 
     private static VideoElement ReadVideo(Fields f, Id<Element> id, Rect frame)

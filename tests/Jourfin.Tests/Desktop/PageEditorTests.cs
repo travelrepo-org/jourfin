@@ -163,4 +163,132 @@ public sealed class PageEditorTests
         Assert.Equal(40, Probe.All<Button>(t.Window).Count(b => b.Name?.StartsWith("el-", StringComparison.Ordinal) == true));
         Assert.True(watch.ElapsedMilliseconds < 8000, $"ten moves took {watch.ElapsedMilliseconds} ms");
     }
+
+    [AvaloniaFact]
+    public async Task GroupedElementsAreSelectedMovedAndScaledTogetherAndUngroupedByKeyboard()
+    {
+        using var t = await DraftAsync();
+        var m = t.Model;
+        var photos = m.OpenPage!.Elements.OfType<PhotoElement>().Take(2).ToList();
+        m.SelectElement(photos[0].Id.Value);
+        m.SelectElement(photos[1].Id.Value, add: true);
+        Probe.Layout();
+        Assert.Equal(2, m.SelectedElements.Count);
+        Key(t, Avalonia.Input.Key.G, PhysicalKey.G, RawInputModifiers.Control);
+        var group = m.OpenPage!.Elements.First(e => e.Id == photos[0].Id).Group;
+        Assert.NotNull(group);
+        Assert.Equal(group, m.OpenPage.Elements.First(e => e.Id == photos[1].Id).Group);
+        Assert.True(m.OpenPage.Edited);
+
+        // Clicking one member selects the group; moving and scaling take both.
+        m.SelectElement(null);
+        m.SelectElement(photos[1].Id.Value);
+        Assert.Equal(2, m.SelectedElements.Count);
+        Assert.True(m.MoveSelection(5, 0));
+        Assert.All(photos, p => Assert.Equal(p.Frame.X + 5, m.OpenPage!.Elements.First(e => e.Id == p.Id).Frame.X, 3));
+        var (left, right) = (m.OpenPage!.Elements.First(e => e.Id == photos[0].Id).Frame, m.OpenPage.Elements.First(e => e.Id == photos[1].Id).Frame);
+        var box = Math.Max(left.X + left.Width, right.X + right.Width) - Math.Min(left.X, right.X);
+        Assert.True(m.ResizeSelection(box, 0, keepAspect: true));
+        Assert.Equal(left.Width * 2, m.OpenPage!.Elements.First(e => e.Id == photos[0].Id).Frame.Width, 2);
+        Assert.Equal(right.Width * 2, m.OpenPage.Elements.First(e => e.Id == photos[1].Id).Frame.Width, 2);
+
+        // Ctrl+Shift+G ungroups; the round trip through the file keeps a group.
+        Frame(t, photos[0].Id.Value).Focus();
+        Probe.Layout();
+        Key(t, Avalonia.Input.Key.G, PhysicalKey.G, RawInputModifiers.Control | RawInputModifiers.Shift);
+        Assert.All(m.OpenPage!.Elements, e => Assert.Null(e.Group));
+        Assert.True(m.Workspace!.Bus.Undo().Succeeded);
+        Assert.NotNull(m.OpenPage!.Elements.First(e => e.Id == photos[0].Id).Group);
+    }
+
+    [AvaloniaFact]
+    public async Task AMapsAreaAndA360ViewAreAdjustedInPlace()
+    {
+        using var t = await DraftAsync();
+        var m = t.Model;
+        var page = m.OpenPage!;
+        var map = new MapElement { Id = Id<Element>.New(), Frame = new Rect(10, 10, 100, 60), Style = "jourfin.maps.outline" };
+        Assert.True(m.Run(new AddElement(page.Id, map)));
+        m.SelectElement(map.Id.Value);
+        Probe.Layout();
+        Frame(t, map.Id.Value).Focus();
+        Probe.Layout();
+        // Enter adjusts the map: the arrow moves its area east, plus zooms in, 0 fits the content again.
+        Key(t, Avalonia.Input.Key.Enter, PhysicalKey.Enter);
+        Assert.True(m.CropMode);
+        Key(t, Avalonia.Input.Key.Right, PhysicalKey.ArrowRight);
+        MapElement Now() => m.OpenPage!.Elements.OfType<MapElement>().Single();
+        Assert.False(Now().Region.Auto);
+        var first = Now().Region.Bounds!.Value;
+        Key(t, Avalonia.Input.Key.OemPlus, PhysicalKey.Equal);
+        var zoomed = Now().Region.Bounds!.Value;
+        Assert.True(zoomed.East - zoomed.West < first.East - first.West);
+        Assert.Equal((first.East + first.West) / 2, (zoomed.East + zoomed.West) / 2, 6);
+        Key(t, Avalonia.Input.Key.D0, PhysicalKey.Digit0);
+        Assert.True(Now().Region.Auto);
+        Key(t, Avalonia.Input.Key.Escape, PhysicalKey.Escape);
+        Assert.False(m.CropMode);
+
+        // A 360° photo turns by keyboard (and dragging) in its frame.
+        var photo = page.Elements.OfType<PhotoElement>().First();
+        Assert.True(m.Run(new SetProjection(photo.Media!.Value, Projection.Equirectangular)));
+        m.SelectElement(photo.Id.Value);
+        Probe.Layout();
+        Frame(t, photo.Id.Value).Focus();
+        Probe.Layout();
+        Key(t, Avalonia.Input.Key.Enter, PhysicalKey.Enter);
+        Assert.Contains(Probe.All<TextBlock>(t.Window), b => b.Text == m.Strings["ViewAdjustHint"]);
+        var before = m.OpenPage!.Elements.OfType<PhotoElement>().Single(e => e.Id == photo.Id);
+        var yaw = SphericalViews.For(before, m.Workspace!.Document.Library.First(x => x.Id == photo.Media)).Angles.Yaw;
+        Key(t, Avalonia.Input.Key.Right, PhysicalKey.ArrowRight, RawInputModifiers.Shift);
+        var after = m.OpenPage!.Elements.OfType<PhotoElement>().Single(e => e.Id == photo.Id);
+        Assert.Equal(yaw + 10, after.View!.Angles.Yaw, 1);
+    }
+
+    [AvaloniaFact]
+    public async Task PhotosComeFromTheTrayPagesAreDraggedInTheFilmstripAndFontFilesJoinTheProject()
+    {
+        using var t = await DraftAsync();
+        var m = t.Model;
+        var page = m.OpenPage!;
+        // A photo nobody placed yet: added to the library, so the tray offers it.
+        t.Answers.PickedMedia.Enqueue([SyntheticPhoto.Write(t.File("Camera"), "DSC04901.JPG", SyntheticPhoto.Jpeg(400, 200, SKColors.Teal))]);
+        await m.AddPhotosAsync();
+        m.Refresh();
+        Probe.Layout();
+        var spare = m.Workspace!.Document.Library.Single(x => x.Name == "DSC04901.JPG");
+        Assert.Contains(spare, m.TrayPhotos());
+        Assert.Contains(Probe.All<Button>(t.Window), b => Avalonia.Automation.AutomationProperties.GetName(b) == m.Strings.Format("TrayPhoto", "DSC04901.JPG"));
+
+        // Onto the page: a new photo in its shape; onto a frame: that frame shows it.
+        var count = m.OpenPage!.Elements.Count;
+        Assert.True(m.PlacePhoto(spare.Id.Value, null, 100, 80));
+        var added = m.OpenPage!.Elements.OfType<PhotoElement>().Single(e => e.Media == spare.Id);
+        Assert.Equal(count + 1, m.OpenPage.Elements.Count);
+        Assert.Equal(2, added.Frame.Width / added.Frame.Height, 2);
+        Assert.True(m.Workspace.Bus.Undo().Succeeded);
+        var target = m.OpenPage!.Elements.OfType<PhotoElement>().First();
+        Assert.True(m.PlacePhoto(spare.Id.Value, target.Id.Value, 0, 0));
+        Assert.Equal(spare.Id, m.OpenPage!.Elements.OfType<PhotoElement>().First(e => e.Id == target.Id).Media);
+        Assert.DoesNotContain(spare, m.TrayPhotos());
+
+        // Dragging in the filmstrip: the open page goes first.
+        var pages = m.OpenProduction!.Pages;
+        Assert.True(m.MovePageBefore(page.Id.Value, pages[0].Id.Value));
+        Assert.Equal(page.Id, m.OpenProduction!.Pages[0].Id);
+        Assert.True(m.MovePageBefore(page.Id.Value, null));
+        Assert.Equal(page.Id, m.OpenProduction!.Pages[^1].Id);
+
+        // A font file: its bytes go into the project, and the chooser lists it with the computer's fonts.
+        var file = t.File("Fonts/Handwriting.ttf");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.Copy(Path.Combine(Jourfin.Tests.Format.FormatSupport.Root, "assets", "fonts", "Caveat-Regular.ttf"), file);
+        t.Answers.FontFile = file;
+        Assert.Equal("Caveat", await m.AddFontFileAsync());
+        Assert.Single(m.Workspace!.Document.Fonts);
+        Assert.Equal(FontOrigin.User, m.Workspace.Document.Fonts[0].Origin);
+        Assert.Contains("Caveat", m.FontFamilies().Bundled);
+        Assert.True(m.Workspace.Bus.Undo().Succeeded);
+        Assert.Empty(m.Workspace.Document.Fonts);
+    }
 }

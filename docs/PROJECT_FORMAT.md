@@ -405,6 +405,7 @@ pages:
         slot: left
         media: <media id>
         frame: {x: 12, y: 12, width: 130, height: 186}
+        group: <uuid>                                    # optional, any element: elements of one group on a page move together
         transform: {rotate: 0, mirror_x: false, scale: 1.0, perspective: null}
         crop: {x: 0.1, y: 0, width: 0.8, height: 1}      # fractions of the source
         mask: rounded

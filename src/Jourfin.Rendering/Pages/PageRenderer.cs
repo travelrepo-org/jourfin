@@ -328,14 +328,28 @@ public static class PageRenderer
         return (days.Min().AtStartOfDayInZone(zone).ToInstant(), days.Max().PlusDays(1).AtStartOfDayInZone(zone).ToInstant());
     }
 
-    private static void DrawMap(SKCanvas canvas, PageRenderContext context, Page page, MapElement e, float scale, List<RenderProblem> problems)
-    {
-        var frame = RectOf(e.Frame);
-        var (width, height) = ((int)Math.Max(1, Math.Round(frame.Width * scale)), (int)Math.Max(1, Math.Round(frame.Height * scale)));
-        var style = context.Templates.MapStyle(e.Style) ?? BuiltInTemplates.MapStyle(e.Style) ?? BuiltInTemplates.MapStyle("jourfin.maps.outline")!;
-        if (!style.ForOutputs) problems.Add(new RenderProblem("map.editor-only-style", e.Id.Value, e.Style));
-        if (e.Layers.Count > 0) style = style with { Layers = style.Layers.Where(l => e.Layers.Contains(l.Key) || l.Key is "land" or "lakes" or "coastline" && e.Layers.Contains("land")).ToDictionary() };
+    /// <summary>The area a map shows: its fixed region, else its content with the padding, else the world.</summary>
+    private static Jourfin.Geo.GeoBounds Region(MapElement e, IReadOnlyList<GeoPoint> points) =>
+        !e.Region.Auto && e.Region.Bounds is { } f ? new Jourfin.Geo.GeoBounds(f.South, f.West, f.North, f.East)
+        : Jourfin.Geo.GeoBounds.Of(points) is { } bounds ? bounds.Pad(e.Region.Padding, 0.002)
+        : new Jourfin.Geo.GeoBounds(-50, -170, 72, 190);
 
+    /// <summary>
+    /// The area a map element shows now, as the editor needs it to pan and zoom by hand: the same the renderer fits,
+    /// before the frame's aspect widens it.
+    /// </summary>
+    /// <param name="context">What the render needs.</param>
+    /// <param name="page">The page.</param>
+    /// <param name="e">The map.</param>
+    public static Jourfin.Geo.GeoBounds MapRegion(PageRenderContext context, Page page, MapElement e)
+    {
+        var (_, lines, markers) = MapContent(context, page, e);
+        return Region(e, [.. lines.SelectMany(l => l.Points), .. markers.Select(m => m.At)]);
+    }
+
+    /// <summary>What a map shows: its tracks, the trip's legs in the chapter's time, and the markers of the photos.</summary>
+    private static (IReadOnlyList<(Track Track, BuiltTrack Built)> Tracks, List<MapLine> Lines, List<MapMarker> Markers) MapContent(PageRenderContext context, Page page, MapElement e)
+    {
         var tracks = TracksFor(context, page, e.Tracks);
         var lines = tracks.SelectMany(t => t.Built.Sections).SelectMany(TrackLines.Of).ToList();
         var span = ChapterSpan(context.Project, page);
@@ -354,12 +368,21 @@ public static class PageRenderer
             .Where(m => m.Position is { } p && !(p.Provenance == Provenance.Inferred && p.AccuracyMetres >= 1000) && (chapterMedia is null ? page.Elements.OfType<MediaElement>().Any(x => x.Media == m.Id) : chapterMedia.Contains(m.Id)))
             .Select(m => new MapMarker(new GeoPoint(m.Position!.Latitude, m.Position.Longitude), m.Position.Provenance is not (Provenance.Measured or Provenance.Manual))).ToList();
 
+        return (tracks, lines, markers);
+    }
+
+    private static void DrawMap(SKCanvas canvas, PageRenderContext context, Page page, MapElement e, float scale, List<RenderProblem> problems)
+    {
+        var frame = RectOf(e.Frame);
+        var (width, height) = ((int)Math.Max(1, Math.Round(frame.Width * scale)), (int)Math.Max(1, Math.Round(frame.Height * scale)));
+        var style = context.Templates.MapStyle(e.Style) ?? BuiltInTemplates.MapStyle(e.Style) ?? BuiltInTemplates.MapStyle("jourfin.maps.outline")!;
+        if (!style.ForOutputs) problems.Add(new RenderProblem("map.editor-only-style", e.Id.Value, e.Style));
+        if (e.Layers.Count > 0) style = style with { Layers = style.Layers.Where(l => e.Layers.Contains(l.Key) || l.Key is "land" or "lakes" or "coastline" && e.Layers.Contains("land")).ToDictionary() };
+
+        var (tracks, lines, markers) = MapContent(context, page, e);
         var points = lines.SelectMany(l => l.Points).Concat(markers.Select(m => m.At)).ToList();
         var pixelsPerPoint = scale * LayoutResolver.Points(1, context.Production.Unit);
-        MapCamera camera;
-        if (!e.Region.Auto && e.Region.Bounds is { } fixedBounds) camera = MapRenderer.Fit(new Jourfin.Geo.GeoBounds(fixedBounds.South, fixedBounds.West, fixedBounds.North, fixedBounds.East), width, height, 0);
-        else if (Jourfin.Geo.GeoBounds.Of(points) is { } bounds) camera = MapRenderer.Fit(bounds.Pad(e.Region.Padding, 0.002), width, height, 0);
-        else camera = MapRenderer.Fit(new Jourfin.Geo.GeoBounds(-50, -170, 72, 190), width, height, 0);
+        var camera = MapRenderer.Fit(Region(e, points), width, height, 0);
         var scene = new MapScene(camera, width, height, style, context.Theme) { Lines = lines, Markers = markers, Language = context.Language, PixelsPerPoint = pixelsPerPoint };
 
         canvas.ClipRect(frame);

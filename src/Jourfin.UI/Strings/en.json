@@ -1114,5 +1114,21 @@
   "OriginalChangedTitle": "The original changed",
   "OriginalMissingTitle": "The original is missing",
   "OriginalUnreadable": "The original could not be read.",
-  "Diagnostic.Output.OriginalChanged": "The original of {0} changed since it was imported; the PDF prints it as it is now."
+  "Diagnostic.Output.OriginalChanged": "The original of {0} changed since it was imported; the PDF prints it as it is now.",
+  "Command.Group": "Group",
+  "Command.Ungroup": "Ungroup",
+  "Command.AddFontFile": "Add font file",
+  "Command.RemoveFontFile": "Remove font file",
+  "MapAdjustHint": "Adjusting the map: drag or arrow keys move it, the wheel or + and − zoom, 0 fits the content again, Enter or Esc ends.",
+  "ViewAdjustHint": "Adjusting the 360° view: drag or arrow keys turn it, the wheel or + and − change the field of view, Enter or Esc ends.",
+  "FontUnreadable": "This file is not a font Jourfin can read.",
+  "AddFontFile": "Add a font file…",
+  "FontFiles": "Font files",
+  "Tray": "Photos",
+  "TrayHint": "Drag onto a frame to replace its photo, or onto the page to add one.",
+  "TrayEmpty": "Every photo is on a page.",
+  "TrayPhoto": "{0}, place on the page",
+  "FontsBundled": "Bundled",
+  "FontsProject": "In this project",
+  "FontsSystem": "On this computer"
 }
