@@ -307,7 +307,8 @@ public sealed partial class Dialogs
             close.Click += (_, _) => sheet.Close();
             var tools = Ui.H(6, duplicate, import, export, remove);
             host.Content = Ui.V(14,
-                Ui.Columns("Auto,*", list, Ui.V(12, tools, form).Margin(18, 0, 0, 0)),
+                tools,
+                Ui.Columns("Auto,*", list.Also(l => l.VerticalAlignment = VerticalAlignment.Top), form.Margin(18, 0, 0, 0)),
                 Footer(close, save));
         }
 

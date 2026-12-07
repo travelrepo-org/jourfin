@@ -14,7 +14,7 @@ presentation, calendar, book-open, map, map-pin, route, clock, timer, chart-gant
 square, upload, download, share-2, sparkles, bot, link, unlink, refresh-cw, trash-2, pencil, eye(-off), sun,
 moon, monitor, globe, shield, hard-drive, external-link, copy, keyboard, list, grip-vertical, panel-left/right,
 save, history, palette, camera, video, music, mountain, crop, rotate-cw, rotate-3d, flip-horizontal, move, scan,
-library, gallery-horizontal, house, lock, sliders-horizontal, wrench, scissors, volume-2, volume-x, circle-dot,
+library, gallery-horizontal, house, lock, sliders-horizontal, wrench, scissors, volume-2, volume-x, circle-dot, circle-x, ruler,
 plane, train-front, bus, car, ship, bike, footprints (kinds of travel, as in Jourfold),
 command.
 """

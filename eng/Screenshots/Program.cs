@@ -225,6 +225,18 @@ try
                 await Sheet("new-project", () => window.Dialogs.NewProjectAsync(projects, ""));
                 await Sheet("new-output", () => window.Dialogs.NewOutputAsync());
 
+                // The export dialog for the photo book with two pages built from the templates, and the preset editor.
+                var w = m.Workspace!;
+                var book = w.Document.Productions.First(p => p.Kind == Jourfin.Core.Model.ProductionKind.PhotoBook);
+                var placed = w.Document.Library.Where(i => i.Position is not null).Take(4).ToList();
+                foreach (var template in new[] { "jourfin.pages.cover", "jourfin.pages.photos" })
+                {
+                    var page = new Jourfin.Core.Model.Page { Id = Jourfin.Core.Id<Jourfin.Core.Model.Page>.New(), Chapter = w.Document.Storyboard.Chapters.FirstOrDefault()?.Id };
+                    if (Jourfin.Application.Templates.PageLayouts.Build(m.Templates, w.Document, book, page, template, placed) is { } built) m.Run(new AddPage(book.Id, built.Page));
+                }
+                await Sheet("export", () => window.Dialogs.ExportAsync(m.StartExport(book.Id.Value)!), "Cancel");
+                await Sheet("presets", () => window.Dialogs.PresetsAsync(m));
+
                 // Release notes and the update notice, with example notes and a release that never goes online.
                 var notes = ReleaseNotes.Parse([ExampleNotes.Previous, ExampleNotes.Current]);
                 await Sheet("whats-new", () => window.Dialogs.ReleaseNotesAsync(notes.Take(1).ToList(), highlightsOnly: true), "LetsGo");
