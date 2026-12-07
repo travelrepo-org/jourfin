@@ -18,7 +18,8 @@ covered by fixtures and reference renders, and the README shows the book being m
    calendar production with pages, embedded templates; listed in PROJECT_FORMAT §8; the conformance suite
    and the generators cover pages, elements and embedded templates.
 3. **Reference renders per output**: one exported book and one calendar, compared page by page on three systems.
-4. **Free order** checked end to end: the `no-times` fixture becomes a book.
+4. **Free order** checked end to end: the `no-times` fixture becomes a book and a calendar, each exported as a
+   PDF and compared with its reference, the way the 1.0 acceptance asks (ROADMAP).
 5. **Screenshots**: the capture tool adds the Storyboard, the page editor, the export dialog and the import
    browser with the sample trip; README and its captions updated; before and after images on `pr-screenshots`.
 6. **Samples**: a packed sample with tracks and a book production joins `samples/` (and so

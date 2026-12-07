@@ -22,3 +22,6 @@ A photo calendar for a year of trips comes out of the same library and the same 
 
 - A calendar for 2028 in German starts its weeks on Monday with week numbers and renders as reference pages.
 - Switching from month to week layout and back keeps the photos of each month.
+- Without a trip, without times and without GPS, a folder of photos becomes a calendar PDF: the person picks
+  the year and the photos per month by hand; nothing asks for a date the photos do not have (the `no-times`
+  fixture, a reference render).
