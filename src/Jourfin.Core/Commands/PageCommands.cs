@@ -95,8 +95,12 @@ public sealed record AddElement(Id<Page> Page, Element Element, Id<Element>? Bef
     }
 
     /// <inheritdoc />
-    public override Applied Apply(Project document) =>
-        Done(document.WithElements(Page, elements => Positions.Insert(elements, Element, Before?.Value)), new RemoveElement(Element.Id), Element.Id.Value);
+    public override Applied Apply(Project document)
+    {
+        var old = document.PageById(Page)!;
+        var changed = document.WithElements(Page, elements => Positions.Insert(elements, Element, Before?.Value)).MarkEdited(Page);
+        return Done(changed, old.Template is null ? new RemoveElement(Element.Id) : new ReplacePage(old), Element.Id.Value);
+    }
 }
 
 /// <summary>Removes an element from its page. A photo it showed stays in the library.</summary>
@@ -115,7 +119,8 @@ public sealed record RemoveElement(Id<Element> Id) : DocumentCommand
     {
         var page = document.PageOf(Id)!;
         var (elements, removed, next) = Positions.Remove(page.Elements, Id.Value);
-        return Done(document.WithElements(page.Id, _ => elements), new AddElement(page.Id, removed, next is { } n ? new Id<Element>(n) : null), Id.Value);
+        var changed = document.WithElements(page.Id, _ => elements).MarkEdited(page.Id);
+        return Done(changed, page.Template is null ? new AddElement(page.Id, removed, next is { } n ? new Id<Element>(n) : null) : new ReplacePage(page), Id.Value);
     }
 }
 
@@ -132,6 +137,13 @@ internal static class PageEdits
 
     public static Project WithPages(this Project project, Id<Production> production, Func<ValueList<Page>, ValueList<Page>> change) =>
         project with { Productions = project.Productions.Replace(p => p.Id == production, p => p with { Pages = change(p.Pages) }) };
+
+    /// <summary>Marks a page built from a template as changed by hand, so rebuilds and drafts keep it.</summary>
+    public static Project MarkEdited(this Project project, Id<Page> page)
+    {
+        var production = project.ProductionOf(page)!;
+        return project.WithPages(production.Id, pages => pages.Replace(p => p.Id == page, p => p.Template is null || p.Edited ? p : p with { Edited = true }));
+    }
 
     public static Project WithElements(this Project project, Id<Page> page, Func<ValueList<Element>, ValueList<Element>> change)
     {

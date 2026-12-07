@@ -169,6 +169,14 @@ library (and their originals into a portable project) and returns to the library
 the project by browsing alone. Files dropped onto the library or a page, pasted, or picked with a file
 dialog are imported directly under the implicit source "Added files".
 
+As built in 0.3 (T07): "Browse sources" (Photos toolbar, the Add menu, and right after adding a folder
+source, which no longer imports the whole folder) scans the folder sources into the catalogue in the local
+cache with progress, showing what was known at once. Filters: "Suggested for the trip" (its days, within
+25 km of its places, what the library lacks; the default with a trip), dates, a trip place or all of them
+with a radius, camera, source, kind, and hiding what is imported. Everything that passes is selected at
+first; tiles toggle; "Import N" brings in the selection. Not yet: rating, a place from a map click,
+ranking within the suggestion.
+
 ### Sources
 List of sources with health (reachable, items, last scan), add source (Folder, Immich; more via registry),
 re-link when missing, rescan.
@@ -205,6 +213,14 @@ show a small "suggested" marker until the user confirms or changes them. "Rebuil
 options (photos per chapter, variety vs. chronology, prefer rated) never touches what the user chose,
 removed, renamed or moved.
 
+By keyboard: Alt+← and Alt+→ move the focused photo to the chapter before or after ("Not sorted yet" is the
+last column), Alt+↑ and Alt+↓ move it within its chapter, Delete takes it out of the chapter. Each chapter's
+menu renames, confirms the suggestions as the person's, moves it, merges it with the next one and removes
+it; a photo's menu splits the chapter there. "Build a first draft" makes or updates the first photo book:
+a cover, per chapter an opener and photo pages (three photos a page), and the trip summary when there is a
+trip or a track. Draft pages have ids derived from their place, so a later draft rebuilds pages nobody
+edited and keeps edited ones and pages added by hand; it is one undo step.
+
 Removing a photo from a page or a chapter never removes it from the library; the tray's "Not used yet"
 filter shows what is still in the pool.
 
@@ -214,6 +230,19 @@ file name, and "by time" is offered only when times exist. Suggested titles and 
 "Build a first draft" still works and lays the chapters out in the given order.
 
 ### Pages (editor)
+
+As built in 0.3 (T06): the page at its aspect drawn by the scene renderer, a ruler, the safe area dashed,
+zoom (fit, in, out), element frames to click or Tab to. Keys on a focused element: arrows move (Shift 10,
+Ctrl 0.1), Alt+arrows resize, [ and ] turn (Shift 15°), M mirrors, Enter crops a photo (arrows pan, + and −
+zoom, 0 fills the frame, Enter or Escape finishes) or edits a text in place (Ctrl+Enter keeps it), Delete
+removes, Escape deselects. Dragging moves and snaps to the page, the safe area and other elements; the
+corner handle resizes. The inspector has every value as a number, the photo swap, the still's frame, the
+360° view, the text with its font, size, weight, alignment and bindings (shown as chips), and the map's
+style, layers and fit. The filmstrip opens, moves, duplicates and removes pages; "Change layout" and "Add
+page" open the template gallery filtered by the production's aspect; "Reset to template" puts moved
+elements back. Every change is one undo step and marks the page edited, so drafts keep it. Not yet: groups,
+spacing guides, dragging in the filmstrip and from the tray, map regions and 360° views by dragging on the
+element, system fonts in the chooser.
 The canvas with the current page or spread at true aspect ratio; zoom and pan; rulers in mm or px; snap to
 grid, guides and other elements; smart spacing guides. Filmstrip below with page thumbnails, drag to
 reorder, add page from template gallery, duplicate, delete.

@@ -214,28 +214,50 @@ try
                 m.SetTool(TrackTool.Select);
             }
             m.CloseTrackEditor();
+            // The storyboard with its suggested photos, and the page editor on the first draft with a photo selected.
+            m.Navigate("Storyboard");
+            m.Select(new Selection("chapter", m.Workspace!.Document.Storyboard.Chapters[2].Id.Value));
+            await Capture("storyboard");
             if (all)
             {
-                m.Navigate("Storyboard");
-                m.Select(new Selection("chapter", m.Workspace!.Document.Storyboard.Chapters[2].Id.Value));
-                await Capture("storyboard");
                 m.Navigate("Photos");
                 m.Select(null);
                 await Capture("photos-empty");
                 await Sheet("new-project", () => window.Dialogs.NewProjectAsync(projects, ""));
                 await Sheet("new-output", () => window.Dialogs.NewOutputAsync());
-
-                // The export dialog for the photo book with two pages built from the templates, and the preset editor.
-                var w = m.Workspace!;
-                var book = w.Document.Productions.First(p => p.Kind == Jourfin.Core.Model.ProductionKind.PhotoBook);
-                var placed = w.Document.Library.Where(i => i.Position is not null).Take(4).ToList();
-                foreach (var template in new[] { "jourfin.pages.cover", "jourfin.pages.photos" })
-                {
-                    var page = new Jourfin.Core.Model.Page { Id = Jourfin.Core.Id<Jourfin.Core.Model.Page>.New(), Chapter = w.Document.Storyboard.Chapters.FirstOrDefault()?.Id };
-                    if (Jourfin.Application.Templates.PageLayouts.Build(m.Templates, w.Document, book, page, template, placed) is { } built) m.Run(new AddPage(book.Id, built.Page));
-                }
+            }
+            await m.BuildDraftAsync();
+            var book = m.OpenProduction!;
+            m.OpenPageInEditor(book.Pages[Math.Min(2, book.Pages.Count - 1)].Id.Value);
+            if (m.OpenPage!.Elements.OfType<Jourfin.Core.Model.PhotoElement>().FirstOrDefault() is { } photo) m.SelectElement(photo.Id.Value);
+            await Settle(400);
+            await Capture("editor");
+            if (all)
+            {
+                m.SetSetting("theme", "Dark");
+                await Settle(300);
+                await Capture("editor-dark");
+                m.SetSetting("theme", "Light");
+                m.SetSetting("language", language == "de" ? "en" : "de");
+                await Settle(300);
+                await Capture(language == "de" ? "editor-en" : "editor-de");
+                m.SetSetting("language", language);
+                m.SelectElement(null);
                 await Sheet("export", () => window.Dialogs.ExportAsync(m.StartExport(book.Id.Value)!), "Cancel");
                 await Sheet("presets", () => window.Dialogs.PresetsAsync(m));
+                // The import browser over the camera folder, filtered to the trip: a dozen more painted photos not imported yet.
+                for (var i = 24; i < 36; i++)
+                {
+                    var spot = spots[i % spots.Length];
+                    SamplePhotos.Write(Path.Combine(photos, $"DSC0{4800 + i}.JPG"), i, new DateTime(2027, 4, 2 + spot.Day, spot.Hour + 1, (i * 7) % 60, 0), (spot.Lat, spot.Lon));
+                }
+                var cameraSource = new Jourfin.Core.Model.MediaSource { Id = Jourfin.Core.Id<Jourfin.Core.Model.MediaSource>.New(), Kind = Jourfin.Core.Model.SourceKind.Folder, Name = "Camera", Root = photos };
+                m.Run(new AddSource(cameraSource));
+                await Sheet("import-browser", async () =>
+                {
+                    var browser = m.NewImportBrowser([cameraSource]);
+                    await window.Dialogs.ImportBrowserAsync(browser);
+                }, "Cancel");
 
                 // Release notes and the update notice, with example notes and a release that never goes online.
                 var notes = ReleaseNotes.Parse([ExampleNotes.Previous, ExampleNotes.Current]);
@@ -300,6 +322,7 @@ public sealed class ScriptedAnswers(Dialogs real) : IInteraction
     public void Toast(string message) { }
     public Task ExportAsync(ExportSession session) => real.ExportAsync(session);
     public Task PresetsAsync(ShellModel model) => real.PresetsAsync(model);
+    public Task<bool> ImportBrowserAsync(ImportBrowser browser) => real.ImportBrowserAsync(browser);
 }
 
 /// <summary>Example release notes for the capture of What's new and the version history; not a real release.</summary>

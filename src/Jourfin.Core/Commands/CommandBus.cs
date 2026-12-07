@@ -65,6 +65,9 @@ public sealed class CommandBus
     /// <summary>Whether there is a step to undo.</summary>
     public bool CanUndo => _undo.Count > 0;
 
+    /// <summary>How many steps can be undone.</summary>
+    public int UndoCount => _undo.Count;
+
     /// <summary>Whether there is a step to redo.</summary>
     public bool CanRedo => _redo.Count > 0;
 

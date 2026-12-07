@@ -39,6 +39,9 @@ public sealed class Exports : IDisposable
         ]);
     }
 
+    /// <summary>The pictures of the project's media, shared with the editor's canvas.</summary>
+    public MediaPictures Pictures => pictures;
+
     /// <summary>The registered outputs.</summary>
     public OutputRegistry Registry { get; }
 

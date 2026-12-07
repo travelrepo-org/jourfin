@@ -59,7 +59,11 @@ public static class PageBuilder
         var elements = new List<Element>();
         foreach (var slot in slots)
         {
-            var before = existing.GetValueOrDefault(slot.Slot.Id);
+            // A photo that moved to a slot of another name (another template) keeps its element: on an edited page also its frame.
+            var before = existing.GetValueOrDefault(slot.Slot.Id)
+                ?? (slot.Slot.Element == "photo" && media.GetValueOrDefault(slot.Slot.Id) is { } shown
+                    ? page.Elements.OfType<MediaElement>().FirstOrDefault(e => e.Media == shown.Id && e.Slot is { } old && slots.All(x => x.Slot.Id != old))
+                    : null);
             var frame = page.Edited && before is not null ? before.Frame : slot.Frame;
             var id = before?.Id ?? new Id<Element>(Derived(page.Id.Value, slot.Slot.Id));
             var p = slot.Slot.Properties;

@@ -30,7 +30,12 @@ public static class PhotosView
         var unused = new Avalonia.Controls.Primitives.ToggleButton { Content = s["NotUsedYet"], IsChecked = m.OnlyUnused }.Classed("ghost");
         unused.IsCheckedChanged += (_, _) => { m.OnlyUnused = unused.IsChecked == true; m.Refresh(); };
         // Adding photos and folders is in the header's "Add" menu and on the empty page.
+        var browse = Ui.IconButton("search", s["BrowseSources"]);
+        ToolTip.SetTip(browse, s["BrowseSources"]);
+        browse.Click += async (_, _) => await m.BrowseSourcesAsync();
+        browse.IsEnabled = m.Workspace is { ReadOnly: false };
         return Ui.H(8,
+            browse,
             ShellViews.Segmented([("time", s["SortByTime"], "clock"), ("name", s["SortByName"], "type")], m.PhotoSort, v => { m.PhotoSort = v; m.Refresh(); }),
             unused);
     }

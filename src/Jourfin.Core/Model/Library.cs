@@ -46,11 +46,15 @@ public static class Library
     {
         var usages = project.UsedIn(media);
         if (usages.Count == 0) return null;
-        var titles = usages
-            .Select(u => u.Production).Distinct()
-            .Select(id => project.Productions.First(p => p.Id == id).Title);
+        // "Spring in Japan 3, 5": each production with the numbers of the pages that show it.
+        var places = usages.GroupBy(u => u.Production).Select(g =>
+        {
+            var production = project.Productions.First(p => p.Id == g.Key);
+            var numbers = g.Select(u => production.Pages.ToList().FindIndex(p => p.Id == u.Page) + 1).Distinct().Order();
+            return production.Title + " " + string.Join(", ", numbers.Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        });
         var pages = usages.Select(u => u.Page).Distinct().Count();
         return DiagnosticCodes.Error(DiagnosticCodes.MediaInUse, media.Value,
-            string.Join(", ", titles), pages.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            string.Join("; ", places), pages.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }
