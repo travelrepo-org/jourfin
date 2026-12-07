@@ -94,7 +94,7 @@ public static class PageRenderer
     /// <param name="page">The page.</param>
     /// <param name="scale">Canvas pixels (or PDF points) per production unit.</param>
     /// <param name="bleed">Whether to draw the bleed around the page.</param>
-    public static IReadOnlyList<RenderProblem> Draw(SKCanvas canvas, PageRenderContext context, Page page, float scale, bool bleed = false)
+    public static IReadOnlyList<RenderProblem> Draw(SKCanvas canvas, PageRenderContext context, Page page, float scale, bool bleed = false, ICollection<Pdf.PdfTag>? tags = null)
     {
         var problems = new List<RenderProblem>();
         var production = context.Production;
@@ -108,6 +108,7 @@ public static class PageRenderer
         }
         foreach (var element in page.Elements)
         {
+            if (tags is not null && Tag(context, element) is var (role, alt)) tags.Add(new Pdf.PdfTag(canvas.TotalMatrix.MapRect(RectOf(element.Frame)), role, alt));
             canvas.Save();
             try
             {
@@ -137,6 +138,25 @@ public static class PageRenderer
         }
         canvas.Restore();
         return problems;
+    }
+
+    /// <summary>
+    /// How an element is tagged in a PDF (ADR-006): a photo is a figure with its description (the element's own, else the
+    /// item's alt text, else its caption), a text a paragraph, a map, shape or profile decoration.
+    /// </summary>
+    private static (string Role, string? Alt) Tag(PageRenderContext context, Element element)
+    {
+        switch (element)
+        {
+            case MediaElement m:
+                var item = m.Media is { } id ? context.Project.Library.FirstOrDefault(x => x.Id == id) : null;
+                var own = m.Alt is { Length: > 0 } a && !a.Contains("{{", StringComparison.Ordinal) ? a : null;
+                return ("Figure", own ?? item?.Alt ?? item?.Caption);
+            case TextElement:
+                return ("P", null);
+            default:
+                return ("Artifact", null);
+        }
     }
 
     /// <summary>Renders a page to a bitmap of a width in pixels.</summary>

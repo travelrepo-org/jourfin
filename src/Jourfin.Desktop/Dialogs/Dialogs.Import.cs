@@ -55,7 +55,7 @@ public sealed partial class Dialogs
         var source = Combo(s["Source"], [new("", s["AllSources"]), .. browser.Sources.Select(x => new Choice(x.Id.Value.ToString(), x.Name))]);
         if (browser.Filter.Source is { } only) source.SelectedIndex = browser.Sources.ToList().FindIndex(x => x.Id.Value == only) + 1;
         var kind = Combo(s["Kind"], [new("", s["PhotosAndVideos"]), new("photos", s["PhotosOnly"]), new("videos", s["VideosOnly"])]);
-        var rating = Combo(s["Rating"], [new("", s["AnyRating"]), new("fav", s["FavoritesOnly"]), .. Enumerable.Range(1, 5).Select(n => new Choice(n.ToString(System.Globalization.CultureInfo.InvariantCulture), s.Format("StarsOrMore", n)))]);
+        var rating = Combo(s["Rating"], [new("", s["AnyRating"]), new("fav", s["FavoritesOnly"]), .. Enumerable.Range(1, 5).Select(n => new Choice(n.ToString(System.Globalization.CultureInfo.InvariantCulture), s.Format("StarsOrMore", n) ?? ""))]);
         var order = Combo(s["Order"], [new("best", s["BestFirst"]), new("time", s["ByTime"])]);
         order.SelectedIndex = browser.BestFirst ? 0 : 1;
 

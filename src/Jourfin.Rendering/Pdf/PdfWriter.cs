@@ -11,7 +11,17 @@ namespace Jourfin.Rendering.Pdf;
 /// <param name="Trim">The trimmed page within the media box, in points from the top left; null when it is the whole page.</param>
 /// <param name="Bleed">The bleed box within the media box, in points from the top left; null when it is the whole page.</param>
 /// <param name="Draw">Draws the page in points, origin at the media box's top left.</param>
-public sealed record PdfPage(float Width, float Height, SKRect? Trim, SKRect? Bleed, Action<SKCanvas> Draw);
+public sealed record PdfPage(float Width, float Height, SKRect? Trim, SKRect? Bleed, Action<SKCanvas> Draw)
+{
+    /// <summary>What the drawing placed where, for the structure tree; filled while it draws.</summary>
+    public List<PdfTag> Tags { get; } = [];
+}
+
+/// <summary>Something drawn on a PDF page, for the structure tree (ADR-006).</summary>
+/// <param name="Box">Where, in the drawing canvas's device space (its total matrix applied to the element's frame).</param>
+/// <param name="Role">Figure, P, or Artifact for decoration.</param>
+/// <param name="Alt">A figure's description.</param>
+public sealed record PdfTag(SKRect Box, string Role, string? Alt);
 
 /// <summary>What the document says about itself.</summary>
 /// <param name="Title">The title.</param>
@@ -61,14 +71,14 @@ public static partial class PdfWriter
             document.Close();
         }
         var boxes = pages.Select(p => (p.Height, p.Trim, p.Bleed)).ToList();
-        stream.Write(Finish(raw.ToArray(), boxes, info.Language));
+        stream.Write(Finish(raw.ToArray(), boxes, info.Language, [.. pages.Select(p => (IReadOnlyList<PdfTag>)p.Tags)]));
     }
 
     [GeneratedRegex(@"(\d+) 0 obj\s*<<")]
     private static partial Regex ObjectStart();
 
     /// <summary>Rewrites Skia's PDF with the boxes, the language and the 1.7 header, and a new cross-reference table.</summary>
-    private static byte[] Finish(byte[] pdf, IReadOnlyList<(float Height, SKRect? Trim, SKRect? Bleed)> boxes, string language)
+    private static byte[] Finish(byte[] pdf, IReadOnlyList<(float Height, SKRect? Trim, SKRect? Bleed)> boxes, string language, IReadOnlyList<IReadOnlyList<PdfTag>> tags)
     {
         var latin = Encoding.Latin1;
         var text = latin.GetString(pdf);
@@ -117,8 +127,10 @@ public static partial class PdfWriter
             var at = ObjectStart().Match(body);
             objects[leaves[i]] = body.Insert(at.Index + at.Length, "\n" + extra);
         }
+        var structure = PdfTagging.Tag(objects, leaves, tags);
+        catalog = objects[root];
         var opening = ObjectStart().Match(catalog);
-        objects[root] = catalog.Insert(opening.Index + opening.Length, $"\n/Lang ({Escape(language)})\n");
+        objects[root] = catalog.Insert(opening.Index + opening.Length, $"\n/Lang ({Escape(language)})\n/ViewerPreferences << /DisplayDocTitle true >>\n" + structure);
 
         var output = new StringBuilder(header);
         var positions = new Dictionary<int, int>();

@@ -158,6 +158,8 @@ built by hand or by an assistant.
 - Writing the PDF back to the trip as a TravelRepo document; TravelRepo extension for tracks, so Jourfold
   can show the recorded route.
 - CMYK/ICC and PDF/X for print services.
+- Full PDF/UA: every drawn path marked as content or artifact, checked with a validator such as veraPDF
+  (the photo book is a tagged PDF with described figures since 0.3, ADR-006).
 - Audio ducking and per-chapter music in videos.
 
 ## Ideas, not scheduled

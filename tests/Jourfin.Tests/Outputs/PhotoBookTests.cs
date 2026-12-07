@@ -219,4 +219,71 @@ public sealed partial class PhotoBookTests
         Assert.DoesNotContain("Exif", pdf, StringComparison.Ordinal);
         Assert.DoesNotContain("GPS", pdf, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task ThePdfIsTaggedPhotosAsFiguresWithTheirDescriptionTextsAsParagraphsInReadingOrder()
+    {
+        using var temp = new TempFolder();
+        var workspace = (await ProjectWorkspace.CreateAsync(temp.File("Spring in Japan.jourfin"), "Spring in Japan", StorageMode.Portable, new Jourfin.Tests.Desktop.FixedClock(Pinned))).Value!;
+        using var _ = workspace;
+        using var cache = new Jourfin.Infrastructure.MediaCache(Path.Combine(temp.Path, "cache"));
+        var photos = new[] { ("DSC01001.JPG", SKColors.Teal), ("DSC01002.JPG", SKColors.Coral) }
+            .Select(x => SyntheticPhoto.Write(Path.Combine(temp.Path, "camera"), x.Item1, SyntheticPhoto.Jpeg(1600, 1200, x.Item2))).ToList();
+        await new MediaImport(workspace, cache).ImportAsync(photos, cancellation: TestContext.Current.CancellationToken);
+        var (first, second) = (workspace.Document.Library.Single(m => m.Name == "DSC01001.JPG"), workspace.Document.Library.Single(m => m.Name == "DSC01002.JPG"));
+        // One described by its item, one by the element itself, in Japanese, so the description is UTF-16 in the file.
+        Assert.True(workspace.Execute(new UpdateMedia(first.Id, Alt: "Vermilion gates at Fushimi Inari Taisha")).Succeeded);
+        var book = IdOf<Production>(0x4200);
+        Assert.True(workspace.Execute(new AddProduction(new Production { Id = book, Kind = ProductionKind.PhotoBook, Title = "Spring in Japan", Unit = PageUnit.Millimetres, PageSize = new Size(200, 150) })).Succeeded);
+        Assert.True(workspace.Execute(new AddPage(book, new Page
+        {
+            Id = IdOf<Page>(0x4201),
+            Elements =
+            [
+                new TextElement { Id = IdOf<Element>(0x4202), Frame = new Rect(10, 8, 180, 12), Text = "Kyoto", ResolvedText = "Kyoto", Style = new TextStyle("Plus Jakarta Sans", 700, 18, "@text") },
+                new PhotoElement { Id = IdOf<Element>(0x4203), Frame = new Rect(10, 24, 88, 66), Media = first.Id, Alt = "{{media.alt}}" },
+                new PhotoElement { Id = IdOf<Element>(0x4204), Frame = new Rect(102, 24, 88, 66), Media = second.Id, Alt = "嵐山の竹林" },
+                new MapElement { Id = IdOf<Element>(0x4205), Frame = new Rect(10, 94, 180, 50), Style = "jourfin.maps.outline" },
+            ],
+        })).Succeeded);
+
+        using var exports = new Exports(workspace, cache, null, TemplateCatalog.BuiltIn);
+        var outcome = await exports.ExportAsync(book, new OutputOptions { Timestamp = Pinned }, temp.File("book.pdf"), cancellation: TestContext.Current.CancellationToken);
+        var pdf = Text(Assert.Single(outcome.Value!));
+        AssertReadable(pdf);
+        if (Environment.GetEnvironmentVariable("JOURFIN_KEEP_PDF") is { Length: > 0 } keep) File.Copy(outcome.Value![0], keep, true);
+        Assert.Contains("/MarkInfo << /Marked true >>", pdf, StringComparison.Ordinal);
+        Assert.Matches(@"/StructTreeRoot \d+ 0 R", pdf);
+        Assert.Contains("/StructParents 0", pdf, StringComparison.Ordinal);
+        Assert.Contains("/DisplayDocTitle true", pdf, StringComparison.Ordinal);
+
+        // The structure in reading order: the heading, then both photos with their descriptions.
+        static string Hex(string s) => "<FEFF" + Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes(s)) + ">";
+        var elements = Regex.Matches(pdf, @"/S /(P|Figure)\n/P \d+ 0 R\n/Pg \d+ 0 R\n(?:/Alt (<[0-9A-F]+>)\n)?/K \[([\d ]+)\]").Select(m => (m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value)).ToList();
+        Assert.Equal(["P", "Figure", "Figure"], elements.Select(e => e.Item1));
+        Assert.Equal(Hex("Vermilion gates at Fushimi Inari Taisha"), elements[1].Item2);
+        Assert.Equal(Hex("嵐山の竹林"), elements[2].Item2);
+
+        // In the page's content, each photo's image is marked with its id, and the map's labels are decoration.
+        var content = Regex.Matches(pdf, @"/Filter /FlateDecode\s*/Length (\d+)>> stream\n").Select(m =>
+        {
+            var start = m.Index + m.Length;
+            var bytes = Encoding.Latin1.GetBytes(pdf.Substring(start, int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)));
+            try
+            {
+                using var z = new System.IO.Compression.ZLibStream(new MemoryStream(bytes), System.IO.Compression.CompressionMode.Decompress);
+                using var o = new MemoryStream();
+                z.CopyTo(o);
+                return Encoding.Latin1.GetString(o.ToArray());
+            }
+            catch (InvalidDataException)
+            {
+                return "";
+            }
+        }).Single(c => c.Contains("BDC", StringComparison.Ordinal));
+        var figures = Regex.Matches(content, @"/Figure <</MCID (\d+)>> BDC\n/\w+ Do \nEMC").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(2, figures.Count);
+        Assert.Matches(@"/P <</MCID 0>> BDC\n", content);
+        Assert.Equal(Regex.Matches(content, "BDC|BMC").Count, Regex.Matches(content, "EMC").Count);
+    }
 }

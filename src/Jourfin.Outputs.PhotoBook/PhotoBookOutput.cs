@@ -212,14 +212,16 @@ public sealed class PhotoBookOutput(PhotoBookServices services) : IOutputFormat
         foreach (var page in pages)
         {
             var trim = SKRect.Create(outer, outer, w, h);
-            result.Add(new PdfPage(w + 2 * outer, h + 2 * outer, outer > 0 ? trim : null, bleed > 0 ? SKRect.Inflate(trim, bleed, bleed) : null, canvas =>
+            PdfPage? made = null;
+            made = new PdfPage(w + 2 * outer, h + 2 * outer, outer > 0 ? trim : null, bleed > 0 ? SKRect.Inflate(trim, bleed, bleed) : null, canvas =>
             {
                 canvas.Save();
                 canvas.Translate(outer - bleed, outer - bleed);
-                PageRenderer.Draw(canvas, context, page, unitPt, bleed: bleed > 0);
+                PageRenderer.Draw(canvas, context, page, unitPt, bleed: bleed > 0, tags: made!.Tags);
                 canvas.Restore();
                 if (marks > 0) DrawCropMarks(canvas, trim, bleed);
-            }));
+            });
+            result.Add(made);
         }
         // Printing both sides at home wants an even number of pages.
         if (home && result.Count % 2 == 1)
@@ -239,7 +241,8 @@ public sealed class PhotoBookOutput(PhotoBookServices services) : IOutputFormat
         var marks = options.CropMarks ? CropMarkMm * PointsPerMm : 0;
         var edge = wrap + bleed + marks;
         var trim = SKRect.Create(edge, edge, 2 * w + spine, h);
-        var page = new PdfPage(trim.Width + 2 * edge, trim.Height + 2 * edge, trim, SKRect.Inflate(trim, wrap + bleed, wrap + bleed), canvas =>
+        PdfPage? page = null;
+        page = new PdfPage(trim.Width + 2 * edge, trim.Height + 2 * edge, trim, SKRect.Inflate(trim, wrap + bleed, wrap + bleed), canvas =>
         {
             var background = PageRenderer.Color(context.Theme, "@bg") ?? SKColors.White;
             canvas.Clear(SKColors.White);
@@ -248,7 +251,7 @@ public sealed class PhotoBookOutput(PhotoBookServices services) : IOutputFormat
             canvas.Save();
             canvas.ClipRect(SKRect.Create(trim.Left + w + spine, trim.Top - wrap - bleed, w + wrap + bleed, h + 2 * (wrap + bleed)));
             canvas.Translate(trim.Left + w + spine, trim.Top);
-            PageRenderer.Draw(canvas, context, cover, unitPt);
+            PageRenderer.Draw(canvas, context, cover, unitPt, tags: page!.Tags);
             canvas.Restore();
             // The spine carries the title, read from the top down, when it is wide enough for a line.
             if (spine >= 6 * PointsPerMm)
