@@ -43,7 +43,7 @@ public sealed partial class Dialogs
             .Select(p => new Choice(p.Latitude!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + "|" + p.Longitude!.Value.ToString(System.Globalization.CultureInfo.InvariantCulture), p.Name)));
         var place = new ComboBox { ItemsSource = places, SelectedIndex = browser.Filter.Places is null ? 0 : 1, Width = 200, DisplayMemberBinding = new Avalonia.Data.Binding(nameof(Choice.Label)) };
         AutomationProperties.SetName(place, s["Place"]);
-        var radius = new NumericUpDown { Value = 25, Minimum = 1, Maximum = 500, Increment = 5, FormatString = "0", Width = 120 };
+        var radius = new NumericUpDown { Value = 25, Minimum = 1, Maximum = 500, Increment = 5, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
         AutomationProperties.SetName(radius, s["RadiusKm"]);
         ComboBox Combo(string name, List<Choice> choices)
         {
@@ -58,7 +58,8 @@ public sealed partial class Dialogs
         var hide = new ToggleSwitch { IsChecked = browser.Filter.HideImported, OnContent = null, OffContent = null };
         AutomationProperties.SetName(hide, s["HideImported"]);
 
-        var busy = false;
+        // Until the dialog is shown, controls settling their values are not changes of the person's.
+        var busy = true;
         CatalogFilter Read()
         {
             LocalDate? Day(DateTime? d) => d is { } x ? LocalDate.FromDateTime(x) : null;
@@ -111,7 +112,15 @@ public sealed partial class Dialogs
                 radius.Value = 25;
                 hide.IsChecked = true;
             }
-            else if (!fromSuggested) suggested.IsChecked = false;
+            else if (!fromSuggested)
+            {
+                // Still the trip's filter (as when controls settle after opening): the switch stays on.
+                var trip = browser.TripFilter;
+                var now = Read();
+                var same = now.From == trip.From && now.To == trip.To && place.SelectedIndex == (trip.Places is null ? 0 : 1) && (double)(radius.Value ?? 25) == 25
+                    && now.Camera is null && now.Videos is null && now.HideImported && now.Source == trip.Source;
+                if (!same) suggested.IsChecked = false;
+            }
             busy = false;
             browser.Apply(Read(), suggested.IsChecked == true);
             Show();
@@ -148,6 +157,7 @@ public sealed partial class Dialogs
         cancel.Click += (_, _) => sheet.Close(false);
         sheet.Opened += async (_, _) =>
         {
+            busy = false;
             var progress = new Progress<ImportProgress>(p =>
             {
                 bar.IsIndeterminate = false;

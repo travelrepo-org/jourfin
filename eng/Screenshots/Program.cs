@@ -214,25 +214,26 @@ try
                 m.SetTool(TrackTool.Select);
             }
             m.CloseTrackEditor();
+            // The storyboard with its suggested photos, and the page editor on the first draft with a photo selected.
+            m.Navigate("Storyboard");
+            m.Select(new Selection("chapter", m.Workspace!.Document.Storyboard.Chapters[2].Id.Value));
+            await Capture("storyboard");
             if (all)
             {
-                m.Navigate("Storyboard");
-                m.Select(new Selection("chapter", m.Workspace!.Document.Storyboard.Chapters[2].Id.Value));
-                await Capture("storyboard");
                 m.Navigate("Photos");
                 m.Select(null);
                 await Capture("photos-empty");
                 await Sheet("new-project", () => window.Dialogs.NewProjectAsync(projects, ""));
                 await Sheet("new-output", () => window.Dialogs.NewOutputAsync());
-
-                // The first draft from the storyboard, the page editor with a photo selected, and the export dialog.
-                var w = m.Workspace!;
-                await m.BuildDraftAsync();
-                var book = m.OpenProduction!;
-                m.OpenPageInEditor(book.Pages[Math.Min(2, book.Pages.Count - 1)].Id.Value);
-                if (m.OpenPage!.Elements.OfType<Jourfin.Core.Model.PhotoElement>().FirstOrDefault() is { } photo) m.SelectElement(photo.Id.Value);
-                await Settle(400);
-                await Capture("editor");
+            }
+            await m.BuildDraftAsync();
+            var book = m.OpenProduction!;
+            m.OpenPageInEditor(book.Pages[Math.Min(2, book.Pages.Count - 1)].Id.Value);
+            if (m.OpenPage!.Elements.OfType<Jourfin.Core.Model.PhotoElement>().FirstOrDefault() is { } photo) m.SelectElement(photo.Id.Value);
+            await Settle(400);
+            await Capture("editor");
+            if (all)
+            {
                 m.SetSetting("theme", "Dark");
                 await Settle(300);
                 await Capture("editor-dark");
@@ -244,6 +245,19 @@ try
                 m.SelectElement(null);
                 await Sheet("export", () => window.Dialogs.ExportAsync(m.StartExport(book.Id.Value)!), "Cancel");
                 await Sheet("presets", () => window.Dialogs.PresetsAsync(m));
+                // The import browser over the camera folder, filtered to the trip: a dozen more painted photos not imported yet.
+                for (var i = 24; i < 36; i++)
+                {
+                    var spot = spots[i % spots.Length];
+                    SamplePhotos.Write(Path.Combine(photos, $"DSC0{4800 + i}.JPG"), i, new DateTime(2027, 4, 2 + spot.Day, spot.Hour + 1, (i * 7) % 60, 0), (spot.Lat, spot.Lon));
+                }
+                var cameraSource = new Jourfin.Core.Model.MediaSource { Id = Jourfin.Core.Id<Jourfin.Core.Model.MediaSource>.New(), Kind = Jourfin.Core.Model.SourceKind.Folder, Name = "Camera", Root = photos };
+                m.Run(new AddSource(cameraSource));
+                await Sheet("import-browser", async () =>
+                {
+                    var browser = m.NewImportBrowser([cameraSource]);
+                    await window.Dialogs.ImportBrowserAsync(browser);
+                }, "Cancel");
 
                 // Release notes and the update notice, with example notes and a release that never goes online.
                 var notes = ReleaseNotes.Parse([ExampleNotes.Previous, ExampleNotes.Current]);

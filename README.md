@@ -27,6 +27,10 @@ next, with 0.3 (docs/ROADMAP.md).
 
 ![The track editor: the hike to Kegon Falls with its parts, filters and the lunch break as a pause, the map, the elevation profile with the stretch around the lunch selected, and the tools for that range](docs/screenshots/track-editor.png)
 
+![The Storyboard: a column per day of the sample trip with its suggested title and photos marked as suggested, the day's other photos to add below, and the chapter in the inspector](docs/screenshots/storyboard.png)
+
+![The page editor: the third page of the first draft, three painted photos from the templates, the large one selected with its frame and handles, the safe area dashed, the filmstrip of pages below and the photo's frame, turn, crop and swap in the inspector](docs/screenshots/editor.png)
+
 ![A project with four outputs: photo book, video, slideshow and calendar](docs/screenshots/shell-light.png)
 
 ## What it will do

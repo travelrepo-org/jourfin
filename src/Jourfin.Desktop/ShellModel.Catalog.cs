@@ -71,10 +71,11 @@ public sealed class ImportBrowser
         Filter = filter;
         Suggested = suggested;
         Matching = SourceCatalog.Filter(items, filter, model.Workspace!.Document);
+        if (filter.HideImported) Matching = [.. Matching.Where(i => !Imported(i))];
         if (select)
         {
             Chosen.Clear();
-            foreach (var i in Matching.Where(i => !SourceCatalog.Imported(model.Workspace!.Document, i))) Chosen.Add((i.Source, i.Ref));
+            foreach (var i in Matching.Where(i => !Imported(i))) Chosen.Add((i.Source, i.Ref));
         }
         else Chosen.IntersectWith(Matching.Select(i => (i.Source, i.Ref)).ToHashSet());
     }
@@ -82,8 +83,18 @@ public sealed class ImportBrowser
     /// <summary>"Suggested for the trip" again.</summary>
     public CatalogFilter TripFilter => CatalogFilter.ForTrips(model.Workspace!.Document) with { Source = Filter.Source };
 
-    /// <summary>Whether an item is already in the library.</summary>
-    public bool Imported(CatalogItem item) => SourceCatalog.Imported(model.Workspace!.Document, item);
+    /// <summary>
+    /// Whether an item is already in the library: from this source, or the same bytes added another way (the hash
+    /// remembered when the file was imported).
+    /// </summary>
+    public bool Imported(CatalogItem item)
+    {
+        var project = model.Workspace!.Document;
+        if (SourceCatalog.Imported(project, item)) return true;
+        var path = System.IO.Path.Combine(Sources.First(s => s.Id.Value == item.Source).Root!, item.Ref);
+        var file = new FileInfo(path);
+        return file.Exists && model.Cache.KnownHash(file.FullName, file.Length, file.LastWriteTimeUtc.Ticks) is { } hash && project.Library.Any(m => m.Hash == hash);
+    }
 
     /// <summary>The thumbnail of an item, made in the background the first time; null until it is there.</summary>
     /// <param name="item">The item.</param>
@@ -136,6 +147,11 @@ public sealed class ImportBrowser
 /// <summary>The import browser (T07): browsing sources and taking in what the person picks.</summary>
 public sealed partial class ShellModel
 {
+    /// <summary>A browser over some folder sources, for the dialog.</summary>
+    /// <param name="sources">The sources.</param>
+    /// <param name="only">One of them to start with, or null.</param>
+    public ImportBrowser NewImportBrowser(IReadOnlyList<MediaSource> sources, Guid? only = null) => new(this, sources, only);
+
     /// <summary>Opens the import browser over the project's folder sources, or one of them.</summary>
     /// <param name="only">One source, or null for all.</param>
     public async Task BrowseSourcesAsync(Guid? only = null)
