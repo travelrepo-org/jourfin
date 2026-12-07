@@ -223,6 +223,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     private void Attach(ProjectWorkspace workspace)
     {
         workspace.Templates = Templates;
+        workspace.OpenFromServer = async (source, reference, cancellation) => ReaderFor(source) is Jourfin.Core.Abstractions.IServerSource server ? await server.OpenAsync(source, reference, cancellation) : null;
         Workspace = workspace;
         AttachTrips();
         Selection = null;

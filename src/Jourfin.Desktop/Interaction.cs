@@ -16,6 +16,16 @@ public sealed record Choice(string Id, string Label, string? Hint = null, string
 /// <param name="Mode">Portable or linked.</param>
 public sealed record NewProjectDraft(string Path, string Title, StorageMode Mode);
 
+/// <summary>An Immich server to add: its name, address and key. The key goes to the secret store only.</summary>
+/// <param name="Name">The name shown.</param>
+/// <param name="Server">The address, such as <c>https://photos.example.org</c>.</param>
+/// <param name="Key">The API key.</param>
+public sealed record ImmichDraft(string Name, string Server, string Key)
+{
+    /// <inheritdoc />
+    public override string ToString() => $"ImmichDraft {{ Name = {Name}, Server = {Server} }}";
+}
+
 /// <summary>A new output: its kind and name.</summary>
 /// <param name="Kind">The kind, such as "photobook".</param>
 /// <param name="Title">Its name.</param>
@@ -89,4 +99,7 @@ public interface IInteraction
 
     /// <summary>The import browser: scans, filters and selects; true when the person chose to import the selection.</summary>
     Task<bool> ImportBrowserAsync(ImportBrowser browser);
+
+    /// <summary>"Add an Immich server": address, key and a test; null when cancelled.</summary>
+    Task<ImmichDraft?> AddImmichAsync(ShellModel model);
 }

@@ -141,7 +141,96 @@ public enum SourceCapabilities
 /// <param name="MediaType">The media type, such as <c>image/jpeg</c>.</param>
 /// <param name="Length">Size in bytes.</param>
 /// <param name="Modified">When the file last changed, when known.</param>
-public sealed record SourceEntry(string SourceRef, string Name, string MediaType, long Length, Instant? Modified);
+/// <param name="Details">What the source already knows of it, so the catalogue need not open the file; null when it must.</param>
+public sealed record SourceEntry(string SourceRef, string Name, string MediaType, long Length, Instant? Modified, SourceDetails? Details = null);
+
+/// <summary>What a server knows of an item without the original being downloaded, such as Immich's EXIF.</summary>
+/// <param name="Taken">When it was taken, as an instant.</param>
+/// <param name="Wall">The camera's wall-clock time.</param>
+/// <param name="Latitude">GPS latitude.</param>
+/// <param name="Longitude">GPS longitude.</param>
+/// <param name="Camera">Make and model.</param>
+/// <param name="Width">Width in pixels.</param>
+/// <param name="Height">Height in pixels.</param>
+/// <param name="Panorama">Whether it is a 360° panorama.</param>
+/// <param name="Place">The server's place name, such as "Kyoto, Japan".</param>
+/// <param name="Linked">The reference of a linked item, such as a Live Photo's video.</param>
+public sealed record SourceDetails(Instant? Taken, LocalDateTime? Wall, double? Latitude, double? Longitude, string? Camera, int Width, int Height, bool Panorama, string? Place = null, string? Linked = null);
+
+/// <summary>What to ask a server for: albums and a time range, each optional; place is filtered on this computer.</summary>
+/// <param name="Albums">Album ids, or none for the whole library.</param>
+/// <param name="From">Taken at or after.</param>
+/// <param name="To">Taken before.</param>
+public sealed record SourceQuery(ValueList<string> Albums, Instant? From = null, Instant? To = null)
+{
+    /// <summary>Everything.</summary>
+    public static SourceQuery All { get; } = new([]);
+}
+
+/// <summary>An album on a server.</summary>
+/// <param name="Id">Its id.</param>
+/// <param name="Name">Its name.</param>
+/// <param name="Count">How many items it holds.</param>
+public sealed record SourceAlbum(string Id, string Name, int Count);
+
+/// <summary>What a health check found: the server version, rights the key lacks, and notes.</summary>
+/// <param name="Reachable">Whether the server answered and accepted the key.</param>
+/// <param name="Version">The server's version, such as 2.1.0.</param>
+/// <param name="Missing">Rights the key lacks, by the server's names.</param>
+/// <param name="Notes">String keys of notes, such as an older server than the one pinned.</param>
+public sealed record SourceHealth(bool Reachable, string? Version, ValueList<string> Missing, ValueList<string> Notes);
+
+/// <summary>A server source (Immich): asked for albums and time ranges, with its own thumbnails and a health check.</summary>
+public interface IServerSource : IMediaSource
+{
+    /// <summary>Checks the server and the key.</summary>
+    /// <param name="source">The source.</param>
+    /// <param name="cancellation">Stops it.</param>
+    Task<SourceHealth> CheckAsync(MediaSource source, CancellationToken cancellation);
+
+    /// <summary>The albums.</summary>
+    /// <param name="source">The source.</param>
+    /// <param name="cancellation">Stops it.</param>
+    Task<IReadOnlyList<SourceAlbum>> AlbumsAsync(MediaSource source, CancellationToken cancellation);
+
+    /// <summary>The items an album and time range hold, with their details.</summary>
+    /// <param name="source">The source.</param>
+    /// <param name="query">Albums and time.</param>
+    /// <param name="cancellation">Stops it.</param>
+    IAsyncEnumerable<SourceEntry> ListAsync(MediaSource source, SourceQuery query, CancellationToken cancellation);
+
+    /// <summary>The server's thumbnail of an item, or null.</summary>
+    /// <param name="source">The source.</param>
+    /// <param name="sourceRef">The item.</param>
+    /// <param name="cancellation">Stops it.</param>
+    Task<byte[]?> ThumbnailAsync(MediaSource source, string sourceRef, CancellationToken cancellation);
+}
+
+/// <summary>
+/// The operating system's secret store (Windows Credential Manager, the macOS keychain, Linux Secret Service).
+/// Secrets such as Immich keys live only here: never in the project, a log or a file of Jourfin's.
+/// </summary>
+public interface ISecretStore
+{
+    /// <summary>A secret, or null.</summary>
+    /// <param name="key">Its name, such as <c>immich/&lt;source id&gt;</c>.</param>
+    /// <param name="cancellation">Stops it.</param>
+    Task<string?> ReadAsync(string key, CancellationToken cancellation = default);
+
+    /// <summary>Stores a secret.</summary>
+    /// <param name="key">Its name.</param>
+    /// <param name="value">The secret.</param>
+    /// <param name="cancellation">Stops it.</param>
+    Task WriteAsync(string key, string value, CancellationToken cancellation = default);
+
+    /// <summary>Forgets a secret.</summary>
+    /// <param name="key">Its name.</param>
+    /// <param name="cancellation">Stops it.</param>
+    Task DeleteAsync(string key, CancellationToken cancellation = default);
+
+    /// <summary>Whether the store could not keep secrets and holds them for this session only.</summary>
+    bool SessionOnly { get; }
+}
 
 /// <summary>
 /// A place photos and videos come from, such as a folder or an Immich server. Browsing a source never adds

@@ -43,6 +43,8 @@ try
             var m = window.Model;
             var answers = new ScriptedAnswers(window.Dialogs);
             m.Interaction = answers;
+            // Never the keyring of whoever runs the tool.
+            m.Secrets = new NoKeyring();
             if (language == "de") m.SetSetting("language", "de");
 
             async Task Settle(int ms = 200)
@@ -253,6 +255,7 @@ try
                 }
                 var cameraSource = new Jourfin.Core.Model.MediaSource { Id = Jourfin.Core.Id<Jourfin.Core.Model.MediaSource>.New(), Kind = Jourfin.Core.Model.SourceKind.Folder, Name = "Camera", Root = photos };
                 m.Run(new AddSource(cameraSource));
+                await Sheet("add-immich", () => window.Dialogs.AddImmichAsync(m), "Cancel");
                 await Sheet("import-browser", async () =>
                 {
                     var browser = m.NewImportBrowser([cameraSource]);
@@ -299,6 +302,16 @@ public sealed class FixedClock(Instant now) : IClock
     public Instant GetCurrentInstant() => now;
 }
 
+/// <summary>Keys in memory for the capture, never in a keyring.</summary>
+public sealed class NoKeyring : Jourfin.Core.Abstractions.ISecretStore
+{
+    private readonly Dictionary<string, string> values = [];
+    public bool SessionOnly => false;
+    public Task<string?> ReadAsync(string key, CancellationToken cancellation = default) => Task.FromResult(values.GetValueOrDefault(key));
+    public Task WriteAsync(string key, string value, CancellationToken cancellation = default) { values[key] = value; return Task.CompletedTask; }
+    public Task DeleteAsync(string key, CancellationToken cancellation = default) { values.Remove(key); return Task.CompletedTask; }
+}
+
 /// <summary>Answers the new-project dialog with a script; everything else is the real dialog.</summary>
 public sealed class ScriptedAnswers(Dialogs real) : IInteraction
 {
@@ -323,6 +336,7 @@ public sealed class ScriptedAnswers(Dialogs real) : IInteraction
     public Task ExportAsync(ExportSession session) => real.ExportAsync(session);
     public Task PresetsAsync(ShellModel model) => real.PresetsAsync(model);
     public Task<bool> ImportBrowserAsync(ImportBrowser browser) => real.ImportBrowserAsync(browser);
+    public Task<ImmichDraft?> AddImmichAsync(ShellModel model) => real.AddImmichAsync(model);
 }
 
 /// <summary>Example release notes for the capture of What's new and the version history; not a real release.</summary>

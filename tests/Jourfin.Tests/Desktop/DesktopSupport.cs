@@ -84,11 +84,16 @@ public sealed class TestInteraction(Dialogs real) : IInteraction
     public Task PresetsAsync(ShellModel model) => real.PresetsAsync(model);
     /// <summary>The browser as a script: scans, keeps its filter, and imports what it selected (all that passes) unless told not to.</summary>
     public bool ImportFromBrowser { get; set; } = true;
+    public Queue<ImmichDraft?> ImmichDrafts { get; } = new();
+    public Task<ImmichDraft?> AddImmichAsync(ShellModel model) => Task.FromResult(ImmichDrafts.Count > 0 ? ImmichDrafts.Dequeue() : null);
     public List<ImportBrowser> Browsers { get; } = [];
+    /// <summary>Runs after the first scan, as a person would choose albums or filters; then the browser scans again.</summary>
+    public Func<ImportBrowser, Task>? OnBrowser { get; set; }
     public async Task<bool> ImportBrowserAsync(ImportBrowser browser)
     {
         Browsers.Add(browser);
         await browser.ScanAsync(null, CancellationToken.None);
+        if (OnBrowser is { } script) await script(browser);
         return ImportFromBrowser;
     }
 }
@@ -105,6 +110,8 @@ public sealed class TestWindow : IDisposable
         Window = new MainWindow(Store, new FixedClock(Now)) { Width = 1440, Height = 900 };
         Answers = new TestInteraction(Window.Dialogs);
         Window.Model.Interaction = Answers;
+        // Never the person's keyring: keys in tests stay in memory.
+        Window.Model.Secrets = new Jourfin.Tests.Media.MemorySecrets();
         Window.Show();
         Probe.Layout();
     }
