@@ -35,6 +35,8 @@ produces empty assemblies; the roadmap's 0.1 milestone fills them.
 | `jourfin new <file> --name <name> --storage portable\|linked` | Creates an empty project; the storage mode has no default. Never overwrites. |
 | `jourfin info <file> [--json]` | Manifest and counts, without loading media |
 | `jourfin validate <file> [--json]` | Container, schemas and references; silent when all is well (`--verbose` says so) |
+| `jourfin export <file> [--production <title>] [--output <pdf>] [--screen] [--crop-marks] [--dpi <n>] [--force] [--json]` | Exports a production through the output registry: `Prepare`'s problems first, errors stop it (exit 1) unless `--force`; writes the book and, with a cover preset, `<name>-cover.pdf` |
+| `jourfin template validate <folder> [--json]`, `jourfin template preview <folder>` | Checks a template package; writes its gallery preview |
 | `jourfin --version`, `jourfin --help` | Version with commit; help in the language of `--lang` |
 | `--mcp <file>`, `--from-trip <folder>` | Reserved; exit 2 saying the version they come in (0.4, 0.2) |
 | `--open <file>` | Hands the file to `Jourfin.Desktop` next to the command (`JOURFIN_DESKTOP` overrides the path) |

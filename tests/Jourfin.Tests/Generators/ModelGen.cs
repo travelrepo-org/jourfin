@@ -137,6 +137,22 @@ public static class ModelGen
             (2, Gen.Select(id, frame, Text, Gen.Int[1, 9], (i, f, t, w) => (Element)new TextElement { Id = i, Frame = f, Text = t, Style = new TextStyle("Plus Jakarta Sans", w * 100, 12, "@text"), Align = new TextAlign(Alignment.Center, Alignment.End) })),
             (1, Gen.Select(id, frame, (i, f) => (Element)new MapElement { Id = i, Frame = f, Style = "jourfin.maps.outline", Layers = ["land", "track"] })),
             (1, Gen.Select(id, frame, (i, f) => (Element)new ShapeElement { Id = i, Frame = f, Shape = "rect", Fill = "@accent-soft" })),
+            (1, Gen.Select(id, frame, Gen.Bool, Gen.Int[1, 30], (i, f, time, w) => (Element)new ElevationProfileElement
+            {
+                Id = i,
+                Frame = f,
+                X = time ? "time" : "distance",
+                Pauses = time ? "keep" : "trim",
+                Units = time ? "imperial" : "metric",
+                Fill = time ? "@accent-soft" : null,
+                Stroke = time ? "#0F766E" : null,
+                WidthPt = w / 10.0,
+                YFrom = time ? null : -w * 10,
+                YTo = time ? w * 100 : null,
+                Exaggeration = time ? 1 : w / 4.0,
+                Markers = time ? ["pauses"] : ["highest", "photos"],
+                Labels = time ? [] : ["start", "end", "highest"],
+            })),
             (1, Gen.Select(id, frame, Date, Text, (i, f, d, t) => (Element)new CalendarGridElement { Id = i, Frame = f, Month = "{{page.month}}", Marks = [new CalendarMark(d, t)] })));
     }
 
@@ -266,6 +282,8 @@ public static class ModelGen
                                 Anchors = [new PhotoAnchor(items[0].Id, created), new PhotoAnchor(items[^1].Id, null, projectId)] },
                         ],
                         DeclinedTracks = portable ? [] : ["join:" + projectId.ToString("D")],
+                        // An embedded template, with a file beside its manifest and text that needs quoting.
+                        Templates = portable ? [] : [new EmbeddedTemplate("alex.pages.notes", [new TemplateFile("template.yaml", "id: alex.pages.notes\nkind: page\nversion: 2\nname: {en: Notes, de: Notizen}\nlayout:\n  slots:\n    - {id: body, element: text, frame: {x: 0, y: 0, width: 100%, height: 100%}}\n"), new TemplateFile("README.md", "Notes ü: \"quoted\"\n")])],
                         Storyboard = new Storyboard(chapters.DistinctBy(c => c.Id).ToValueList()),
                         Productions = productions.DistinctBy(p => p.Id).ToValueList(),
                         Privacy = portable ? PrivacySettings.Default : new PrivacySettings([], 100),

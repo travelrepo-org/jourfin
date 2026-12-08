@@ -727,6 +727,7 @@ internal static class Codec
             MapElement => "map",
             ShapeElement => "shape",
             CalendarGridElement => "calendar_grid",
+            ElevationProfileElement => "elevation_profile",
             UnknownElement u => u.Kind,
             _ => throw new ArgumentException($"No YAML form for {e.GetType().Name}.", nameof(e)),
         }).Text("slot", e.Slot).FlowMap("frame", RectOf(e.Frame));
@@ -755,7 +756,17 @@ internal static class Codec
                 break;
             case MapElement map:
                 w.Text("style", map.Style).FlowMap("region", map.Region == MapRegion.Fit ? null : Region(map.Region))
-                    .List("layers", map.Layers, YamlTree.Text, flow: true);
+                    .List("layers", map.Layers, YamlTree.Text, flow: true)
+                    .List("tracks", map.Tracks, t => YamlTree.Typed(Id(t)), flow: true);
+                break;
+            case ElevationProfileElement profile:
+                w.List("tracks", profile.Tracks, t => YamlTree.Typed(Id(t)), flow: true)
+                    .Typed("x", profile.X == "distance" ? null : profile.X).Typed("pauses", profile.Pauses == "trim" ? null : profile.Pauses)
+                    .FlowMap("y", profile.YFrom is null && profile.YTo is null && profile.Exaggeration == 1 ? null
+                        : new Writer().Typed("from", profile.YFrom is { } from ? Scalars.Str(from) : "auto").Typed("to", profile.YTo is { } to ? Scalars.Str(to) : "auto").Number("exaggeration", profile.Exaggeration, skip: 1))
+                    .Typed("units", profile.Units == "metric" ? null : profile.Units).Text("fill", profile.Fill)
+                    .FlowMap("line", profile.Stroke is null && profile.WidthPt == 1.4 ? null : new Writer().Text("stroke", profile.Stroke).Number("width_pt", profile.WidthPt, skip: 1.4))
+                    .List("markers", profile.Markers, YamlTree.Text, flow: true).List("labels", profile.Labels, YamlTree.Text, flow: true);
                 break;
             case ShapeElement shape:
                 w.Text("shape", shape.Shape).Text("fill", shape.Fill).Text("stroke", shape.Stroke);
@@ -765,6 +776,30 @@ internal static class Codec
                 break;
         }
         return w.Rest(e.Extensions);
+    }
+
+    private static ElevationProfileElement ReadProfile(Fields f, Id<Element> id, Rect frame)
+    {
+        var line = f.OptMap("line");
+        var y = f.OptMap("y");
+        double? End(string key) => y?.OptText(key) is { } text && text != "auto" ? Scalars.ParseDouble(text) : null;
+        return new ElevationProfileElement
+        {
+            Id = id,
+            Frame = frame,
+            Tracks = f.Parsed("tracks", ParseId<Track>),
+            X = f.OptText("x") ?? "distance",
+            Pauses = f.OptText("pauses") ?? "trim",
+            YFrom = End("from"),
+            YTo = End("to"),
+            Exaggeration = y?.Number("exaggeration", 1) ?? 1,
+            Units = f.OptText("units") ?? "metric",
+            Fill = f.OptText("fill"),
+            Stroke = line?.OptText("stroke"),
+            WidthPt = line?.Number("width_pt", 1.4) ?? 1.4,
+            Markers = f.Texts("markers"),
+            Labels = f.Texts("labels"),
+        };
     }
 
     private static Element ReadElement(Fields f)
@@ -785,7 +820,9 @@ internal static class Codec
                 Style = f.Text("style"),
                 Region = f.OptMap("region") is { } region ? ReadRegion(region) : MapRegion.Fit,
                 Layers = f.Texts("layers"),
+                Tracks = f.Parsed("tracks", ParseId<Track>),
             },
+            "elevation_profile" => ReadProfile(f, id, frame),
             "shape" => new ShapeElement { Id = id, Frame = frame, Shape = f.Text("shape"), Fill = f.OptText("fill"), Stroke = f.OptText("stroke") },
             "calendar_grid" => new CalendarGridElement
             {

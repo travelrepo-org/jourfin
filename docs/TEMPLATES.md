@@ -102,6 +102,9 @@ fill:
   `join`, `count`, `km`). No loops, no code. A template that needs more is a request for a new element
   type or a function.
 - `visible` and any value may be an expression.
+- A text a person reads may be given per language, `text: {en: "Day {{chapter.day_number}}", de: "Tag {{chapter.day_number}}"}`;
+  the project's language is taken, else English. `fallback` stands in when the text comes out empty or one of the
+  bindings it uses is empty (no trip, no chapter, no photo), and may be given per language too.
 - A page template may declare `variants` with different slot counts (one, two, three photos); the filler
   picks the variant that matches the number of photos it has.
 
@@ -143,6 +146,7 @@ colors:
   map-land: "#EEF1EC"
   map-water: "#DCE8EA"
   track: "#0F7B7A"
+  track-soft: "#D7ECEA"
   inferred: "#76889A"
 type:
   heading: {font: "Plus Jakarta Sans", weight: 700, size_pt: 22, tracking: -0.02}

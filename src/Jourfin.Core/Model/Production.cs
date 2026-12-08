@@ -145,6 +145,7 @@ public sealed record Transition(string Kind, Duration Duration);
 [JsonDerivedType(typeof(MapElement), "map")]
 [JsonDerivedType(typeof(ShapeElement), "shape")]
 [JsonDerivedType(typeof(CalendarGridElement), "calendar_grid")]
+[JsonDerivedType(typeof(ElevationProfileElement), "elevation_profile")]
 [JsonDerivedType(typeof(UnknownElement), "unknown")]
 public abstract record Element : IEntity
 {
@@ -330,6 +331,9 @@ public sealed record MapElement : Element
 
     /// <summary>The layers drawn, in order, such as <c>land</c>, <c>track</c> or <c>attribution</c>.</summary>
     public ValueList<string> Layers { get; init; } = [];
+
+    /// <summary>The tracks it draws; empty draws the page's chapter's tracks (TRACKS.md §5.1).</summary>
+    public ValueList<Id<Track>> Tracks { get; init; } = [];
 }
 
 /// <summary>A shape, such as a coloured band behind text.</summary>
@@ -370,6 +374,52 @@ public sealed record UnknownElement : Element
 /// <param name="Date">The day.</param>
 /// <param name="Text">The note.</param>
 public sealed record CalendarMark(LocalDate Date, string Text);
+
+/// <summary>
+/// An elevation profile of tracks (TRACKS.md §5.2): height over distance or over time, pauses kept or trimmed, with
+/// markers and labels. Without heights it draws nothing invented and says so.
+/// </summary>
+public sealed record ElevationProfileElement : Element
+{
+    /// <summary>The tracks it shows, one after another; empty shows the page's chapter's tracks.</summary>
+    public ValueList<Id<Track>> Tracks { get; init; } = [];
+
+    /// <summary>What runs along: <c>distance</c> or <c>time</c>.</summary>
+    public string X { get; init; } = "distance";
+
+    /// <summary>With time along: <c>keep</c> or <c>trim</c> the pauses.</summary>
+    public string Pauses { get; init; } = "trim";
+
+    /// <summary>The lowest height shown in metres, or null to fit the track.</summary>
+    public double? YFrom { get; init; }
+
+    /// <summary>The highest height shown in metres, or null to fit the track.</summary>
+    public double? YTo { get; init; }
+
+    /// <summary>
+    /// With a fitted range: the range is at least 200 m divided by this, so a flat walk stays flat and 2 makes small
+    /// climbs twice as tall.
+    /// </summary>
+    public double Exaggeration { get; init; } = 1;
+
+    /// <summary>Units: <c>metric</c> or <c>imperial</c>.</summary>
+    public string Units { get; init; } = "metric";
+
+    /// <summary>The area's colour or token.</summary>
+    public string? Fill { get; init; }
+
+    /// <summary>The line's colour or token.</summary>
+    public string? Stroke { get; init; }
+
+    /// <summary>The line's width in points.</summary>
+    public double WidthPt { get; init; } = 1.4;
+
+    /// <summary>Markers: <c>highest</c>, <c>photos</c>, <c>pauses</c>.</summary>
+    public ValueList<string> Markers { get; init; } = [];
+
+    /// <summary>Labels: <c>start</c>, <c>end</c>, <c>highest</c>.</summary>
+    public ValueList<string> Labels { get; init; } = [];
+}
 
 /// <summary>A theme: colours, fonts and spacing for a production. Its contents come with the template language.</summary>
 public sealed record Theme : IEntity

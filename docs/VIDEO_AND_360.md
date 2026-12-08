@@ -60,6 +60,13 @@ All three views are projections of the same equirectangular source, chosen per e
 - **Little planet** (`mode: planet`): the stereographic projection looking straight down (or up for a
   "tunnel"), with zoom and rotation.
 
+The field of view means, per mode: flat, the angle across the frame (20° to 120°); panorama strip, the
+height of the band (20° to 180°) around the horizon height given by the pitch, the strip starting at the
+yaw heading behind the viewer; little planet, the angle from straight down to the frame's edge doubled
+(120° to 340°; 180° puts the horizon at the edge, 270° about two fifths of the way out), looking up for a
+tunnel when the pitch is positive. A 360° item without a view on its element shows a flat view of 75° in
+its initial direction.
+
 The element keeps the view; the library item keeps only its initial view. The rendering is a resampling
 in `Jourfin.Rendering` (an SkSL shader that runs on the CPU raster backend too, so the canvas, the PDF and
 video frames share it) at the output's resolution; `Prepare` warns when a flat view's field of view is

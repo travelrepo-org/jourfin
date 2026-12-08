@@ -42,6 +42,16 @@ public static class InspectorView
                 remove = () => m.RemoveOutputAsync(p.Id.Value);
                 body = t => t == "Details" ? OutputDetails(m, p) : Ui.Text(s.Format("PagesEmptyFor", s["Kind." + p.Kind.Value]), "muted").Also(x => x.TextWrapping = TextWrapping.Wrap);
                 break;
+            case "element" when m.Selected.FirstOrDefault(e => e.Id.Value == selection.Id) is { } element:
+                type = s["Element"];
+                subtitle = m.SelectedElements.Count > 1 ? s.Format("ElementsSelected", m.SelectedElements.Count) : s["PageElement"];
+                title = m.Describe(element);
+                icon = Ui.Icon(element switch { TextElement => "type", MapElement => "map", MediaElement => "image", _ => "square" }, 18, "Accent");
+                tabs = ["Details"];
+                rename = null;
+                remove = () => { m.RemoveSelection(); return Task.CompletedTask; };
+                body = _ => ElementInspector.Build(m, element);
+                break;
             case "chapter" when d.Storyboard.Chapters.FirstOrDefault(c => c.Id.Value == selection.Id) is { } c:
                 type = s["Chapter"];
                 subtitle = c.Title.IsOverridden || c.Title.Suggestion is null ? s["ByHand"] : s["Suggested"];
@@ -214,7 +224,12 @@ public static class InspectorView
             p.BleedMm is { } bleed ? Row(s["Field.Bleed"], $"{bleed:0.#} mm") : null,
             p.Calendar is { } c ? Row(s["Field.Months"], s.Format("CalendarMonths", c.Months, c.Start.ToString("MMMM yyyy", s.Culture))) : null,
             Row(s["Field.Pages"], p.Pages.Count.ToString(s.Culture)),
-            m.ShowIds ? Row("Id", p.Id.ToString()) : null));
+            m.ShowIds ? Row("Id", p.Id.ToString()) : null,
+            m.Exports?.For(p) is null ? null : Ui.Button(s["ExportMenu"], "download", "compact").Also(b =>
+            {
+                b.Margin = new Avalonia.Thickness(0, 10, 0, 0);
+                b.Click += async (_, _) => await m.ExportAsync(p.Id.Value);
+            })));
     }
 
     private static Control ChapterDetails(ShellModel m, Chapter c)

@@ -27,6 +27,12 @@ public interface IMediaCache
     /// <param name="hash">The clip's hash.</param>
     string ClipPath(ContentHash hash);
 
+    /// <summary>Where the frame of a video or motion clip at a time is kept, decoded for a page (T03).</summary>
+    /// <param name="hash">The video's or clip's hash.</param>
+    /// <param name="at">The time in it.</param>
+    /// <param name="size">The longest side.</param>
+    string StillPath(ContentHash hash, Duration at, int size);
+
     /// <summary>Whether a thumbnail exists.</summary>
     /// <param name="hash">The original's hash.</param>
     /// <param name="size">Its longest side.</param>

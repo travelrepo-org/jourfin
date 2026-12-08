@@ -1,4 +1,4 @@
-id: 01a243fd-d660-7cb4-a717-ee52e8a3a49a
+id: 01a24d53-12e2-757f-aefc-604c0e59096e
 type: recording
 name: Nara Park
 device: GPSLogger
@@ -6,9 +6,9 @@ source_name: nara-2.gpx
 source_format: gpx
 origins:
   - {kind: import, name: nara-2.gpx}
-join_group: 01a243fd-d699-76fd-956d-7cceda84e5b3
+join_group: 01a24d53-1318-7796-b234-2e51c0779942
 join_group_suggestion:
-  value: 01a243fd-d699-76fd-956d-7cceda84e5b3
+  value: 01a24d53-1318-7796-b234-2e51c0779942
   basis: content
   confidence: 0.7
   reason: Suggestion.JoinRecordings

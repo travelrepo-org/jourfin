@@ -222,6 +222,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
 
     private void Attach(ProjectWorkspace workspace)
     {
+        workspace.Templates = Templates;
         Workspace = workspace;
         AttachTrips();
         Selection = null;
@@ -256,6 +257,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         autosave.Stop();
         await SaveAsync();
         DetachTrips();
+        DisposeExports();
         Workspace = null;
         w.Dispose();
         Selection = null;
@@ -451,6 +453,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             if (RedoLabel is { } redo) list.Add(new("redo", redo, null, "redo-2", "Ctrl+Shift+Z"));
             list.Add(new("rename", s["RenameProject"], null, "pencil"));
             list.Add(new("output", s["NewOutput"], null, "plus"));
+            if (ExportableOutput is { } exportable) list.Add(new("export", s.Format("ExportOutput", exportable.Title), null, "download", "Ctrl+E"));
+            list.Add(new("presets", s["PresetsMenu"], null, "ruler"));
             list.Add(new("chapter", s["NewChapter"], null, "plus"));
             foreach (var page in Pages.All) list.Add(new("page:" + page.Key, s.Format("GoTo", s[page.Key]), s[page.Stage], page.Icon));
             list.Add(new("close", s["CloseProject"], null, "x"));
@@ -479,6 +483,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
             case "redo": Redo(); break;
             case "rename": await RenameProjectAsync(); break;
             case "output": await NewOutputAsync(); break;
+            case "export": await ExportAsync(); break;
+            case "presets": await PresetsAsync(); break;
             case "chapter": await NewChapterAsync(); break;
             case "close": await CloseAsync(); break;
             case "settings": await Interaction.SettingsAsync(this); break;
@@ -516,6 +522,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         autosave.Stop();
         imports?.Cancel();
         editorTiles?.Dispose();
+        templateWatcher?.Dispose();
+        DisposeExports();
         DetachTrips();
         Workspace?.Dispose();
         Workspace = null;

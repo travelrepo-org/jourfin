@@ -82,6 +82,11 @@ public static class Semantics
                 {
                     found.Add(DiagnosticCodes.Error(DiagnosticCodes.EditorOnlyStyle, map.Id.Value, map.Style));
                 }
+                foreach (var element in page.Elements)
+                {
+                    var tracks = element switch { MapElement m => m.Tracks, ElevationProfileElement e => e.Tracks, _ => [] };
+                    foreach (var track in tracks) Ref(project.Tracks.Any(t => t.Id == track), element.Id.Value, "track", track.Value);
+                }
                 foreach (var element in page.Elements.OfType<MediaElement>())
                 {
                     if (element.Media is { } media) Ref(library.Contains(media), element.Id.Value, "media", media.Value);

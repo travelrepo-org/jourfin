@@ -25,8 +25,9 @@ public sealed class ProjectWorkspace : IDisposable
     private ProjectWorkspace(string path, Project document, ProjectOrigin? origin, ProjectLock? held, LockOwner? heldBy, bool readOnly, ValueList<Diagnostic> fileDiagnostics, IClock clock)
     {
         Path = path;
-        // Fusion follows every change that touches times, tracks, trips or positions (GEO.md §5), in the same undo step.
-        Bus = new CommandBus(document) { Follow = Fusion.Follow };
+        // Fusion follows every change that touches times, tracks, trips or positions (GEO.md §5), and the templates the
+        // productions use are copied into the project (PROJECT_FORMAT §5); both in the same undo step as the change.
+        Bus = new CommandBus(document) { Follow = FollowChange };
         saved = document;
         this.origin = origin;
         this.held = held;
@@ -46,6 +47,26 @@ public sealed class ProjectWorkspace : IDisposable
 
     /// <summary>Fusion of this workspace: its clocks, times and places, and the trip path for maps.</summary>
     public Jourfin.Application.Timeline.Fusion Fusion { get; } = new();
+
+    /// <summary>The templates outside the project: the user templates folder and the built-in ones. The host sets the folder.</summary>
+    public Jourfin.Templates.TemplateCatalog Templates { get; set; } = Jourfin.Templates.TemplateCatalog.BuiltIn;
+
+    /// <summary>The templates as this project sees them: its own copies first.</summary>
+    public Jourfin.Templates.TemplateCatalog ProjectTemplates => Templates.For(Document.Templates);
+
+    private DocumentCommand? FollowChange(Project before, Project after)
+    {
+        var fused = Fusion.Follow(before, after);
+        var then = fused is null ? after : fused.Apply(after).Document;
+        var embedded = Jourfin.Application.Templates.PageLayouts.Embedding(Templates, then);
+        return (fused, embedded) switch
+        {
+            (null, null) => null,
+            ({ } f, null) => f,
+            (null, { } e) => e,
+            var (f, e) => new CommandGroup(f!.LabelKey, [f!, e!]) { Origin = CommandOrigin.Rebuild },
+        };
+    }
 
     /// <summary>The current document.</summary>
     public Project Document => Bus.Document;
@@ -187,6 +208,14 @@ public sealed class ProjectWorkspace : IDisposable
         }
         return null;
     }, cancellation);
+
+    /// <summary>Opens an asset by its hash: registered just now, or stored in the project file. Null when it is in neither.</summary>
+    /// <param name="hash">The asset's hash.</param>
+    /// <param name="cancellation">Stops it.</param>
+    public Task<Stream?> OpenAssetAsync(ContentHash hash, CancellationToken cancellation = default) => Task.Run<Stream?>(() =>
+        assetBytes.TryGetValue(hash, out var bytes) ? new MemoryStream(bytes, writable: false)
+        : assetFiles.TryGetValue(hash, out var file) && File.Exists(file) ? File.OpenRead(file)
+        : File.Exists(Path) ? ProjectFile.OpenAsset(Path, hash) : null, cancellation);
 
     private sealed class FileAssets(System.Collections.Concurrent.ConcurrentDictionary<ContentHash, string> files, System.Collections.Concurrent.ConcurrentDictionary<ContentHash, byte[]> bytes) : IAssetProvider
     {

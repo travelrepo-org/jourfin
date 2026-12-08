@@ -295,8 +295,10 @@ public static class ShellViews
         {
             if (m.Jourfold.Executable is { } exe) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { ArgumentList = { d.Trips[0].Path }, UseShellExecute = false });
         };
-        var export = Ui.IconButton("download", s["ExportComesLater"]);
-        export.IsEnabled = false;
+        var exportable = m.ExportableOutput;
+        var export = Ui.IconButton("download", exportable is null ? s["ExportNothing"] : s.Format("ExportOutput", exportable.Title) + " (" + Shortcuts.Label("Ctrl+E") + ")");
+        export.IsEnabled = exportable is not null;
+        export.Click += async (_, _) => await m.ExportAsync();
         var add = Ui.Button(s["Add"], "plus", "primary");
         add.Flyout = AddMenu(w);
         ToolTip.SetTip(add, s["QuickAdd"] + " (" + Shortcuts.Label("Ctrl+N") + ")");
@@ -364,8 +366,9 @@ public static class ShellViews
         }
         menu.Items.Add(Item(s["AddPhotos"], "images", null, m.Workspace is { ReadOnly: false } ? m.AddPhotosAsync : null));
         menu.Items.Add(Item(s["AddSource"], "folder-open", null, m.Workspace is { ReadOnly: false } ? m.AddSourceAsync : null));
+        menu.Items.Add(Item(s["BrowseSources"], "search", s["BrowseSourcesHint"], m.Workspace is { ReadOnly: false } ? () => m.BrowseSourcesAsync() : null));
         menu.Items.Add(Item(s["AddRecordings"], "route", s["AddRecordingsHint"], m.Workspace is { ReadOnly: false } ? m.AddRecordingsAsync : null));
-        menu.Items.Add(Item(s["AddPage"], "file", s["ComesIn03"], null));
+        menu.Items.Add(Item(s["AddPage"], "file", null, m.OpenProduction is not null && m.Workspace is { ReadOnly: false } ? () => { m.Navigate("Pages"); m.AddPage(m.PageTemplates().FirstOrDefault(t => t.Id == "jourfin.pages.photos")?.Id ?? "jourfin.pages.photos"); return Task.CompletedTask; } : null));
         menu.Items.Add(Item(s["NewChapter"], "layout-grid", null, m.NewChapterAsync));
         menu.Items.Add(Item(s["NewOutput"], "layers", null, m.NewOutputAsync));
         return menu;
@@ -391,7 +394,13 @@ public static class ShellViews
         menu.Items.Add(undo);
         menu.Items.Add(redo);
         menu.Items.Add(new Separator());
+        var exportItem = new MenuItem { Header = s["ExportMenu"], Icon = Ui.Icon("download", 16), InputGesture = Shortcuts.Gesture("Ctrl+E"), IsEnabled = m.ExportableOutput is not null };
+        exportItem.Click += async (_, _) => await m.ExportAsync();
+        var presets = new MenuItem { Header = s["PresetsMenu"], Icon = Ui.Icon("ruler", 16) };
+        presets.Click += async (_, _) => await m.PresetsAsync();
         menu.Items.Add(save);
+        menu.Items.Add(exportItem);
+        menu.Items.Add(presets);
         menu.Items.Add(close);
         menu.Items.Add(new Separator());
         menu.Items.Add(whatsNew);
@@ -442,12 +451,13 @@ public static class ShellViews
                 break;
             case "Pages":
                 left = d.Productions.Count == 0 ? null : Segmented(d.Productions.Select(p => (p.Id.Value.ToString(), p.Title, (string?)null)), m.CurrentOutput?.ToString() ?? "", key => m.OpenOutput(Guid.Parse(key)));
-                status = m.CurrentOutput is null ? s["PagesStatusChoose"] : s["PagesStatusEmpty"];
+                status = m.OpenProduction is not { } open ? s["PagesStatusChoose"] : open.Pages.Count == 0 ? s["PagesStatusEmpty"] : s.Format("PageOf", open.Pages.ToList().FindIndex(x => x.Id == m.OpenPage!.Id) + 1, open.Pages.Count);
+                if (m.OpenProduction is { Kind.Value: "photobook" } || m.OpenProduction is { Pages.Count: > 0 }) actions = PageEditorView.Actions(w);
                 break;
             case "Storyboard":
                 left = null;
                 status = s.Format("ChaptersCount", d.Storyboard.Chapters.Count);
-                actions = Ui.Button(s["NewChapter"], "plus").Also(b => b.Click += async (_, _) => await m.NewChapterAsync());
+                actions = StoryboardView.Actions(w);
                 break;
             case "TrackEditor":
                 {

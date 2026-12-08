@@ -9,7 +9,7 @@ namespace Jourfin.Infrastructure;
 /// files already read (by path, size and time, so a rescan does not read them again) and imports still to finish.
 /// Nothing here is canonical: deleting the folder loses no project content.
 /// </summary>
-public sealed class MediaCache : IMediaCache, IDisposable
+public sealed class MediaCache : IMediaCache, Jourfin.Application.Media.ICatalogStore, IDisposable
 {
     private readonly SqliteConnection db;
     private readonly Lock gate = new();
@@ -26,6 +26,9 @@ public sealed class MediaCache : IMediaCache, IDisposable
             PRAGMA journal_mode = WAL;
             CREATE TABLE IF NOT EXISTS files (path TEXT PRIMARY KEY, size INTEGER NOT NULL, modified INTEGER NOT NULL, hash TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS pending (project TEXT NOT NULL, path TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (project, path));
+            CREATE TABLE IF NOT EXISTS catalog (source TEXT NOT NULL, ref TEXT NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, length INTEGER NOT NULL,
+                modified INTEGER NOT NULL, taken INTEGER, wall TEXT, lat REAL, lon REAL, camera TEXT, width INTEGER NOT NULL, height INTEGER NOT NULL,
+                panorama INTEGER NOT NULL, PRIMARY KEY (source, ref));
             """);
     }
 
@@ -36,6 +39,9 @@ public sealed class MediaCache : IMediaCache, IDisposable
     /// <param name="hash">The original's hash.</param>
     /// <param name="size">The longest side.</param>
     public string ThumbnailPath(ContentHash hash, int size) => Path.Combine(Root, "thumbs", hash.Value[..2], $"{hash.Value}-{size}.jpg");
+
+    /// <inheritdoc />
+    public string StillPath(ContentHash hash, NodaTime.Duration at, int size) => Path.Combine(Root, "stills", hash.Value[..2], $"{hash.Value}-{(long)at.TotalMilliseconds}-{size}.png");
 
     /// <inheritdoc />
     public string ClipPath(ContentHash hash) => Path.Combine(Root, "clips", hash.Value[..2], hash.Value + ".mp4");
@@ -162,6 +168,92 @@ public sealed class MediaCache : IMediaCache, IDisposable
     {
         db.Dispose();
         SqliteConnection.ClearAllPools();
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<Jourfin.Application.Media.CatalogItem> Catalog(Guid source)
+    {
+        lock (gate)
+        {
+            using var c = db.CreateCommand();
+            c.CommandText = "SELECT ref, name, type, length, modified, taken, wall, lat, lon, camera, width, height, panorama FROM catalog WHERE source = $s";
+            c.Parameters.AddWithValue("$s", source.ToString("D"));
+            using var r = c.ExecuteReader();
+            var items = new List<Jourfin.Application.Media.CatalogItem>();
+            while (r.Read())
+            {
+                NodaTime.LocalDateTime? wall = r.IsDBNull(6) ? null : NodaTime.Text.LocalDateTimePattern.ExtendedIso.Parse(r.GetString(6)).Value;
+                items.Add(new Jourfin.Application.Media.CatalogItem(source, r.GetString(0), r.GetString(1), r.GetString(2), r.GetInt64(3), r.GetInt64(4),
+                    r.IsDBNull(5) ? null : NodaTime.Instant.FromUnixTimeTicks(r.GetInt64(5)), wall,
+                    r.IsDBNull(7) ? null : r.GetDouble(7), r.IsDBNull(8) ? null : r.GetDouble(8), r.IsDBNull(9) ? null : r.GetString(9),
+                    r.GetInt32(10), r.GetInt32(11), r.GetInt32(12) != 0));
+            }
+            return items;
+        }
+    }
+
+    /// <inheritdoc />
+    public void PutCatalog(IReadOnlyCollection<Jourfin.Application.Media.CatalogItem> items)
+    {
+        lock (gate)
+        {
+            using var t = db.BeginTransaction();
+            using var c = db.CreateCommand();
+            c.Transaction = t;
+            c.CommandText = """
+                INSERT OR REPLACE INTO catalog (source, ref, name, type, length, modified, taken, wall, lat, lon, camera, width, height, panorama)
+                VALUES ($s, $r, $n, $t, $l, $m, $tk, $w, $la, $lo, $c, $wi, $h, $p)
+                """;
+            foreach (var name in new[] { "$s", "$r", "$n", "$t", "$l", "$m", "$tk", "$w", "$la", "$lo", "$c", "$wi", "$h", "$p" }) c.Parameters.Add(new SqliteParameter { ParameterName = name });
+            foreach (var i in items)
+            {
+                object Db(object? v) => v ?? DBNull.Value;
+                c.Parameters["$s"].Value = i.Source.ToString("D");
+                c.Parameters["$r"].Value = i.Ref;
+                c.Parameters["$n"].Value = i.Name;
+                c.Parameters["$t"].Value = i.MediaType;
+                c.Parameters["$l"].Value = i.Length;
+                c.Parameters["$m"].Value = i.Modified;
+                c.Parameters["$tk"].Value = Db(i.Taken?.ToUnixTimeTicks());
+                c.Parameters["$w"].Value = Db(i.Wall is { } w ? NodaTime.Text.LocalDateTimePattern.ExtendedIso.Format(w) : null);
+                c.Parameters["$la"].Value = Db(i.Latitude);
+                c.Parameters["$lo"].Value = Db(i.Longitude);
+                c.Parameters["$c"].Value = Db(i.Camera);
+                c.Parameters["$wi"].Value = i.Width;
+                c.Parameters["$h"].Value = i.Height;
+                c.Parameters["$p"].Value = i.Panorama ? 1 : 0;
+                c.ExecuteNonQuery();
+            }
+            t.Commit();
+        }
+    }
+
+    /// <inheritdoc />
+    public void DropCatalog(Guid source, IReadOnlyCollection<string> refs)
+    {
+        lock (gate)
+        {
+            using var t = db.BeginTransaction();
+            using var c = db.CreateCommand();
+            c.Transaction = t;
+            c.CommandText = "DELETE FROM catalog WHERE source = $s AND ref = $r";
+            c.Parameters.AddWithValue("$s", source.ToString("D"));
+            var r = c.Parameters.Add(new SqliteParameter { ParameterName = "$r" });
+            foreach (var x in refs)
+            {
+                r.Value = x;
+                c.ExecuteNonQuery();
+            }
+            t.Commit();
+        }
+    }
+
+    /// <summary>Where a catalogue item's thumbnail is kept: by source, place, size and time, since the bytes were never hashed.</summary>
+    /// <param name="item">The item.</param>
+    public string CatalogThumbnailPath(Jourfin.Application.Media.CatalogItem item)
+    {
+        var key = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"{item.Source:D}|{item.Ref}|{item.Length}|{item.Modified}")))[..32];
+        return Path.Combine(Root, "catalog", key[..2], key + ".jpg");
     }
 
     private void Run(string sql)

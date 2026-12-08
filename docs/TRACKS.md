@@ -281,13 +281,16 @@ type: elevation_profile
 tracks: [<track id>]
 x: distance              # distance | time
 pauses: trim             # with x: time: keep | trim
-y: {from: auto, to: auto, exaggeration: 1.0}
+y: {from: auto, to: auto, exaggeration: 1.0}   # metres; a fitted range is at least 200 m ÷ exaggeration
 units: metric            # metric | imperial
 fill: "@track-soft"
 line: {stroke: "@track", width_pt: 1.4}
 markers: [highest, photos, pauses]    # optional
-labels: [start, end, highest]         # names from places or the chapter, translated
+labels: [start, end, highest]         # start and end: a trip place within 1 km, else the distance or time
 ```
+
+A track shown by its id on a page cannot be removed or joined away (`track.in-use`) until the page lets go of it;
+an empty `tracks` shows the page's chapter's tracks and holds none.
 
 Without elevation in a track the element says so (a diagnostic and an empty state in the editor) and draws
 nothing invented. With `x: time` and an untimed track it falls back to distance with a diagnostic. In
