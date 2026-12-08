@@ -246,7 +246,37 @@ public static class InspectorView
             {
                 b.Margin = new Avalonia.Thickness(0, 10, 0, 0);
                 b.Click += async (_, _) => await m.ExportAsync(p.Id.Value);
-            })));
+            })), p.Calendar is { } settings && m.OpenProduction?.Id == p.Id ? CalendarSettingsView(m, settings) : null);
+    }
+
+    /// <summary>A calendar's settings (T11): year, month or week pages, the week's first day, week numbers, language.</summary>
+    private static Control CalendarSettingsView(ShellModel m, CalendarSettings c)
+    {
+        var s = m.Strings;
+        var writable = m.Workspace is { ReadOnly: false };
+        var year = new NumericUpDown { Value = c.Start.Year, Minimum = 1900, Maximum = 2200, Increment = 1, FormatString = "0", Width = 130, IsEnabled = writable };
+        AutomationProperties.SetName(year, s["Field.Year"]);
+        year.ValueChanged += (_, _) => { if (year.Value is { } y && (int)y != c.Start.Year) m.SetCalendar(x => x with { Start = new NodaTime.YearMonth((int)y, x.Start.Month) }); };
+        ComboBox Choice(string name, IReadOnlyList<(string Id, string Label)> options, string selected, Action<string> set)
+        {
+            var box = new ComboBox { ItemsSource = options.Select(o => o.Label).ToList(), SelectedIndex = options.ToList().FindIndex(o => o.Id == selected), MinWidth = 160, IsEnabled = writable };
+            AutomationProperties.SetName(box, name);
+            box.SelectionChanged += (_, _) => { if (box.SelectedIndex >= 0 && options[box.SelectedIndex].Id != selected) set(options[box.SelectedIndex].Id); };
+            return box;
+        }
+        var layout = Choice(s["Field.CalendarLayout"], [("month", s["CalendarLayout.Month"]), ("week", s["CalendarLayout.Week"])], c.Layout == CalendarLayout.Month ? "month" : "week",
+            v => m.SetCalendar(x => x with { Layout = v == "week" ? CalendarLayout.Week : CalendarLayout.Month }));
+        var start = Choice(s["Field.WeekStart"], [("monday", s.Culture.DateTimeFormat.DayNames[1]), ("sunday", s.Culture.DateTimeFormat.DayNames[0]), ("saturday", s.Culture.DateTimeFormat.DayNames[6])],
+            c.WeekStart.ToString().ToLowerInvariant(), v => m.SetCalendar(x => x with { WeekStart = Enum.Parse<NodaTime.IsoDayOfWeek>(v, ignoreCase: true) }));
+        var language = Choice(s["Field.CalendarLanguage"], [("en", "English"), ("de", "Deutsch"), ("fr", "Français"), ("ja", "日本語")], c.Locale, v => m.SetCalendar(x => x with { Locale = v }));
+        var numbers = new ToggleSwitch { IsChecked = c.WeekNumbers, OnContent = null, OffContent = null, IsEnabled = writable };
+        AutomationProperties.SetName(numbers, s["Field.WeekNumbers"]);
+        numbers.IsCheckedChanged += (_, _) => m.SetCalendar(x => x with { WeekNumbers = numbers.IsChecked == true });
+        Control Field(string label, Control control) => Ui.V(4, Ui.Text(label, "label"), control.Also(c => c.HorizontalAlignment = HorizontalAlignment.Left));
+        return Ui.Section(s["Section.Calendar"], Ui.V(8,
+            Field(s["Field.Year"], year), Field(s["Field.CalendarLayout"], layout), Field(s["Field.WeekStart"], start),
+            Field(s["Field.WeekNumbers"], numbers), Field(s["Field.CalendarLanguage"], language),
+            Ui.Text(s["CalendarLayoutHint"], "caption").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 320; t.HorizontalAlignment = HorizontalAlignment.Left; })));
     }
 
     private static Control ChapterDetails(ShellModel m, Chapter c)

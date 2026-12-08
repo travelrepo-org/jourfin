@@ -108,6 +108,17 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     /// <summary>The trip folder Jourfin was started with from Jourfold, until the person acts on it.</summary>
     public string? FromTrip { get; set; }
 
+    /// <summary>The trip's title Jourfold passed along, the suggested name of a new project.</summary>
+    public string? FromTripTitle { get; set; }
+
+    /// <summary>A recent project that already links the trip Jourfin was started with, offered instead of a new one.</summary>
+    public RecentProject? ProjectForTrip(string trip)
+    {
+        var full = Path.GetFullPath(trip).TrimEnd(Path.DirectorySeparatorChar);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        return Store.Recent().Where(r => File.Exists(r.Path)).FirstOrDefault(r => r.TripPaths?.Any(p => string.Equals(Path.GetFullPath(p).TrimEnd(Path.DirectorySeparatorChar), full, comparison)) == true);
+    }
+
     /// <summary>The start screen's filter: All, Recent or FromTrip.</summary>
     public string StartFilter { get; set; } = "All";
 
@@ -254,7 +265,10 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         if (Workspace is not { } w) return;
         var d = w.Document;
         Store.Remember(new RecentProject(w.Path, d.Title, d.Id.Value, DateTimeOffset.Now, d.Mode == StorageMode.Portable ? "portable" : "linked",
-            [.. d.Productions.Select(p => p.Kind.Value).Distinct()], d.Trips.Count, d.Library.Count, d.Trips.Count > 0));
+            [.. d.Productions.Select(p => p.Kind.Value).Distinct()], d.Trips.Count, d.Library.Count, d.Trips.Count > 0)
+        {
+            TripPaths = [.. d.Trips.Select(t => t.Path).OfType<string>()],
+        });
     }
 
     /// <summary>Saves and closes the project, back to the start screen.</summary>
@@ -346,7 +360,10 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     {
         if (Workspace is null || await Interaction.NewOutputAsync() is not { } draft) return;
         var output = Outputs.Create(draft.Kind, draft.Title);
-        if (Run(new AddProduction(output))) OpenOutput(output.Id.Value);
+        if (!Run(new AddProduction(output))) return;
+        // A calendar starts with its cover and its months, ready for photos.
+        if (output.Calendar is not null) Run(new SetProductionPages(output.Id, Jourfin.Application.Calendars.CalendarPages.Build(Templates, Workspace!.Document, output, new Dictionary<NodaTime.YearMonth, List<Id<MediaItem>>>(), null)));
+        OpenOutput(output.Id.Value);
     }
 
     /// <summary>Renames an output.</summary>

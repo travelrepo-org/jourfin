@@ -291,4 +291,95 @@ public sealed class PageEditorTests
         Assert.True(m.Workspace.Bus.Undo().Succeeded);
         Assert.Empty(m.Workspace.Document.Fonts);
     }
+
+    [AvaloniaFact]
+    public async Task AStreetMapAsksBeforeItsServerIsUsedAndAMapTiltsFromTheInspector()
+    {
+        using var t = await DraftAsync();
+        var m = t.Model;
+        var requests = 0;
+        m.MapHttp = () => new HttpClient(new CountingHandler(() => requests++));
+        var page = m.OpenPage!;
+        var map = new MapElement { Id = Id<Element>.New(), Frame = new Rect(10, 10, 100, 60), Style = "jourfin.maps.outline", Region = new MapRegion(false, 0, new Jourfin.Core.Model.GeoBounds(36.72, 139.46, 36.76, 139.52)) };
+        Assert.True(m.Run(new AddElement(page.Id, map)));
+        m.SelectElement(map.Id.Value);
+        Probe.Layout();
+        var style = Probe.All<ComboBox>(t.Window).Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == m.Strings["Field.MapStyle"]);
+
+        // Declined: the map keeps its style, and no server hears of it.
+        t.Answers.Confirms.Enqueue(false);
+        style.SelectedItem = "jourfin.maps.street";
+        Probe.Layout();
+        Assert.Equal("jourfin.maps.outline", m.OpenPage!.Elements.OfType<MapElement>().Single().Style);
+        Assert.False(m.OutputMapEnabled);
+        Assert.Equal(0, requests);
+
+        // Agreed: the switch is on and the map is a street map.
+        style = Probe.All<ComboBox>(t.Window).Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == m.Strings["Field.MapStyle"]);
+        t.Answers.Confirms.Enqueue(true);
+        style.SelectedItem = "jourfin.maps.street";
+        await Probe.Until(() => m.OpenPage!.Elements.OfType<MapElement>().Single().Style == "jourfin.maps.street", 4000);
+        Assert.True(m.OutputMapEnabled);
+
+        // Tilting from the inspector: one switch, then direction, tilt and lift as numbers.
+        var tilted = Probe.All<ToggleSwitch>(t.Window).Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == m.Strings["Field.Tilted"]);
+        tilted.IsChecked = true;
+        Probe.Layout();
+        Assert.Equal(MapViewMode.Tilted, m.OpenPage!.Elements.OfType<MapElement>().Single().View!.Mode);
+        var bearing = Probe.All<NumericUpDown>(t.Window).Single(c => Avalonia.Automation.AutomationProperties.GetName(c) == m.Strings["Field.Bearing"]);
+        bearing.Value = 120;
+        Probe.Layout();
+        Assert.Equal(120, m.OpenPage!.Elements.OfType<MapElement>().Single().View!.Bearing);
+        Assert.True(m.OpenPage.Edited);
+    }
+
+    private sealed class CountingHandler(Action counted) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            counted();
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.ServiceUnavailable));
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task ACalendarGetsItsMonthsPhotosByHandSpreadsThemAndKeepsThemAcrossLayouts()
+    {
+        using var t = await DraftAsync();
+        var m = t.Model;
+        t.Answers.NewOutputs.Enqueue(new NewOutputDraft("calendar", "Our year"));
+        await m.NewOutputAsync();
+        Probe.Layout();
+        var calendar = m.OpenCalendar!;
+        Assert.Equal(13, calendar.Pages.Count);
+        Assert.Equal("jourfin.pages.calendar-cover", calendar.Pages[0].Template);
+
+        // The month strip and its tray: Enter on a photo gives it to the open page's month.
+        var january = calendar.Pages[1];
+        m.OpenPageInEditor(january.Id.Value);
+        Probe.Layout();
+        var photo = m.CalendarCandidates()[0];
+        var tile = Probe.All<Button>(t.Window).First(b => Avalonia.Automation.AutomationProperties.GetName(b) == m.Strings.Format("TrayPhoto", photo.Name));
+        tile.Focus();
+        Key(t, Avalonia.Input.Key.Enter, PhysicalKey.Enter);
+        Assert.Equal([photo.Id], m.CalendarPhotos()[january.Month!.Value]);
+        Assert.Contains(Probe.All<Button>(t.Window), b => Avalonia.Automation.AutomationProperties.GetName(b)?.StartsWith(january.Month!.Value.OnDayOfMonth(1).ToString("MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo(m.OpenCalendar!.Calendar!.Locale)), StringComparison.Ordinal) == true);
+
+        // Spreading the six photos gives each of the first six months one; one undo step takes it back.
+        Assert.True(m.SpreadOverMonths());
+        var spread = m.CalendarPhotos();
+        Assert.Equal(6, spread.Values.Sum(v => v.Count));
+        Assert.True(m.Workspace!.Bus.Undo().Succeeded);
+        Assert.Equal([photo.Id], m.CalendarPhotos()[january.Month!.Value]);
+        Assert.True(m.Workspace.Bus.Redo().Succeeded);
+
+        // Week pages and back keep every month's photos.
+        var before = m.CalendarPhotos().ToDictionary(x => x.Key, x => x.Value.ToList());
+        Assert.True(m.SetCalendar(c => c with { Layout = CalendarLayout.Week, WeekNumbers = true }));
+        Assert.True(m.OpenCalendar!.Pages.Count > 50);
+        Assert.True(m.SetCalendar(c => c with { Layout = CalendarLayout.Month }));
+        Assert.Equal(13, m.OpenCalendar!.Pages.Count);
+        foreach (var (month, list) in before) Assert.Equal(list, m.CalendarPhotos()[month]);
+        Assert.True(m.OpenCalendar.Calendar!.WeekNumbers);
+    }
 }

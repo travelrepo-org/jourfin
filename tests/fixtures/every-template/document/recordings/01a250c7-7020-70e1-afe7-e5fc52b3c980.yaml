@@ -1,0 +1,14 @@
+id: 01a250c7-7020-70e1-afe7-e5fc52b3c980
+type: recording
+name: Kegon Falls
+device: Jourfin tests
+source_name: kegon-falls.gpx
+source_format: gpx
+origins:
+  - {kind: trip, name: kegon-falls.gpx, trip: 01a250c7-6f04-79b7-9d65-965439901901, item: 01a250c7-6ba7-72e2-9ddb-9c5a306363b4, file: assets/sha256/b9/b9235b1f015de4f590dfaf2edf601b666846abff7437508882393b0eddfda5a2}
+original: {algorithm: sha256, value: b9235b1f015de4f590dfaf2edf601b666846abff7437508882393b0eddfda5a2}
+segments:
+  - points:
+      - ['2027-04-05T04:30:00Z', 36.7395, 139.503, 1270]
+      - ['2027-04-05T04:40:00Z', 36.7389, 139.5022, 1268]
+      - ['2027-04-05T04:50:00Z', 36.7383, 139.5014, 1266]

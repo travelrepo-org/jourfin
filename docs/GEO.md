@@ -228,6 +228,20 @@ fixed camera in static outputs and keyframes (orbit, fly-along) in slideshows an
 The `editing` background arrives with the track editor in 0.2; the `street` style for outputs arrives with
 the first map elements on pages in 0.3; both opt-in as described above. Labels are placed with a simple collision avoidance.
 
+As built in 0.3 (T10): `street` is `templates/maps/street` with a `vector:` list (TEMPLATES.md §7) drawn by
+`MapRenderer` from Mapbox Vector Tiles (`Jourfin.Geo.VectorTile`, its own small reader) in the OpenMapTiles
+schema: woods, parks, built-up land, water, rivers, buildings, paths, roads with casings, railways, ferries,
+borders, and names in the map's language (else in Latin letters). Detail follows the map's area, not the output's
+resolution, so screen and print show the same streets. Tiles come only from the local cache
+(`<data>/cache/vector-tiles/openfreemap`, never the project). `Jourfin.Infrastructure.OutputTiles` fetches them
+when online maps for outputs are on (Settings → Privacy, or the question when a map is set to the street
+style, which names the server and says only the map's area is sent): the export fetches the tiles of the
+street maps on the production's pages, two at a time with Jourfin's User-Agent, after reading OpenFreeMap's
+TileJSON for the current tile set; the editor canvas fetches those of the open production. Diagnostics:
+`map.tiles-missing` (switch off: the map prints without streets), `map.tiles-to-fetch` (how many, from where),
+`map.tiles-failed`, `map.attribution-covered` (another element over the map's bottom right). The headless MCP
+server has no tiles: there street maps print without streets.
+
 Attribution: tile styles bake the provider's attribution into the map element and the output lists all
 providers used. Natural Earth is public domain and needs none, but the about box names it.
 

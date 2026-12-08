@@ -319,9 +319,16 @@ Static outputs use the fixed camera. Slideshows and videos move it by keyframes,
 head of the route animation) and `reveal` (from top-down to tilted). There is no terrain under the plane in this
 version (OPEN_QUESTIONS #44); the plane shows the chosen map style.
 
-Rendering: the map is rendered into a texture by the ordinary map renderer, drawn on the plane with a perspective
-matrix (Skia's 3D matrix), and the track is projected point by point with the same camera. Curtain quads and the
-line are drawn far to near; labels and markers stay upright and keep their screen size.
+Rendering: the ordinary map renderer draws the plane under a projective matrix, and the track is projected point by
+point with the same camera. Curtain quads and the line are drawn far to near; labels and markers stay upright and
+keep their screen size.
+
+As built in 0.3 (T10, `Jourfin.Rendering.Pages.TiltedMap`): the plane is drawn as geometry under the matrix, not as
+a texture, so a PDF keeps it, the curtain and the line as vectors (Skia transforms paths under perspective). The
+plane is 2.4 times the frame, the camera at 1.6 frame sizes; the lowest point of the track lies on the ground and
+the rest is lifted by its elevation above it × `lift`. Recorded parts are solid, the rest dashed; photos are
+upright dots on the ground, open where their position is not measured. Place names are not drawn on a tilted map
+yet. The inspector has the switch, the direction, the tilt, the lift and the curtain.
 
 ### 5.4 Animation (slideshows and videos)
 

@@ -220,6 +220,86 @@ public sealed record MapStyle(string Id, string NameKey, bool Offline, string? A
         {
             Tiles = BuiltInTemplates.Text(m, "tiles"),
             ForOutputs = BuiltInTemplates.Text(m, "outputs") != "false",
+            Vector = m.Children.TryGetValue(new YamlScalarNode("vector"), out var vector) && vector is YamlSequenceNode vs
+                ? [.. vs.Children.OfType<YamlMappingNode>().Select(VectorLayerStyle.From)]
+                : [],
+        };
+    }
+
+    /// <summary>
+    /// The layers drawn from vector tiles, in order (a subset of the MapLibre style language): areas, lines and names
+    /// by source layer and class. Empty for a style without vector tiles.
+    /// </summary>
+    public IReadOnlyList<VectorLayerStyle> Vector { get; init; } = [];
+}
+
+/// <summary>
+/// One layer of a vector style (TEMPLATES.md §7): which features of a tile layer it draws (all, or those whose property
+/// has one of the listed values) and how: <c>fill</c> for areas, <c>line</c> for lines (and area outlines), <c>symbol</c>
+/// for names. Widths are points at the zoom <c>width_zoom</c> and grow or shrink by <c>width_growth</c> per zoom level.
+/// </summary>
+/// <param name="Id">The layer's id.</param>
+/// <param name="SourceLayer">The tile layer, such as <c>transportation</c>.</param>
+/// <param name="Type">fill, line or symbol.</param>
+/// <param name="Filter">Property values a feature must have, by property; empty for all.</param>
+/// <param name="Fill">Fill colour or token.</param>
+/// <param name="Stroke">Line colour or token.</param>
+/// <param name="WidthPt">Line width in points.</param>
+/// <param name="Dash">Dash pattern in multiples of the width.</param>
+/// <param name="Text">Text colour or token of a symbol layer.</param>
+/// <param name="Halo">Halo colour or token around names.</param>
+/// <param name="SizePt">Text size in points.</param>
+/// <param name="Field">The property a name comes from; <c>name:{lang}</c> is tried first.</param>
+/// <param name="FromZoom">The first zoom it is drawn at.</param>
+/// <param name="UntilZoom">The zoom it stops at.</param>
+public sealed record VectorLayerStyle(string Id, string SourceLayer, string Type, IReadOnlyDictionary<string, IReadOnlyList<string>> Filter, string? Fill, string? Stroke,
+    double WidthPt, IReadOnlyList<double> Dash, string? Text, string? Halo, double SizePt, string Field, double FromZoom, double UntilZoom)
+{
+    /// <summary>How much wider a line gets per zoom level above <see cref="WidthZoom"/> (1.0 keeps it).</summary>
+    public double WidthGrowth { get; init; } = 1;
+
+    /// <summary>The zoom at which a line is <see cref="WidthPt"/> wide.</summary>
+    public double WidthZoom { get; init; } = 14;
+
+    /// <summary>Whether a feature's properties pass the filter.</summary>
+    /// <param name="value">Reads a property as text.</param>
+    public bool Accepts(Func<string, string?> value) =>
+        Filter.All(f => value(f.Key) is { } v && f.Value.Contains(v));
+
+    /// <summary>Whether the layer is drawn at a zoom.</summary>
+    /// <param name="zoom">The zoom.</param>
+    public bool VisibleAt(double zoom) => zoom >= FromZoom && zoom < UntilZoom;
+
+    /// <summary>A line's width at a zoom, in points.</summary>
+    /// <param name="zoom">The zoom.</param>
+    public double WidthAt(double zoom) => WidthPt * Math.Pow(WidthGrowth, zoom - WidthZoom);
+
+    internal static VectorLayerStyle From(YamlMappingNode s)
+    {
+        var filter = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        if (s.Children.TryGetValue(new YamlScalarNode("filter"), out var f) && f is YamlMappingNode fm)
+        {
+            foreach (var (k, v) in fm.Children)
+            {
+                filter[((YamlScalarNode)k).Value!] = v switch
+                {
+                    YamlSequenceNode seq => [.. seq.Children.Select(x => ((YamlScalarNode)x).Value!)],
+                    YamlScalarNode one => [one.Value!],
+                    _ => [],
+                };
+            }
+        }
+        var dash = s.Children.TryGetValue(new YamlScalarNode("dash"), out var d) && d is YamlSequenceNode ds
+            ? ds.Children.Select(x => double.Parse(((YamlScalarNode)x).Value!, CultureInfo.InvariantCulture)).ToArray()
+            : [];
+        return new VectorLayerStyle(
+            BuiltInTemplates.Text(s, "id") ?? "", BuiltInTemplates.Text(s, "source_layer") ?? "", BuiltInTemplates.Text(s, "type") ?? "fill", filter,
+            BuiltInTemplates.Text(s, "fill"), BuiltInTemplates.Text(s, "stroke"), BuiltInTemplates.Number(s, "width_pt") ?? 1, dash,
+            BuiltInTemplates.Text(s, "text"), BuiltInTemplates.Text(s, "halo"), BuiltInTemplates.Number(s, "size_pt") ?? 8, BuiltInTemplates.Text(s, "field") ?? "name",
+            BuiltInTemplates.Number(s, "from_zoom") ?? double.NegativeInfinity, BuiltInTemplates.Number(s, "until_zoom") ?? double.PositiveInfinity)
+        {
+            WidthGrowth = BuiltInTemplates.Number(s, "width_growth") ?? 1,
+            WidthZoom = BuiltInTemplates.Number(s, "width_zoom") ?? 14,
         };
     }
 }

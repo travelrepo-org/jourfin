@@ -62,7 +62,11 @@ public sealed class OnlineMapTests
         Assert.Equal((TileKind.Vector, false, true), (openFreeMap.Kind, openFreeMap.ForEditors, openFreeMap.ForOutputs));
         var editing = BuiltInTemplates.MapStyle("jourfin.maps.editing")!;
         Assert.Equal(("openstreetmap", false, false), (editing.Tiles, editing.ForOutputs, editing.Offline));
-        Assert.All(BuiltInTemplates.MapStyles.Where(s => s.Id != editing.Id), s => Assert.True(s.ForOutputs && s.Tiles is null));
+        // The street style is the only online one in outputs, and it draws OpenFreeMap's vector tiles, never OpenStreetMap's.
+        var street = BuiltInTemplates.MapStyle("jourfin.maps.street")!;
+        Assert.Equal(("openfreemap", true, false), (street.Tiles, street.ForOutputs, street.Offline));
+        Assert.NotEmpty(street.Vector);
+        Assert.All(BuiltInTemplates.MapStyles.Where(s => s.Id != editing.Id && s.Id != street.Id), s => Assert.True(s.ForOutputs && s.Tiles is null));
     }
 
     [Fact]

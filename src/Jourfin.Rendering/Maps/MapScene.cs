@@ -77,4 +77,16 @@ public sealed record MapScene(MapCamera Camera, int Width, int Height, MapStyle 
     /// draws nothing but its background and overlays.
     /// </summary>
     public IMapTileSource? Tiles { get; init; }
+
+    /// <summary>Vector tiles for a style drawn from them (<c>street</c>); null draws its background and overlays only.</summary>
+    public IVectorTileSource? VectorTiles { get; init; }
+
+    /// <summary>Whether the credit is drawn in the bottom right; a tilted map draws it over the plane instead.</summary>
+    public bool Credit { get; init; } = true;
+
+    /// <summary>
+    /// The zoom that decides detail: the camera's, less what a denser output adds, so a map shows the same streets on
+    /// screen and in print.
+    /// </summary>
+    public double DetailZoom => Camera.Zoom - Math.Log2(PixelsPerPoint / (96.0 / 72.0));
 }

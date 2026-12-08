@@ -194,7 +194,17 @@ public static class ElementInspector
         var styles = m.Templates.All("map-style").Select(t => t.Id).Where(id => !MapElement.EditorOnlyStyles.Contains(id)).ToList();
         var style = new ComboBox { ItemsSource = styles, SelectedItem = e.Style, MinWidth = 200, IsEnabled = writable };
         AutomationProperties.SetName(style, s["Field.MapStyle"]);
-        style.SelectionChanged += (_, _) => { if (style.SelectedItem is string id && id != e.Style) m.SetMap(x => x with { Style = id }); };
+        style.SelectionChanged += async (_, _) =>
+        {
+            if (style.SelectedItem is not string id || id == e.Style) return;
+            // A street map needs tiles from a server: asked first, naming it; declined keeps the style it had.
+            if (m.Templates.MapStyle(id) is { Vector.Count: > 0 } && !m.OutputMapEnabled && !await m.TurnOnOutputMapAsync())
+            {
+                style.SelectedItem = e.Style;
+                return;
+            }
+            m.SetMap(x => x with { Style = id });
+        };
         var layers = Ui.V(4);
         foreach (var layer in new[] { "land", "borders", "track", "legs", "media_markers", "place_labels", "attribution" })
         {
@@ -211,7 +221,24 @@ public static class ElementInspector
         var auto = new ToggleSwitch { IsChecked = e.Region.Auto, OnContent = null, OffContent = null, IsEnabled = writable };
         AutomationProperties.SetName(auto, s["Field.RegionAuto"]);
         auto.IsCheckedChanged += (_, _) => m.SetMap(x => x with { Region = x.Region with { Auto = auto.IsChecked == true } });
-        return Ui.Section(s["Section.Map"], Ui.V(8, Field(s["Field.MapStyle"], style), Field(s["Field.RegionAuto"], auto), Ui.Text(s["Field.Layers"], "label"), layers,
+        // The tilted view (TRACKS.md §5.3): direction, tilt and how much the track's elevation is lifted.
+        var view = e.View ?? new MapPerspective(MapViewMode.Top);
+        var tiltedOn = view.Mode == MapViewMode.Tilted;
+        var tilted = new ToggleSwitch { IsChecked = tiltedOn, OnContent = null, OffContent = null, IsEnabled = writable };
+        AutomationProperties.SetName(tilted, s["Field.Tilted"]);
+        tilted.IsCheckedChanged += (_, _) => m.SetMap(x => x with { View = tilted.IsChecked == true ? (x.View ?? new MapPerspective(MapViewMode.Tilted)) with { Mode = MapViewMode.Tilted } : null });
+        void Set(Func<MapPerspective, MapPerspective> change) => m.SetMap(x => x with { View = change(x.View ?? new MapPerspective(MapViewMode.Tilted)) });
+        var curtain = new ToggleSwitch { IsChecked = view.Curtain, OnContent = null, OffContent = null, IsEnabled = writable };
+        AutomationProperties.SetName(curtain, s["Field.Curtain"]);
+        curtain.IsCheckedChanged += (_, _) => Set(v => v with { Curtain = curtain.IsChecked == true });
+        var tiltControls = Ui.V(8,
+            Field(s["Field.Bearing"] + " (°)", Number(s["Field.Bearing"], view.Bearing, 0, 359, 15, v => Set(x => x with { Bearing = v }), writable)),
+            Field(s["Field.Pitch"] + " (°)", Number(s["Field.Pitch"], view.Pitch, 0, MapPerspective.MaxPitch, 5, v => Set(x => x with { Pitch = v }), writable)),
+            Field(s["Field.Lift"], Number(s["Field.Lift"], view.Lift, 0, 10, 0.5, v => Set(x => x with { Lift = v }), writable)),
+            Field(s["Field.Curtain"], curtain));
+        tiltControls.IsVisible = tiltedOn;
+        return Ui.Section(s["Section.Map"], Ui.V(8, Field(s["Field.MapStyle"], style), Field(s["Field.RegionAuto"], auto), Field(s["Field.Tilted"], tilted), tiltControls,
+            Ui.Text(s["Field.Layers"], "label"), layers,
             Ui.Text(s["AttributionAlways"], "caption").Also(t => t.TextWrapping = TextWrapping.Wrap)));
     }
 }

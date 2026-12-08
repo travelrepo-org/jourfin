@@ -441,7 +441,14 @@ pages:
         region: {auto: true, padding: 0.1}
         layers: [land, borders, track, legs, media_markers, place_labels, attribution]
         tracks: [<track id>]                             # default: the chapter's tracks
-        view: {mode: top}                                # top | tilted, with bearing, pitch, lift, keyframes (TRACKS.md §5.3)
+        view:                                            # optional; absent = top (TRACKS.md §5.3)
+          mode: tilted                                   # top | tilted
+          bearing: 35                                    # degrees the camera looks towards
+          pitch: 55                                      # 0 to 75
+          fit: track                                     # track | region
+          lift: 3.0                                      # elevation exaggeration; 0 = flat
+          curtain: true
+          # keyframes (slideshow and video, later) are kept by versions that do not read them
         animate: {kind: draw_track, pacing: time, duration: PT4S, head: {symbol: walker}}   # slideshow and video
       - id: ...
         type: elevation_profile
@@ -479,11 +486,15 @@ calendar:
   layout: month                 # month | week; switchable, pages are rebuilt from templates
   week_start: monday
   locale: de                    # month and weekday names
+  week_numbers: true            # ISO week numbers in the grid; absent = false. Jourfin 0.2 opens such a file but
+                                # forgets this one setting when it saves (it did not keep unknown calendar fields);
+                                # from 0.3 unknown fields of the calendar block are kept.
   holidays: null                # optional holiday set id; none in v1
 pages:
   - type: page
-    template: jourfin.pages.calendar-month-photo-top
+    template: jourfin.pages.calendar-month
     month: 2028-01
+    # week: 2027-12-27            # week pages: the week's first day; month is then the month the week belongs to
     elements:
       - type: photo ...
       - type: calendar_grid
@@ -579,6 +590,7 @@ their sources (`JOURFIN_UPDATE_SAMPLES=1` rewrites them).
 | `no-trip` | Photos with times and measured positions, chapters suggested by clustering (one renamed by hand), a map element; no trip anywhere. |
 | `no-times` | Photos without any time or position, chapters named and filled by hand; nothing asks for a time and nothing is suggested. |
 | `linked` | A linked project whose originals stay in `tests/fixtures/linked-originals/`, one of them missing; a position without provenance, read as manual with the warning it declares. Reporting missing originals comes with re-linking in 0.2. |
+| `every-template` | The sample trip linked into a portable project with six small photos: a photo book with a page from each book template, an upright German calendar (Monday weeks, week numbers) and a landscape English one (Sunday weeks) that between them use every calendar template, with week pages and marks; the templates travel embedded. |
 | `two-outputs` | One library shared by a photo book and a two-month calendar; one photo is used by both (reference count 2), calendar marks and month pages. |
 | `older-version` | An early 1.0 file without the language and the order of the outputs; it goes through the real 1.0 → 1.1 step and the suite's test step to 1.2, which adds the language, so the migration pipeline is proven to run. |
 | `unknown-extensions` | Unknown fields at every level (manifest, entities, nested values such as a frame or a 360° keyframe, list items), vendor extensions, an element type this version does not know, an unknown source kind, a document (`document/acme-notes.yaml`), a trip snapshot and an embedded template. Everything survives opening and saving, also when its document is rewritten. |

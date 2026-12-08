@@ -79,7 +79,16 @@ public sealed class MapDataTests
     [Fact]
     public void TheBuiltInStylesAndThemesResolve()
     {
-        Assert.Equal(["jourfin.maps.editing", "jourfin.maps.minimal", "jourfin.maps.outline"], BuiltInTemplates.MapStyles.Select(s => s.Id));
+        Assert.Equal(["jourfin.maps.editing", "jourfin.maps.minimal", "jourfin.maps.outline", "jourfin.maps.street"], BuiltInTemplates.MapStyles.Select(s => s.Id));
+        // Every colour of the street style resolves in both themes too.
+        foreach (var layer in BuiltInTemplates.MapStyle("jourfin.maps.street")!.Vector)
+        {
+            foreach (var color in new[] { layer.Fill, layer.Stroke, layer.Text, layer.Halo }.Where(c => c is not null))
+            {
+                Assert.NotNull(BuiltInTemplates.Theme("jourfin.themes.calm")!.Resolve(color));
+                Assert.NotNull(BuiltInTemplates.Theme("jourfin.themes.calm-night")!.Resolve(color));
+            }
+        }
         var outline = BuiltInTemplates.MapStyle("jourfin.maps.outline")!;
         var light = BuiltInTemplates.Theme("jourfin.themes.calm")!;
         var dark = BuiltInTemplates.Theme(light.DarkVariant!)!;

@@ -23,6 +23,7 @@
         "start": { "$ref": "common.schema.json#/$defs/year_month" }, "months": { "type": "integer", "minimum": 1 },
         "layout": { "enum": ["month", "week"] },
         "week_start": { "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] },
+        "week_numbers": { "type": "boolean" },
         "locale": { "type": "string" }
       }
     },
@@ -46,6 +47,7 @@
         },
         "edited": { "type": "boolean" },
         "month": { "$ref": "common.schema.json#/$defs/year_month" },
+        "week": { "$ref": "common.schema.json#/$defs/date" },
         "elements": { "type": "array", "items": { "$ref": "#/$defs/element" } },
         "extensions": { "$ref": "common.schema.json#/$defs/extensions" }
       }
@@ -143,7 +145,14 @@
             "required": ["style"],
             "properties": {
               "style": { "type": "string" }, "region": { "$ref": "common.schema.json#/$defs/region" }, "layers": { "$ref": "common.schema.json#/$defs/texts" },
-              "tracks": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } }
+              "tracks": { "type": "array", "items": { "$ref": "common.schema.json#/$defs/id" } },
+              "view": {
+                "type": "object",
+                "properties": {
+                  "mode": { "enum": ["top", "tilted"] }, "bearing": { "type": "number" }, "pitch": { "type": "number", "minimum": 0, "maximum": 75 },
+                  "fit": { "enum": ["track", "region"] }, "lift": { "type": "number", "minimum": 0 }, "curtain": { "type": "boolean" }
+                }
+              }
             }
           }
         },

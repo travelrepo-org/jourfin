@@ -92,16 +92,29 @@ public static class MapRenderer
     /// <summary>Draws a scene onto a canvas, filling (0, 0, width, height).</summary>
     /// <param name="canvas">The canvas.</param>
     /// <param name="scene">The scene.</param>
-    public static void Draw(SKCanvas canvas, MapScene scene)
+    /// <returns>Whether a style drawn from tiles found any.</returns>
+    public static bool Draw(SKCanvas canvas, MapScene scene)
     {
         var view = new View(scene);
         canvas.Save();
         canvas.ClipRect(new SKRect(0, 0, scene.Width, scene.Height));
-        canvas.Clear(Color(scene, scene.Style.Background) ?? SKColors.White);
+        // A rectangle, not a clear: under a tilted map's perspective the plane keeps its edges.
+        using (var ground = new SKPaint { Color = Color(scene, scene.Style.Background) ?? SKColors.White })
+        {
+            canvas.DrawRect(new SKRect(0, 0, scene.Width, scene.Height), ground);
+        }
         var data = MapData.Default;
         var scale = ScaleAt(scene.Camera.Zoom);
+        var vector = scene.Style.Vector.Count > 0;
         var online = scene.Style.Tiles is not null;
-        if (online)
+        var tilesDrawn = false;
+        List<VectorName>? names = null;
+        if (vector)
+        {
+            // Drawn by Jourfin from the vector tiles at hand; their names go on top of the overlays.
+            if (scene.VectorTiles is { } source) (tilesDrawn, names) = DrawVector(canvas, view, source);
+        }
+        else if (online)
         {
             // The tiles carry land, water, roads and names; only the overlays are drawn on top.
             if (scene.Tiles is { } tiles) DrawTiles(canvas, view, tiles);
@@ -114,9 +127,20 @@ public static class MapRenderer
         foreach (var line in scene.Lines) DrawLine(canvas, view, line);
         foreach (var marker in scene.Markers) DrawMarker(canvas, view, marker);
         if (scene.Labels && !online) DrawLabels(canvas, view, data, scale);
-        DrawAttribution(canvas, view, online ? scene.Tiles?.Attribution : scene.Style.Attribution);
+        if (scene.Labels && names is not null) DrawVectorNames(canvas, view, names);
+        if (scene.Credit) DrawAttribution(canvas, view, Credit(scene, tilesDrawn));
         canvas.Restore();
+        return tilesDrawn;
     }
+
+    private static string? Credit(MapScene scene, bool tilesDrawn) =>
+        scene.Style.Vector.Count > 0 ? (tilesDrawn ? scene.Style.Attribution : null) : scene.Style.Tiles is not null ? scene.Tiles?.Attribution : scene.Style.Attribution;
+
+    /// <summary>Draws only a scene's credit in its bottom right, as a tilted map does over its plane.</summary>
+    /// <param name="canvas">The canvas.</param>
+    /// <param name="scene">The scene, sized as the frame.</param>
+    /// <param name="tilesDrawn">Whether tiles were drawn, for styles that credit them.</param>
+    public static void DrawCredit(SKCanvas canvas, MapScene scene, bool tilesDrawn) => DrawAttribution(canvas, new View(scene), Credit(scene, tilesDrawn));
 
     /// <summary>Renders a scene into a new bitmap.</summary>
     /// <param name="scene">The scene.</param>
@@ -269,11 +293,13 @@ public static class MapRenderer
         }
     }
 
-    private static void Label(SKCanvas canvas, View view, LayerStyle style, string text, GeoPoint at, List<SKRect> taken, bool semiBold, bool dot)
+    private static void Label(SKCanvas canvas, View view, LayerStyle style, string text, GeoPoint at, List<SKRect> taken, bool semiBold, bool dot) =>
+        Label(canvas, view, style, text, view.Project(at.Latitude, view.Near(at.Longitude)), taken, semiBold, dot);
+
+    private static void Label(SKCanvas canvas, View view, LayerStyle style, string text, SKPoint anchor, List<SKRect> taken, bool semiBold, bool dot)
     {
         if (Color(view.Scene, style.Text) is not { } color) return;
         using var font = new SKFont(semiBold ? Fonts.SemiBold : Fonts.Regular, Points(view.Scene, style.SizePt));
-        var anchor = view.Project(at.Latitude, view.Near(at.Longitude));
         var width = font.MeasureText(text);
         var x = dot ? anchor.X + 5 : anchor.X - width / 2;
         var y = dot ? anchor.Y + font.Size / 3 : anchor.Y;
@@ -301,7 +327,7 @@ public static class MapRenderer
         var y = view.Scene.Height - 6;
         if (view.Scene.Style.Tiles is not null)
         {
-            // On tiles the credit sits on a plate, so it is always readable.
+            // On tiles the credit sits on a plate, so it is always readable; a printed one is dark on light either way.
             using var plate = new SKPaint { Color = new SKColor(255, 255, 255, 200), IsAntialias = true };
             canvas.DrawRect(new SKRect(x - 4, y - font.Size, view.Scene.Width, view.Scene.Height), plate);
             color = new SKColor(40, 40, 40);
@@ -348,6 +374,138 @@ public static class MapRenderer
                     break;
                 }
             }
+        }
+    }
+
+    /// <summary>A name from a vector tile, placed after the overlays.</summary>
+    private sealed record VectorName(VectorLayerStyle Style, string Text, SKPoint At, int Rank);
+
+    /// <summary>The tiles that cover a scene at the zoom its detail asks for: zoom, column (wrapped) and row.</summary>
+    /// <param name="scene">The scene.</param>
+    /// <param name="maxZoom">The server's highest zoom.</param>
+    public static IReadOnlyList<(int Zoom, int X, int Y)> VectorTilesFor(MapScene scene, int maxZoom)
+    {
+        if (scene.Projection != Projections.Mercator) return [];
+        var view = new View(scene);
+        var (zoom, x0, x1, y0, y1, count, _) = TileRange(view, maxZoom);
+        var list = new List<(int, int, int)>();
+        for (var ty = y0; ty <= y1; ty++)
+        {
+            for (var tx = x0; tx <= x1; tx++) list.Add((zoom, ((tx % count) + count) % count, ty));
+        }
+        return [.. list.Distinct()];
+    }
+
+    private static (int Zoom, int X0, int X1, int Y0, int Y1, int Count, double Size) TileRange(View view, int maxZoom)
+    {
+        var zoom = Math.Clamp((int)Math.Round(view.Scene.DetailZoom), 0, maxZoom);
+        var count = 1 << zoom;
+        var size = view.World / count;
+        var x0 = (int)Math.Floor(view.OriginX / size);
+        var x1 = (int)Math.Floor((view.OriginX + view.Scene.Width) / size);
+        var y0 = Math.Max(0, (int)Math.Floor(view.OriginY / size));
+        var y1 = Math.Min(count - 1, (int)Math.Floor((view.OriginY + view.Scene.Height) / size));
+        return (zoom, x0, x1, y0, y1, count, size);
+    }
+
+    /// <summary>
+    /// Draws a vector style's areas and lines from the tiles at hand, layer by layer across the tiles, each tile clipped
+    /// to its square so the tiles' overlapping margins are not drawn twice. Returns whether any tile was there, and the
+    /// names to place later.
+    /// </summary>
+    private static (bool Drawn, List<VectorName> Names) DrawVector(SKCanvas canvas, View view, IVectorTileSource source)
+    {
+        var scene = view.Scene;
+        var names = new List<VectorName>();
+        if (scene.Projection != Projections.Mercator) return (false, names);
+        var (zoom, x0, x1, y0, y1, count, size) = TileRange(view, source.MaxZoom);
+        var tiles = new List<(VectorTile Tile, SKRect Box)>();
+        for (var ty = y0; ty <= y1; ty++)
+        {
+            for (var tx = x0; tx <= x1; tx++)
+            {
+                if (source.Tile(zoom, ((tx % count) + count) % count, ty) is { } tile)
+                {
+                    tiles.Add((tile, SKRect.Create((float)(tx * size - view.OriginX), (float)(ty * size - view.OriginY), (float)size, (float)size)));
+                }
+            }
+        }
+        if (tiles.Count == 0) return (false, names);
+        var detail = scene.DetailZoom;
+        var rank = 0;
+        foreach (var style in scene.Style.Vector)
+        {
+            rank++;
+            if (!style.VisibleAt(detail)) continue;
+            if (style.Type == "symbol")
+            {
+                foreach (var (tile, box) in tiles)
+                {
+                    if (!tile.Layers.TryGetValue(style.SourceLayer, out var layer)) continue;
+                    foreach (var feature in layer.Features)
+                    {
+                        if (!style.Accepts(feature.Text) || Name(feature, style, scene.Language) is not { } text) continue;
+                        var at = feature.Geometry == VectorGeometry.Point ? feature.Parts.FirstOrDefault()?.FirstOrDefault() : Middle(feature);
+                        if (at is not { } p) continue;
+                        if (p.X < 0 || p.Y < 0 || p.X > layer.Extent || p.Y > layer.Extent) continue;
+                        names.Add(new VectorName(style, text, new SKPoint(box.Left + p.X * box.Width / layer.Extent, box.Top + p.Y * box.Height / layer.Extent), rank));
+                    }
+                }
+                continue;
+            }
+            var fill = style.Type == "fill" ? Color(scene, style.Fill) : null;
+            var stroke = Color(scene, style.Stroke);
+            if (fill is null && stroke is null) continue;
+            using var fillPaint = fill is { } fc ? new SKPaint { Color = fc, IsAntialias = true, Style = SKPaintStyle.Fill } : null;
+            using var strokePaint = stroke is { } sc ? Stroke(scene, sc, style.WidthAt(detail), style.Dash) : null;
+            foreach (var (tile, box) in tiles)
+            {
+                if (!tile.Layers.TryGetValue(style.SourceLayer, out var layer)) continue;
+                using var path = new SKPath { FillType = SKPathFillType.Winding };
+                var scale = box.Width / layer.Extent;
+                foreach (var feature in layer.Features)
+                {
+                    if (feature.Geometry == VectorGeometry.Point || !style.Accepts(feature.Text)) continue;
+                    if (style.Type == "fill" && feature.Geometry != VectorGeometry.Polygon) continue;
+                    foreach (var part in feature.Parts)
+                    {
+                        for (var i = 0; i < part.Count; i++)
+                        {
+                            var q = new SKPoint(box.Left + part[i].X * scale, box.Top + part[i].Y * scale);
+                            if (i == 0) path.MoveTo(q);
+                            else path.LineTo(q);
+                        }
+                        if (feature.Geometry == VectorGeometry.Polygon) path.Close();
+                    }
+                }
+                if (path.IsEmpty) continue;
+                canvas.Save();
+                canvas.ClipRect(box);
+                if (fillPaint is not null) canvas.DrawPath(path, fillPaint);
+                if (strokePaint is not null) canvas.DrawPath(path, strokePaint);
+                canvas.Restore();
+            }
+        }
+        return (true, names);
+
+        static (int X, int Y)? Middle(VectorFeature f) =>
+            f.Parts.OrderByDescending(p => p.Count).FirstOrDefault() is { Count: > 0 } longest ? longest[longest.Count / 2] : null;
+    }
+
+    /// <summary>A feature's name in the scene's language, else in Latin letters, else as it is.</summary>
+    private static string? Name(VectorFeature feature, VectorLayerStyle style, string language) =>
+        feature.Text($"{style.Field}:{language}") ?? feature.Text($"{style.Field}_{language}") ?? feature.Text($"{style.Field}:latin") ?? feature.Text(style.Field);
+
+    /// <summary>Names from the tiles, once each, the more important layers (cities after water) placed first where they collide.</summary>
+    private static void DrawVectorNames(SKCanvas canvas, View view, List<VectorName> names)
+    {
+        var taken = new List<SKRect>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var name in names.OrderByDescending(n => n.Rank))
+        {
+            if (!seen.Add(name.Style.Id + "|" + name.Text)) continue;
+            var style = new LayerStyle(null, null, 1, [], name.Style.Text, name.Style.Halo, name.Style.SizePt, double.NegativeInfinity, double.PositiveInfinity);
+            Label(canvas, view, style, name.Text, name.At, taken, semiBold: name.Style.SourceLayer == "place", dot: false);
         }
     }
 

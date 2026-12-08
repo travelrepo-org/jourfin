@@ -32,8 +32,11 @@ changes show at once and they can undo them ("Assistant: …").
   `transform` with `rotate`, `mirror_x`, `scale`, `still` for videos, `view` for 360°), `text` (`text`
   with bindings such as `{{chapter.title}}`, `style` with `font`, `weight`, `size_pt`, `color` as a theme
   token such as `@text`), `shape`, `map` (`style`, `layers`, `tracks`, `region` with `auto` or fixed
-  `bounds`), `elevation_profile`. Any element may carry a `group` id: elements with the same group on a
-  page are selected and moved together in the window; set or clear it with `update_element`.
+  `bounds`, and `view` with `mode: tilted`, `bearing`, `pitch`, `lift`, `curtain` for a 2.5D map),
+  `elevation_profile`. The style `jourfin.maps.street` draws streets from online tiles only when the person
+  allowed it in Jourfin; `prepare_export` says when a street map would print without streets. Any element
+  may carry a `group` id: elements with the same group on a page are selected and moved together in the
+  window; set or clear it with `update_element`.
 
 ## Units
 

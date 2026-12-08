@@ -108,7 +108,8 @@ try
                 x.Run(new AddProduction(Outputs.Create("photobook", "Spring in Japan")));
                 x.Run(new AddProduction(Outputs.Create("video", "Spring in Japan")));
                 x.Run(new AddProduction(Outputs.Create("slideshow", language == "de" ? "Für Oma" : "For grandma")));
-                x.Run(new AddProduction(Outputs.Create("calendar", language == "de" ? "Kalender 2028" : "Calendar 2028")));
+                var calendar2028 = Outputs.Create("calendar", language == "de" ? "Kalender 2028" : "Calendar 2028");
+                x.Run(new AddProduction(calendar2028 with { Calendar = calendar2028.Calendar! with { Start = new NodaTime.YearMonth(2028, 1), Locale = language } }));
                 await x.LinkTripAsync(trip);
             });
             await Capture("start");
@@ -235,6 +236,18 @@ try
             if (m.OpenPage!.Elements.OfType<Jourfin.Core.Model.PhotoElement>().FirstOrDefault() is { } photo) m.SelectElement(photo.Id.Value);
             await Settle(400);
             await Capture("editor");
+            // The calendar: the library spread over the months by hand, January open with the month strip below.
+            var calendar = m.Workspace!.Document.Productions.First(p => p.Kind == Jourfin.Core.Model.ProductionKind.Calendar);
+            m.OpenOutput(calendar.Id.Value);
+            await Settle(200);
+            m.SpreadOverMonths();
+            m.OpenPageInEditor(m.OpenProduction!.Pages[1].Id.Value);
+            m.Select(new Selection("output", calendar.Id.Value));
+            await Settle(400);
+            await Capture("calendar");
+            m.OpenOutput(book.Id.Value);
+            m.OpenPageInEditor(book.Pages[Math.Min(2, book.Pages.Count - 1)].Id.Value);
+            await Settle(200);
             if (all)
             {
                 m.SetSetting("theme", "Dark");

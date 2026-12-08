@@ -13,7 +13,11 @@ namespace Jourfin.Infrastructure;
 /// <param name="Trips">How many trips it links.</param>
 /// <param name="Photos">How many photos and videos its library holds.</param>
 /// <param name="FromTrip">Whether it was made from a Jourfold trip.</param>
-public sealed record RecentProject(string Path, string Title, Guid Id, DateTimeOffset Opened, string Mode, IReadOnlyList<string> Kinds, int Trips, int Photos, bool FromTrip);
+public sealed record RecentProject(string Path, string Title, Guid Id, DateTimeOffset Opened, string Mode, IReadOnlyList<string> Kinds, int Trips, int Photos, bool FromTrip)
+{
+    /// <summary>The folders of the trips it links, so a start from Jourfold finds it again; null in lists from before 0.3.</summary>
+    public IReadOnlyList<string>? TripPaths { get; init; }
+}
 
 /// <summary>
 /// Jourfin's local state: settings and the list of recent projects, as JSON files in the data folder. Nothing here

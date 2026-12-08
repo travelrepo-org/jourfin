@@ -17,7 +17,7 @@ From the Jourfin repository, with a .NET 10 SDK:
 dotnet run --project eng/Screenshots -c Release -- docs/screenshots
 ```
 
-This writes `start.png`, `photos.png`, `map.png`, `trips.png`, `tracks.png`, `timeline.png`, `track-editor.png`, `storyboard.png`, `editor.png`, `shell-light.png`, `shell-dark.png`, `about.png`,
+This writes `start.png`, `photos.png`, `map.png`, `trips.png`, `tracks.png`, `timeline.png`, `track-editor.png`, `storyboard.png`, `editor.png`, `calendar.png`, `shell-light.png`, `shell-dark.png`, `about.png`,
 `settings.png` and `shell-de.png`, at 1440 × 900 pixels. The photos are painted by the tool (a sky, hills and a
 sun in flat colours) with EXIF times and places along the sample trip; none is a real photograph. `--all` adds an empty page, the new-project and the
 new-output dialog, the editor in Dark and in the other language, the export dialog, the preset editor, adding an Immich server, connecting an AI assistant, the import browser, the range dialog of a long history, the question before the online map, the Timeline in Dark and its cameras, the track editor in Dark and with the drawing tool; use it with a scratch folder. `--lang de` captures every image in German.

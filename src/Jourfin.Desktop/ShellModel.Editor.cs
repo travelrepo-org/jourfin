@@ -79,7 +79,7 @@ public sealed partial class ShellModel
             editorFonts = d.Fonts.Count == 0 ? FontLibrary.Default : new FontLibrary(d.Fonts, hash => w.OpenAssetAsync(hash).GetAwaiter().GetResult());
             editorFontsFor = d.Fonts;
         }
-        return new PageRenderContext { Project = d, Production = p, Theme = catalog.ThemeFor(d, p), Templates = catalog, Images = e.Pictures, Tracks = Built, Fonts = editorFonts };
+        return new PageRenderContext { Project = d, Production = p, Theme = catalog.ThemeFor(d, p), Templates = catalog, Images = e.Pictures, Tracks = Built, Fonts = editorFonts, VectorTiles = OutputTiles };
     }
 
     private FontLibrary editorFonts = FontLibrary.Default;
@@ -390,7 +390,8 @@ public sealed partial class ShellModel
     {
         if (Workspace?.Document is not { } d || OpenProduction is not { } p) return [];
         var catalog = Templates.For(d.Templates);
-        return [.. catalog.All("page").Select(t => catalog.Page(t.Id)).OfType<PageTemplate>().Where(t => t.Fits(p.PageSize.Width, p.PageSize.Height))];
+        var calendar = p.Kind == ProductionKind.Calendar;
+        return [.. catalog.All("page").Select(t => catalog.Page(t.Id)).OfType<PageTemplate>().Where(t => t.Fits(p.PageSize.Width, p.PageSize.Height) && (calendar || !t.Tags.Contains("calendar")))];
     }
 
     /// <summary>Sets the frame a video or motion photo shows.</summary>

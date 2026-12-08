@@ -1,0 +1,49 @@
+# The book's cover: a photo over the whole page, the title on a band, a small map of the trip (docs/TEMPLATES.md §3).
+id: jourfin.pages.cover
+kind: page
+version: 1
+name: {en: Cover with photo and map, de: Cover mit Foto und Karte}
+aspects: ["297:210", "210:297", "1:1"]
+time: optional
+tags: [cover]
+parameters:
+  show_map:
+    type: boolean
+    default: true
+    name: {en: Show the map, de: Karte zeigen}
+layout:
+  slots:
+    - id: photo
+      element: photo
+      frame: {x: 0, y: 0, width: 100%, height: 100%}
+      bleed: true
+      prefer: {orientation: landscape, rating: high}
+    - id: band
+      element: shape
+      frame: {x: 0, y: 74%, width: 100%, height: 26%}
+      bleed: true
+      shape: rect
+      fill: "@bg"
+    - id: title
+      element: text
+      frame: {x: 7%, y: 77%, width: 60%, height: 12%}
+      text: "{{trip.title}}"
+      fallback: "{{production.title}}"
+      style: {role: display}
+      align: {horizontal: start, vertical: end}
+    - id: dates
+      element: text
+      frame: {x: 7%, y: 89%, width: 60%, height: 6%}
+      text: "{{format_date(trip.start, 'd MMMM')}} – {{format_date(trip.end, 'd MMMM yyyy')}}"
+      fallback: ""
+      style: {role: caption}
+    - id: map
+      element: map
+      visible: "{{show_map}}"
+      frame: {x: 72%, y: 77%, width: 21%, height: 18%}
+      style: jourfin.maps.outline
+      region: {auto: true, padding: 0.15}
+      layers: [land, borders, track, legs]
+fill:
+  from: selection
+  order: rating

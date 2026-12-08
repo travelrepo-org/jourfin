@@ -1,0 +1,12 @@
+# A wall calendar, one sheet per month or week, with 3 mm bleed (docs/OUTPUTS.md §4a). The calendar templates keep a
+# strip at the top free for the hanging hardware (wire-o binding or a hole).
+id: jourfin.presets.calendar-square-30
+kind: preset
+version: 1
+output: calendar
+name: {en: Calendar Square 30 cm, de: Kalender Quadratisch 30 cm}
+unit: mm
+page_size: {width: 300, height: 300}
+bleed_mm: 3
+safe_margin_mm: 8
+spreads: false

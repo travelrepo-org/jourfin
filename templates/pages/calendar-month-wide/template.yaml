@@ -1,0 +1,26 @@
+# A month on a landscape sheet: the photos on the left, the month's name and its grid on the right; the top strip
+# stays free for hanging (docs/OUTPUTS.md §4a).
+id: jourfin.pages.calendar-month-wide
+kind: page
+version: 1
+name: {en: Month with photos beside, de: Monat mit Fotos daneben}
+aspects: ["297:210"]
+time: optional
+tags: [calendar, month]
+variants:
+  - photos: 1
+    layout:
+      slots:
+        - {id: one, element: photo, frame: {x: 5%, y: 10%, width: 55%, height: 84%}, mask: rounded}
+        - &title {id: title, element: text, frame: {x: 63%, y: 10%, width: 32%, height: 8%}, text: "{{format_date(page.month, 'MMMM yyyy')}}", style: {role: heading}, align: {horizontal: start, vertical: end}}
+        - &grid {id: grid, element: calendar_grid, frame: {x: 63%, y: 22%, width: 32%, height: 72%}, month: "{{page.month}}"}
+  - photos: 2
+    layout:
+      slots:
+        - {id: top, element: photo, frame: {x: 5%, y: 10%, width: 55%, height: 41%}, mask: rounded, prefer: {orientation: landscape}}
+        - {id: bottom, element: photo, frame: {x: 5%, y: 53%, width: 55%, height: 41%}, mask: rounded, prefer: {orientation: landscape}}
+        - *title
+        - *grid
+fill:
+  from: selection
+  order: time

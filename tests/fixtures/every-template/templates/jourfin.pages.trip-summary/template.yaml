@@ -1,0 +1,46 @@
+# The whole trip at the end of the book: its title, the numbers and the map of every day (docs/TEMPLATES.md §3).
+id: jourfin.pages.trip-summary
+kind: page
+version: 1
+name: {en: Trip summary, de: Reise im Überblick}
+aspects: ["297:210", "210:297", "1:1"]
+time: optional
+tags: [summary, map]
+layout:
+  gutter_safe: 8mm
+  grid:
+    columns: [1fr]
+    rows: [auto, auto, auto, 1fr]
+    gap: 4mm
+    margin: 12mm
+  slots:
+    - id: title
+      element: text
+      area: {column: 1, row: 1}
+      text: "{{trip.title}}"
+      fallback: "{{production.title}}"
+      style: {role: heading}
+    - id: numbers
+      element: text
+      area: {column: 1, row: 2}
+      text:
+        en: "{{trip.days_count}} days · {{km(stats.distance_total_km)}} · {{stats.photos}} photos"
+        de: "{{trip.days_count}} Tage · {{km(stats.distance_total_km)}} · {{stats.photos}} Fotos"
+      fallback:
+        en: "{{stats.photos}} photos"
+        de: "{{stats.photos}} Fotos"
+      style: {role: body}
+    - id: people
+      element: text
+      area: {column: 1, row: 3}
+      text: "{{join(trip.people, ' · ')}}"
+      fallback: ""
+      style: {role: caption}
+    - id: map
+      element: map
+      area: {column: 1, row: 4}
+      style: jourfin.maps.outline
+      region: {auto: true, padding: 0.08}
+      layers: [land, borders, track, legs, places, attribution]
+fill:
+  from: none

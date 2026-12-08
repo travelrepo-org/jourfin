@@ -1,0 +1,42 @@
+# A detailed street map for outputs (docs/GEO.md §8, T10): drawn by Jourfin from OpenFreeMap's vector tiles in the
+# OpenMapTiles schema, so it stays sharp at any print size. Online and opt-in: tiles are fetched only after the
+# person allows it, kept in the local cache and never in the project. Colours are theme tokens.
+id: jourfin.maps.street
+kind: map-style
+version: 1
+name_key: MapStyle.Street
+offline: false
+tiles: openfreemap
+projections: [mercator]
+background: "@map-land"
+attribution: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap"
+vector:
+  - {id: landcover-wood, source_layer: landcover, type: fill, filter: {class: [wood, forest]}, fill: "@map-wood"}
+  - {id: landcover-grass, source_layer: landcover, type: fill, filter: {class: [grass, farmland, wetland]}, fill: "@map-park"}
+  - {id: park, source_layer: park, type: fill, fill: "@map-park"}
+  - {id: landuse, source_layer: landuse, type: fill, filter: {class: [residential, suburb, neighbourhood, commercial, retail, industrial]}, fill: "@map-urban", from_zoom: 10}
+  - {id: water, source_layer: water, type: fill, fill: "@map-water"}
+  - {id: waterway, source_layer: waterway, type: line, filter: {class: [river, canal]}, stroke: "@map-river", width_pt: 1.2, width_growth: 1.3}
+  - {id: stream, source_layer: waterway, type: line, filter: {class: [stream]}, stroke: "@map-river", width_pt: 0.5, from_zoom: 12}
+  - {id: building, source_layer: building, type: fill, fill: "@map-building", from_zoom: 14}
+  - {id: path, source_layer: transportation, type: line, filter: {class: [path, track]}, stroke: "@map-path", width_pt: 0.5, dash: [3, 2], from_zoom: 12}
+  - {id: road-minor-casing, source_layer: transportation, type: line, filter: {class: [minor, service]}, stroke: "@map-road-casing", width_pt: 1.6, width_growth: 1.4, from_zoom: 12}
+  - {id: road-medium-casing, source_layer: transportation, type: line, filter: {class: [tertiary, secondary]}, stroke: "@map-road-casing", width_pt: 2.4, width_growth: 1.4, from_zoom: 9}
+  - {id: road-major-casing, source_layer: transportation, type: line, filter: {class: [primary, trunk, motorway]}, stroke: "@map-road-major-casing", width_pt: 2.9, width_growth: 1.3}
+  - {id: road-minor, source_layer: transportation, type: line, filter: {class: [minor, service]}, stroke: "@map-road", width_pt: 1.0, width_growth: 1.4, from_zoom: 12}
+  - {id: road-medium, source_layer: transportation, type: line, filter: {class: [tertiary, secondary]}, stroke: "@map-road", width_pt: 1.6, width_growth: 1.4, from_zoom: 9}
+  - {id: road-major, source_layer: transportation, type: line, filter: {class: [primary, trunk, motorway]}, stroke: "@map-road-major", width_pt: 2.0, width_growth: 1.3}
+  - {id: rail, source_layer: transportation, type: line, filter: {class: [rail, transit]}, stroke: "@map-rail", width_pt: 0.7, dash: [4, 3], from_zoom: 10}
+  - {id: ferry, source_layer: transportation, type: line, filter: {class: [ferry]}, stroke: "@map-river", width_pt: 0.8, dash: [3, 3]}
+  - {id: boundary, source_layer: boundary, type: line, filter: {admin_level: ["2"]}, stroke: "@map-border", width_pt: 0.8, dash: [3, 1.5]}
+  - {id: water-names, source_layer: water_name, type: symbol, text: "@map-river-label", halo: "@map-water", size_pt: 7.5}
+  - {id: peaks, source_layer: mountain_peak, type: symbol, text: "@map-label", halo: "@map-land", size_pt: 7, from_zoom: 11}
+  - {id: places, source_layer: place, type: symbol, filter: {class: [city, town, village, suburb, quarter]}, text: "@map-label", halo: "@map-land", size_pt: 8.5}
+layers:
+  track: {stroke: "@track", width_pt: 2.0}
+  path_interpolated: {stroke: "@track", width_pt: 1.6, dash: [1, 2]}
+  path_inferred: {stroke: "@inferred", width_pt: 1.6, dash: [4, 3]}
+  path_manual: {stroke: "@drawn", width_pt: 2.0, dash: [5, 3]}
+  legs: {stroke: "@inferred", width_pt: 1.4, dash: [4, 3]}
+  media_markers: {fill: "@accent", size_pt: 4.5}
+  attribution: {text: "@map-label", size_pt: 6}

@@ -48,6 +48,13 @@ Jourfin.Desktop --from-trip "/path/to/trip" [--variant <branch>] [--title "<titl
 
 Protocol version 1 is this argument set. Jourfold passes only what the launcher file's `protocol` allows.
 
+As built in 0.3 (T12): Jourfold's `ExternalTools` reads the launcher file (a missing program, a protocol below 1
+or no `from-trip` count as not installed) and starts Jourfin with an argument array; the entry sits in both trip
+menus and the search, and without Jourfin explains it and offers the releases page. Jourfin reads `--title` as the
+new project's name and `--variant` as the variant Jourfold is on, which is the one checked out and so the one
+Jourfin reads. The recent list remembers the trip folders each project links, so a project that already links
+the trip is offered first ("Open “…”") and a new one second.
+
 ## 3. Jourfold side
 
 - `IExternalTools` service in `Jourfold.Infrastructure` with `FindJourfin()` reading the launcher file

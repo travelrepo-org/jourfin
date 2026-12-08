@@ -1,0 +1,34 @@
+# A month on an upright or square sheet: one to three photos above, the month's name and its grid below; the top
+# strip stays free for hanging (docs/OUTPUTS.md §4a). The person chooses the photos of each month.
+id: jourfin.pages.calendar-month
+kind: page
+version: 1
+name: {en: Month with photos above, de: Monat mit Fotos oben}
+aspects: ["210:297", "1:1"]
+time: optional
+tags: [calendar, month]
+variants:
+  - photos: 1
+    layout:
+      slots:
+        - {id: one, element: photo, frame: {x: 6%, y: 7%, width: 88%, height: 55%}, mask: rounded}
+        - &title {id: title, element: text, frame: {x: 6%, y: 64%, width: 88%, height: 5%}, text: "{{format_date(page.month, 'MMMM yyyy')}}", style: {role: heading}, align: {horizontal: start, vertical: end}}
+        - &grid {id: grid, element: calendar_grid, frame: {x: 6%, y: 70.5%, width: 88%, height: 25%}, month: "{{page.month}}"}
+  - photos: 2
+    layout:
+      slots:
+        - {id: left, element: photo, frame: {x: 6%, y: 7%, width: 43%, height: 55%}, mask: rounded, prefer: {orientation: portrait}}
+        - {id: right, element: photo, frame: {x: 51%, y: 7%, width: 43%, height: 55%}, mask: rounded, prefer: {orientation: portrait}}
+        - *title
+        - *grid
+  - photos: 3
+    layout:
+      slots:
+        - {id: large, element: photo, frame: {x: 6%, y: 7%, width: 57%, height: 55%}, mask: rounded, prefer: {rating: high}}
+        - {id: top, element: photo, frame: {x: 65%, y: 7%, width: 29%, height: 26.5%}, mask: rounded}
+        - {id: bottom, element: photo, frame: {x: 65%, y: 35.5%, width: 29%, height: 26.5%}, mask: rounded}
+        - *title
+        - *grid
+fill:
+  from: selection
+  order: time
