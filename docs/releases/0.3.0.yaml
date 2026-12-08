@@ -1,0 +1,31 @@
+# Release notes for Jourfin 0.3.0. "highlights" appear once in the app after the update; all sections go into
+# CHANGELOG.md and the GitHub release. English is required; other languages fall back to English.
+version: 0.3.0
+date: 2026-12-07
+highlights:
+  - icon: book-open
+    en: "A trip, your photos and your tracks become a print-ready photo book: Jourfin suggests chapters and their photos, lays out a first draft from templates with maps and elevation profiles, and you change any page by hand before you export the PDF."
+    de: "Aus einer Reise, deinen Fotos und deinen Tracks wird ein druckfertiges Fotobuch: Jourfin schlägt Kapitel und ihre Fotos vor, setzt einen ersten Entwurf aus Vorlagen mit Karten und Höhenprofilen, und du änderst jede Seite von Hand, bevor du das PDF exportierst."
+  - icon: calendar
+    en: "Photo calendars with a page per month or per week, the photos you choose for each month, names in your language and week numbers if you like, also from a folder of photos without any dates."
+    de: "Fotokalender mit einer Seite pro Monat oder pro Woche, den Fotos, die du jedem Monat gibst, Namen in deiner Sprache und auf Wunsch Kalenderwochen, auch aus einem Ordner mit Fotos ganz ohne Datum."
+  - icon: bot
+    en: "Photos come from folders or your own Immich server, browsed and filtered before anything is imported, and an AI assistant can build pages through MCP while you watch: its changes appear in the window and you can undo them."
+    de: "Fotos kommen aus Ordnern oder von deinem eigenen Immich-Server, durchsucht und gefiltert, bevor etwas importiert wird, und ein KI-Assistent kann über MCP Seiten bauen, während du zusiehst: Seine Änderungen erscheinen im Fenster, und du kannst sie rückgängig machen."
+changes:
+  - en: "The page editor places, crops, turns and mirrors photos, groups elements, shows spacing guides, takes photos from a tray and pages by dragging, and does all of it with the keyboard too; maps and 360° views are adjusted inside their frame."
+    de: "Der Seiteneditor platziert, beschneidet, dreht und spiegelt Fotos, gruppiert Elemente, zeigt Abstandshilfen, nimmt Fotos aus einer Ablage und Seiten per Ziehen, und alles geht auch mit der Tastatur; Karten und 360°-Ansichten passt du direkt in ihrem Rahmen an."
+  - en: "The PDF has trim and bleed boxes, optional crop marks, a cover file with the spine from the preset, versions for home printing and for screens, and tags with the description of every photo; photos too small for their frame are named before the export."
+    de: "Das PDF hat Beschnitt- und Anschnittrahmen, auf Wunsch Schnittmarken, eine eigene Umschlagdatei mit dem Rücken aus der Vorlage, Fassungen für den Druck zu Hause und für den Bildschirm, und Tags mit der Beschreibung jedes Fotos; Fotos, die für ihren Rahmen zu klein sind, werden vor dem Export genannt."
+  - en: "Maps for print: country outlines and a minimal style offline, a detailed street map from OpenFreeMap only after you allow it, and a tilted map with the route lifted by its height."
+    de: "Karten für den Druck: Ländergrenzen und ein schlichter Stil offline, eine detaillierte Straßenkarte von OpenFreeMap erst, wenn du es erlaubst, und eine geneigte Karte, auf der die Route nach ihrer Höhe angehoben ist."
+  - en: "The import browser shows what your sources hold, with the trip's days and places suggested, filters by date, place on a map, camera, stars and favourites, and the best photos first."
+    de: "Der Import-Browser zeigt, was deine Quellen enthalten, mit den Tagen und Orten der Reise als Vorschlag, Filtern nach Datum, Ort auf einer Karte, Kamera, Sternen und Favoriten, und die besten Fotos zuerst."
+  - en: "Fonts: the bundled ones, your computer's, or a font file you add to the project so the book looks the same everywhere."
+    de: "Schriften: die mitgelieferten, die deines Computers oder eine Schriftdatei, die du dem Projekt hinzufügst, damit das Buch überall gleich aussieht."
+  - en: "Linked originals that were edited or moved are noticed when a project opens, with \"Use the new version\" and \"Re-link\"."
+    de: "Verknüpfte Originale, die bearbeitet oder verschoben wurden, werden beim Öffnen eines Projekts bemerkt, mit „Neue Fassung übernehmen“ und „Neu verknüpfen“."
+  - en: "Started from Jourfold with a trip, Jourfin offers the project that already links it."
+    de: "Aus Jourfold mit einer Reise gestartet, bietet Jourfin das Projekt an, das sie schon verknüpft."
+  - en: "Files from Jourfin 0.2 open as they are. Jourfin 0.2 opens files from 0.3 and keeps groups, tilted maps and week pages, but forgets a calendar's week numbers when it saves."
+    de: "Dateien aus Jourfin 0.2 öffnen sich unverändert. Jourfin 0.2 öffnet Dateien aus 0.3 und behält Gruppen, geneigte Karten und Wochenseiten, vergisst beim Speichern aber die Kalenderwochen eines Kalenders."
