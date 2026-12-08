@@ -59,5 +59,18 @@ public static class ServerImport
         return result with { Failed = [.. result.Failed, .. failed] };
     }
 
+    /// <summary>
+    /// The copy of a server item downloaded at import, kept in the local cache: used before asking the server again,
+    /// so a book exports offline and an item deleted on the server can still print. Null when there is none.
+    /// </summary>
+    /// <param name="folder">The download folder in the local cache.</param>
+    /// <param name="source">The source.</param>
+    /// <param name="reference">The item's reference.</param>
+    public static string? Cached(string folder, MediaSource source, string reference)
+    {
+        var dir = Path.Combine(folder, source.Id.Value.ToString("N"), Safe(reference));
+        return Directory.Exists(dir) ? Directory.EnumerateFiles(dir).FirstOrDefault(f => !f.EndsWith(".part", StringComparison.Ordinal)) : null;
+    }
+
     private static string Safe(string name) => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) || c is '/' or '\\' ? '_' : c));
 }

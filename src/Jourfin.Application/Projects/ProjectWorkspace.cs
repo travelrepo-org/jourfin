@@ -105,8 +105,11 @@ public sealed class ProjectWorkspace : IDisposable
             .Concat(Document.Library.Where(m => m.Motion is not null).Select(m => m.Motion!.Hash))
             .Concat(Document.Recordings.Where(r => r.Original is not null).Select(r => r.Original!))
             .Concat(Document.Fonts.Select(f => f.File)).ToHashSet();
-        return [.. FileDiagnostics, .. Semantics.Check(Document, present), .. Timeline.Fusion.Checks(Document)];
+        return [.. FileDiagnostics, .. Semantics.Check(Document, present), .. Timeline.Fusion.Checks(Document), .. OriginalChecks.Where(d => Document.Library.Any(m => m.Id.Value == d.Subject))];
     }
+
+    /// <summary>What the last check of linked originals found (<see cref="Media.Originals"/>); set by the host.</summary>
+    public ValueList<Diagnostic> OriginalChecks { get; set; } = [];
 
     /// <summary>Opens a project. A file another Jourfin has open is opened read-only with the owner named.</summary>
     /// <param name="path">The file.</param>

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Jourfin.Application.Media;
 using Jourfin.Core;
+using Jourfin.Core.Abstractions;
 using Jourfin.Core.Commands;
 using Jourfin.Core.Model;
 using Jourfin.Geo;
@@ -120,5 +121,39 @@ public sealed class SourceCatalogTests
         var back = off.Inverse.Apply(gone.Inverse.Apply(gone.Document).Document).Document;
         Assert.Equal(project.Library, back.Library);
         Assert.Equal(project.Productions, back.Productions);
+    }
+
+    [Fact]
+    public async Task StarsAndFavouritesComeFromTheServerFilterAndRankTheSuggestion()
+    {
+        using var temp = new TempFolder();
+        var fake = new FakeImmich();
+        // Three in Hamburg: a favourite, one with four stars, and its burst repeat a second later.
+        fake.Assets.Clear();
+        fake.Assets.Add(new FakeImmich.Fake("s1", "a-hamburg", "IMG_0001.JPG", Instant.FromUtc(2026, 6, 6, 10, 0, 0), "Europe/Berlin", 53.5511, 9.9937));
+        fake.Assets.Add(new FakeImmich.Fake("s2", "a-hamburg", "IMG_0002.JPG", Instant.FromUtc(2026, 6, 6, 10, 5, 0), "Europe/Berlin", 53.5511, 9.9937, Rating: 4));
+        fake.Assets.Add(new FakeImmich.Fake("s3", "a-hamburg", "IMG_0003.JPG", Instant.FromUtc(2026, 6, 6, 10, 5, 1), "Europe/Berlin", 53.5511, 9.9937, Rating: 4));
+        fake.Assets.Add(new FakeImmich.Fake("s4", "a-hamburg", "IMG_0004.JPG", Instant.FromUtc(2026, 6, 6, 11, 0, 0), "Europe/Berlin", 53.5511, 9.9937, Favorite: true));
+        var secrets = new MemorySecrets();
+        var immich = new Jourfin.Media.Immich.ImmichSource(secrets, fake);
+        var source = new MediaSource { Id = Id<MediaSource>.New(), Kind = SourceKind.Immich, Name = "Home server", Server = "https://photos.example.org" };
+        await secrets.WriteAsync(Jourfin.Media.Immich.ImmichSource.KeyName(source.Id), FakeImmich.Key, TestContext.Current.CancellationToken);
+        using var cache = new Jourfin.Infrastructure.MediaCache(Path.Combine(temp.Path, "cache"));
+        await SourceCatalog.ScanAsync(source, immich, cache, null, TestContext.Current.CancellationToken, new SourceQuery(["a-hamburg"]));
+
+        // The cache keeps stars and favourites.
+        var items = cache.Catalog(source.Id.Value).OrderBy(i => i.Ref).ToList();
+        Assert.Equal([0, 4, 4, 0], items.Select(i => i.Rating ?? -1));
+        Assert.Equal([false, false, false, true], items.Select(i => i.Favorite));
+
+        var project = Japan() with { TripSnapshots = [], Library = [], Productions = [], Storyboard = Storyboard.Empty, Sources = [source] };
+        Assert.Equal(["s2", "s3", "s4"], SourceCatalog.Filter(items, new CatalogFilter(MinRating: 3), project).Select(i => i.Ref));
+        Assert.Equal(["s4"], SourceCatalog.Filter(items, new CatalogFilter(Favorites: true), project).Select(i => i.Ref));
+
+        // Best first: four stars, the favourite (counts three), the four-star repeat a burst pushes down, the plain one.
+        var ranked = SourceCatalog.Rank(SourceCatalog.Filter(items, new CatalogFilter(), project), project);
+        Assert.Equal(["s2", "s4", "s3", "s1"], ranked.Select(r => r.Item.Ref));
+        Assert.Contains("Rank.Burst", ranked.Single(r => r.Item.Ref == "s3").Reasons);
+        Assert.Contains("Rank.Favorite", ranked.Single(r => r.Item.Ref == "s4").Reasons);
     }
 }

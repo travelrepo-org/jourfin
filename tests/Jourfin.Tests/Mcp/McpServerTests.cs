@@ -169,6 +169,49 @@ public sealed partial class McpServerTests
         Assert.False(File.Exists(Path.Combine(state, "assistants")) && Directory.GetFiles(Path.Combine(state, "assistants")).Length > 0);
     }
 
+    [AvaloniaFact]
+    public async Task AHeadlessServerHandsTheFileToTheWindowThatOpensItAndKeepsItsSession()
+    {
+        using var t = new TestWindow();
+        await t.CreateAsync("Odds and ends");
+        var m = t.Model;
+        await Fill(m.Workspace!, m.Cache, t.File("Camera"));
+        var path = m.Workspace!.Path;
+        await m.Workspace.SaveAsync(TestContext.Current.CancellationToken);
+        await m.CloseAsync();
+        m.ListenForAssistants = true;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        // An assistant works headless on the closed file.
+        var workspace = (await ProjectWorkspace.OpenAsync(path, new FixedClock(TestWindow.Now))).Value!;
+        Assert.False(workspace.ReadOnly);
+        using var host = new HeadlessHost(workspace, m.Cache, m.Cache, TemplateCatalog.BuiltIn, _ => new FolderSource(), null);
+        await using var session = new HeadlessSession(path, m.Store.Root, host, readOnly: false);
+        var toServer = new Pipe();
+        var toClient = new Pipe();
+        var server = McpServer.Create(new StreamServerTransport(toServer.Reader.AsStream(), toClient.Writer.AsStream()), session.Options);
+        _ = server.RunAsync(stop.Token);
+        var client = await McpClient.CreateAsync(new StreamClientTransport(toServer.Writer.AsStream(), toClient.Reader.AsStream()), cancellationToken: stop.Token);
+        var first = workspace.Document.Library[0].Id.Value.ToString();
+        await Call(client, "set_caption", new { id = first, caption = "Before the window opened" });
+        Assert.Equal("headless", (string)(await Call(client, "get_project"))["mode"]!);
+
+        // The person opens the file: the server lets go, the window holds it, and the same session goes on there.
+        await Pump(m.OpenAsync(path).ContinueWith(_ => true, TaskScheduler.Default));
+        Assert.True(host.Released);
+        Assert.False(m.Workspace!.ReadOnly);
+        Assert.Contains(m.Workspace.Document.Library, x => x.Caption == "Before the window opened");
+        Assert.Contains(t.Answers.Toasts, x => x == m.Strings["AssistantHandedOver"]);
+        var project = await Pump(Call(client, "get_project"));
+        Assert.Equal("attached", (string)project["mode"]!);
+        Assert.True(session.Forwarding);
+        var second = m.Workspace.Document.Library[1].Id.Value.ToString();
+        await Pump(Call(client, "set_caption", new { id = second, caption = "After the window opened" }));
+        Assert.Contains(m.Workspace.Document.Library, x => x.Caption == "After the window opened");
+        Assert.Equal("Undo: Assistant: Change photo details", m.UndoLabel);
+        await stop.CancelAsync();
+    }
+
     /// <summary>Runs the UI thread while a call that needs it is under way.</summary>
     private static async Task<T> Pump<T>(Task<T> call)
     {
@@ -191,7 +234,7 @@ public sealed partial class McpServerTests
         var reading = await (await Connect(host, readOnly: true, stop.Token)).ListToolsAsync();
         var all = await (await Connect(host, readOnly: false, stop.Token)).ListToolsAsync();
         Assert.Equal(ProjectServer.ToolNames(readOnly: true).Order(), reading.Select(x => x.Name).Order());
-        Assert.Equal(13, reading.Count);
+        Assert.Equal(14, reading.Count);
         Assert.Equal(ProjectServer.ToolNames().Order(), all.Select(x => x.Name).Order());
 
         // docs/mcp.md's tables and the guide's lists name exactly these tools.
@@ -201,6 +244,42 @@ public sealed partial class McpServerTests
         Assert.Equal(ProjectServer.ToolNames().Order(), tabled.Order());
         var guide = ProjectServer.Guide[ProjectServer.Guide.IndexOf("## Tools", StringComparison.Ordinal)..];
         Assert.Equal(ProjectServer.ToolNames().Order(), BacktickNames().Matches(guide).Select(x => x.Groups[1].Value).Where(n => n != "--read-only").Distinct().Order());
+        await stop.CancelAsync();
+    }
+
+    [Fact]
+    public async Task TheAssistantFiltersPagesAndLooksAtPhotosAsAContactSheet()
+    {
+        using var temp = new TempFolder();
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        var workspace = (await ProjectWorkspace.CreateAsync(temp.File("Odds and ends.jourfin"), "Odds and ends", StorageMode.Portable, new FixedClock(TestWindow.Now))).Value!;
+        using var cache = new MediaCache(Path.Combine(temp.Path, "cache"));
+        await Fill(workspace, cache, Path.Combine(temp.Path, "Camera"));
+        var ids = workspace.Document.Library.OrderBy(m => m.Name).Select(m => m.Id).ToList();
+        workspace.Execute(new UpdateMedia(ids[1], Rating: 4));
+        workspace.Execute(new UpdateMedia(ids[3], Rating: 5));
+        using var host = new HeadlessHost(workspace, cache, cache, TemplateCatalog.BuiltIn, _ => new FolderSource(), null);
+        var client = await Connect(host, readOnly: true, stop.Token);
+
+        // Taken 10:00 to 15:00 on 4 April: two in the morning, the rest in the afternoon.
+        Assert.Equal(2, (int)(await Call(client, "list_media", new { timeOfDay = "morning" }))["total"]!);
+        Assert.Equal(2, (int)(await Call(client, "list_media", new { minRating = 4 }))["total"]!);
+        Assert.Equal(6, (int)(await Call(client, "list_media", new { from = "2027-04-04", to = "2027-04-04", kind = "photo" }))["total"]!);
+        Assert.Equal(0, (int)(await Call(client, "list_media", new { withoutPlace = true }))["total"]!);
+        Assert.Equal(6, (int)(await Call(client, "list_media", new { provenance = "measured" }))["total"]!);
+        var page = await Call(client, "list_media", new { offset = 4, limit = 4 });
+        Assert.Equal(2, page["media"]!.AsArray().Count);
+        Assert.Null(page["next_offset"]);
+        Assert.Equal(4, (int)(await Call(client, "list_media", new { limit = 4 }))["next_offset"]!);
+
+        // Four photos as a sheet of 2 × 2 tiles of 256 pixels, and the legend says which is which.
+        var shown = await client.CallToolAsync("view_media", new Dictionary<string, object?> { ["ids"] = ids.Take(4).Select(i => i.Value.ToString()).ToArray() });
+        var sheet = Assert.Single(shown.Content.OfType<ImageContentBlock>());
+        using (var bitmap = SKBitmap.Decode(sheet.DecodedData.ToArray())) Assert.Equal(2 * 256 + 3 * 8, bitmap.Width);
+        var legend = JsonNode.Parse(Assert.Single(shown.Content.OfType<TextContentBlock>()).Text)!["tiles"]!.AsArray();
+        Assert.Equal(ids.Take(4).Select(i => i.Value.ToString()), legend.Select(t => (string)t!["id"]!));
+        var one = await client.CallToolAsync("view_media", new Dictionary<string, object?> { ["ids"] = new[] { ids[0].Value.ToString() } });
+        using (var bitmap = SKBitmap.Decode(Assert.Single(one.Content.OfType<ImageContentBlock>()).DecodedData.ToArray())) Assert.Equal(1024 + 2 * 8, bitmap.Width);
         await stop.CancelAsync();
     }
 

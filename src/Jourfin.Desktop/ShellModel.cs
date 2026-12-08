@@ -206,6 +206,8 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     public async Task OpenAsync(string path)
     {
         if (Workspace is not null) await CloseAsync();
+        // An assistant's headless server that holds the file hands it over and forwards its calls here from now on.
+        if (await Jourfin.Mcp.AssistantEndpoint.RequestReleaseAsync(path, Store.Root)) Interaction.Toast(Strings["AssistantHandedOver"]);
         var opened = await ProjectWorkspace.OpenAsync(path, Clock);
         if (!opened.Succeeded)
         {
@@ -223,7 +225,9 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
     private void Attach(ProjectWorkspace workspace)
     {
         workspace.Templates = Templates;
-        workspace.OpenFromServer = async (source, reference, cancellation) => ReaderFor(source) is Jourfin.Core.Abstractions.IServerSource server ? await server.OpenAsync(source, reference, cancellation) : null;
+        workspace.OpenFromServer = async (source, reference, cancellation) =>
+            Jourfin.Application.Media.ServerImport.Cached(Cache.Downloads, source, reference) is { } copy ? File.OpenRead(copy)
+            : ReaderFor(source) is Jourfin.Core.Abstractions.IServerSource server ? await server.OpenAsync(source, reference, cancellation) : null;
         Workspace = workspace;
         AttachTrips();
         Selection = null;
@@ -241,6 +245,7 @@ public sealed partial class ShellModel : ObservableObject, IDisposable
         });
         Remember();
         StartAssistants();
+        _ = CheckOriginalsAsync();
         Refresh();
     }
 

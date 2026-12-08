@@ -160,7 +160,8 @@ public sealed class ImmichSource(ISecretStore secrets, HttpMessageHandler? handl
         var place = string.Join(", ", new[] { x?.City, x?.Country }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var mediaType = a.OriginalMimeType ?? (a.Type == "VIDEO" ? "video/mp4" : "image/jpeg");
         var details = new SourceDetails(taken, wall, x?.Latitude, x?.Longitude, camera.Length == 0 ? null : camera, x?.ExifImageWidth ?? 0, x?.ExifImageHeight ?? 0,
-            string.Equals(x?.ProjectionType, "EQUIRECTANGULAR", StringComparison.OrdinalIgnoreCase), place.Length == 0 ? null : place, a.LivePhotoVideoId);
+            string.Equals(x?.ProjectionType, "EQUIRECTANGULAR", StringComparison.OrdinalIgnoreCase), place.Length == 0 ? null : place, a.LivePhotoVideoId,
+            x?.Rating is { } r ? Math.Clamp(r, 0, 5) : 0, a.IsFavorite);
         return new SourceEntry(a.Id, a.OriginalFileName, mediaType, x?.FileSizeInByte ?? 0, a.FileModifiedAt is { } m ? Instant.FromDateTimeOffset(m) : null, details);
     }
 
@@ -202,9 +203,9 @@ public sealed class ImmichSource(ISecretStore secrets, HttpMessageHandler? handl
 
     internal sealed record Asset(
         string Id, string Type, string OriginalFileName, string? OriginalMimeType, DateTimeOffset? FileCreatedAt, DateTimeOffset? FileModifiedAt,
-        DateTimeOffset? LocalDateTime, Exif? ExifInfo, string? LivePhotoVideoId, bool IsTrashed);
+        DateTimeOffset? LocalDateTime, Exif? ExifInfo, string? LivePhotoVideoId, bool IsTrashed, bool IsFavorite = false);
 
     internal sealed record Exif(
         DateTimeOffset? DateTimeOriginal, string? TimeZone, double? Latitude, double? Longitude, string? Make, string? Model,
-        int? ExifImageWidth, int? ExifImageHeight, long? FileSizeInByte, string? ProjectionType, string? City, string? State, string? Country);
+        int? ExifImageWidth, int? ExifImageHeight, long? FileSizeInByte, string? ProjectionType, string? City, string? State, string? Country, int? Rating = null);
 }

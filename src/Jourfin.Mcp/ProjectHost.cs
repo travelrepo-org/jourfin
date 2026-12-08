@@ -95,7 +95,9 @@ public sealed class HeadlessHost : IProjectHost, IDisposable
         workspace.Templates = templates;
         TemplatesBase = templates;
         Exports = new Exports(workspace, cache, decoder, templates);
-        workspace.OpenFromServer = async (source, reference, ct) => readers(source) is IServerSource server ? await server.OpenAsync(source, reference, ct) : null;
+        workspace.OpenFromServer = async (source, reference, ct) =>
+            Jourfin.Application.Media.ServerImport.Cached(cache.Downloads, source, reference) is { } copy ? File.OpenRead(copy)
+            : readers(source) is IServerSource server ? await server.OpenAsync(source, reference, ct) : null;
     }
 
     private TemplateCatalog TemplatesBase { get; }
@@ -167,9 +169,28 @@ public sealed class HeadlessHost : IProjectHost, IDisposable
         if (workspace.Dirty) await workspace.SaveAsync();
     }
 
+    /// <summary>Whether the file was handed to a Jourfin window; this host serves nothing more.</summary>
+    public bool Released { get; private set; }
+
+    /// <summary>
+    /// Hands the file to a window that opens it (mcp.md §2): closes an open group of changes, saves what is not saved
+    /// and lets go of the file and its lock. Afterwards the server forwards every call to the window.
+    /// </summary>
+    public async Task ReleaseAsync()
+    {
+        if (Released) return;
+        batch?.Dispose();
+        batch = null;
+        if (workspace.Dirty && !workspace.ReadOnly) await workspace.SaveAsync();
+        Released = true;
+        Exports.Dispose();
+        workspace.Dispose();
+    }
+
     /// <inheritdoc />
     public void Dispose()
     {
+        if (Released) return;
         batch?.Dispose();
         Exports.Dispose();
         workspace.Dispose();

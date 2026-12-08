@@ -21,8 +21,17 @@ alt text through SkiaSharp's API.
   or less, and re-encoded. No original JPEG with its EXIF block is embedded, so no location leaves with a
   picture; "Remove location metadata" is therefore always on for PDFs.
 - Creation and modification time come from `OutputOptions.Timestamp`; the same inputs give the same bytes.
-- Without a structure tree, alt text and a tagged reading order are missing. The pages are drawn in slot
-  order, so text extraction reads them in that order.
+- The structure tree (gap round after T09): SkiaSharp 3.119 exposes no structure API, so `PdfTagging` adds
+  it in the same pass. While drawing, `PageRenderer` reports each element's box in the canvas's device space
+  with its role (photo: `Figure` with its description; text: `P`; map, shape, profile: decoration). The pass
+  then reads each page's content stream, follows its transforms (the stream's first transform takes Skia's
+  device space to the page), and puts marked content around every image drawn inside a photo's box
+  (`/Figure <</MCID n>> BDC … EMC`) and every text block that starts inside a text's box (`/P`); text inside a
+  map's box (its labels) becomes `/Artifact`. One structure element per element, in drawing order (the
+  page's reading order), with `/Alt` in UTF-16, under a `Document` element; the parent tree uses the key
+  Skia already gives each page (`/StructParents`); the catalog gets `/MarkInfo`, `/StructTreeRoot` and
+  `/DisplayDocTitle`. Content that matches no element stays unmarked, so this is a tagged PDF with
+  described figures, not a full PDF/UA file.
 
 ## Alternatives
 
@@ -32,8 +41,9 @@ alt text through SkiaSharp's API.
 
 ## Consequences
 
-- Tagged PDF (structure tree, alt text from `alt`) waits until SkiaSharp exposes Skia's
-  `SkPDF::StructureElementNode`, or until Jourfin writes the structure tree in `PdfWriter`.
+- Tagging is matched by geometry, not by Skia's own node ids. When SkiaSharp exposes Skia's
+  `SkPDF::StructureElementNode`, the pass can give way to it; full PDF/UA (every path marked as content or
+  artifact, checked by a validator such as veraPDF) is a roadmap item.
 - There is no PDF rasterizer in the stack, so the reference render of an exported book compares the pages
   `PageRenderer` draws for the export (`Jourfin.RenderTests`), and the PDF itself is checked structurally:
   cross-references, boxes, fonts, images without metadata (`PhotoBookTests`).

@@ -155,7 +155,9 @@ public sealed record SourceEntry(string SourceRef, string Name, string MediaType
 /// <param name="Panorama">Whether it is a 360° panorama.</param>
 /// <param name="Place">The server's place name, such as "Kyoto, Japan".</param>
 /// <param name="Linked">The reference of a linked item, such as a Live Photo's video.</param>
-public sealed record SourceDetails(Instant? Taken, LocalDateTime? Wall, double? Latitude, double? Longitude, string? Camera, int Width, int Height, bool Panorama, string? Place = null, string? Linked = null);
+/// <param name="Rating">Stars from 0 to 5 as the source keeps them; null when not known.</param>
+/// <param name="Favorite">Whether the server marks it as a favourite.</param>
+public sealed record SourceDetails(Instant? Taken, LocalDateTime? Wall, double? Latitude, double? Longitude, string? Camera, int Width, int Height, bool Panorama, string? Place = null, string? Linked = null, int? Rating = null, bool Favorite = false);
 
 /// <summary>What to ask a server for: albums and a time range, each optional; place is filtered on this computer.</summary>
 /// <param name="Albums">Album ids, or none for the whole library.</param>

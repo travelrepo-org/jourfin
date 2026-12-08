@@ -35,10 +35,14 @@ works in one of two modes, chosen at start and re-evaluated while it runs:
   validated, applied, shown immediately, added to undo history with the label "Assistant: …", and the
   result goes back. The app saves when the user saves, or on the assistant's `save` tool.
 - **Headless**: nobody has the file open. The server loads it, applies commands in memory and saves
-  atomically after each writing tool call (or batches with `begin_changes`/`end_changes`). If a Jourfin
-  window opens the file meanwhile, the app sees the server's lock file and connects to the server, which
-  flushes and hands the document over; the server then switches to attached mode. The user sees a short
-  notice ("An assistant is working on this project").
+  atomically after each writing tool call (or batches with `begin_changes`/`end_changes`). While it holds
+  the file it offers a release endpoint (`<data>/assistants/<hash>.holder.json`, a pipe and a token, readable
+  only by the person). If a Jourfin window opens the file meanwhile, the window asks for it: the server closes
+  an open group of changes, saves, lets go of the file and its lock, and answers; the window then opens the
+  file with write access and its own endpoint, and the server forwards every further tool call there, so
+  the assistant keeps its session and its changes show and undo in the window. The person sees a short
+  notice ("An assistant was working on this file; it continues here"). A card left by a server that ended
+  without removing it is ignored and deleted.
 
 Either way, the assistant never sees the difference except for the `mode` field in `get_project`.
 
@@ -51,9 +55,10 @@ Reading:
 | `read_guide` | The agent guide (`skills/jourfin/SKILL.md`): concepts, units, templates, how to work well. |
 | `get_project` | Title, linked trips, sources, cameras with clock basis, counts, outputs (productions) by kind, problems, unsaved changes, mode. |
 | `get_timeline` | Days with schedule items, track coverage, photo counts, unplaced photos, provenance summary. |
-| `list_media` | Library media with id, time, place name, provenance, rating, tags, caption, chapters and pages that use it; filters by day, chapter, place and radius, camera, text, unused. |
-| `search_sources` | The source catalogue (not yet imported) with the import browser's filters: date range, place and radius, camera, source, kind, suggested-for-trip. |
-| `get_media` | One item in full, including suggestion reasons and near-duplicates. |
+| `list_media` | Library media with id, time, place, provenance, rating, tags, caption, chapters and pages that use it; filters by day or date range, chapter, place and radius, camera, text, unused, minimum rating, kind (photo, video, 360, live), without time or place, time of day, provenance; paged with `offset` and `limit`. |
+| `search_sources` | The source catalogue (not yet imported) with the import browser's filters: date range, place and radius, camera, source, kind, minimum stars, suggested-for-trip; best first (with reasons) or by time. |
+| `get_media` | One item in full, including suggestion reasons. |
+| `view_media` | Pictures of library items from the local thumbnails: one large, or up to 16 as a contact sheet labelled by number and id. Nothing is downloaded. |
 | `get_storyboard` | Chapters with chosen and candidate media. |
 | `list_templates` | Templates by kind with parameters and supported aspects. |
 | `get_production` | A production with its pages, elements and bindings. |
@@ -96,6 +101,10 @@ headless. Not yet: the hand-over when a window opens a file a headless server ho
 read-only meanwhile), and the notice in the window.
 
 ## 4. Safety
+
+- The library is the assistant's pool. The server never searches a server source (Immich and later ones)
+  itself: `search_sources` answers from the catalogue the person filled by browsing in Jourfin, and from
+  folder sources. Sources the person follows bring new items into the library by themselves (ROADMAP 0.6).
 
 - Every change goes through `Jourfin.Application`'s command bus: the same validation as the UI.
 - The server reaches only the project file it was started with and the paths explicitly passed to

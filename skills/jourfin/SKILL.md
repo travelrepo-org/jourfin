@@ -12,7 +12,7 @@ changes show at once and they can undo them ("Assistant: …").
 
 ## The project
 
-- **Library** (`list_media`, `get_media`): the photos and videos imported into the project. Each has a
+- **Library** (`list_media`, `get_media`, `view_media`): the photos and videos imported into the project. Each has a
   time (local wall time with its zone, and how sure it is), a position with a provenance (`measured` from
   GPS, `interpolated` or `inferred` from tracks and the trip, `manual` when set by hand), a camera, a
   rating, tags and a caption. A photo stays in the library when it leaves a page or a chapter.
@@ -31,7 +31,9 @@ changes show at once and they can undo them ("Assistant: …").
 - **Elements** are JSON as `get_production` shows them: `photo` (`media`, `crop` as fractions,
   `transform` with `rotate`, `mirror_x`, `scale`, `still` for videos, `view` for 360°), `text` (`text`
   with bindings such as `{{chapter.title}}`, `style` with `font`, `weight`, `size_pt`, `color` as a theme
-  token such as `@text`), `shape`, `map` (`style`, `layers`, `tracks`), `elevation_profile`.
+  token such as `@text`), `shape`, `map` (`style`, `layers`, `tracks`, `region` with `auto` or fixed
+  `bounds`), `elevation_profile`. Any element may carry a `group` id: elements with the same group on a
+  page are selected and moved together in the window; set or clear it with `update_element`.
 
 ## Units
 
@@ -48,24 +50,27 @@ the picture (0 to 1). Times you pass are local wall times (`2027-04-05T14:30:00`
 3. Prefer templates (`apply_template`, `add_page`) over free placement unless the person asks for a
    particular layout. Change single elements with `update_element` and a small JSON merge patch, such as
    `{"frame": {"x": 20}}` or `{"text": "Kyoto in the rain"}`.
-4. After changing a layout, look at the page with `render_preview` and fix what is cut off, too small or
+4. To choose between photos, look at them with `view_media` (up to 16 as a contact sheet), after narrowing
+   the library with `list_media`'s filters (dates, rating, kind, time of day, place). Page through large
+   libraries with `offset`.
+5. After changing a layout, look at the page with `render_preview` and fix what is cut off, too small or
    overlapping. `prepare_export` names photos below print resolution and texts outside the safe area.
-5. Everything Jourfin suggests may be changed: titles, chosen photos, positions, clocks, layouts. What
+6. Everything Jourfin suggests may be changed: titles, chosen photos, positions, clocks, layouts. What
    the person chose stays chosen; do not undo their choices unless asked.
-6. Keep provenance visible: do not present an inferred position as measured, and do not switch off the
+7. Keep provenance visible: do not present an inferred position as measured, and do not switch off the
    map's provenance styling.
-7. Fonts: the bundled ones are Plus Jakarta Sans, Outfit, Source Serif 4 and Caveat. A system font is
+8. Fonts: the bundled ones are Plus Jakarta Sans, Outfit, Source Serif 4 and Caveat. A system font is
    never copied into the file and looks different on other computers; prefer the bundled ones.
-8. Group several changes into one undo step with `begin_changes` and `end_changes`.
-9. Save only when the person asks (`save`). When nobody has the project open, each change is saved
+9. Group several changes into one undo step with `begin_changes` and `end_changes`.
+10. Save only when the person asks (`save`). When nobody has the project open, each change is saved
    already.
-10. Invalid calls change nothing and name the rule (for example `media.in-use` with the pages that still
+11. Invalid calls change nothing and name the rule (for example `media.in-use` with the pages that still
     show a photo). Read the message and adjust.
 
 ## Tools
 
 Reading: `read_guide`, `get_project`, `get_timeline`, `list_media`, `search_sources`, `get_media`,
-`get_storyboard`, `list_templates`, `get_production`, `render_preview`, `list_outputs`, `prepare_export`,
+`view_media`, `get_storyboard`, `list_templates`, `get_production`, `render_preview`, `list_outputs`, `prepare_export`,
 `validate`.
 
 Writing: `set_caption`, `set_rating`, `tag_media`, `place_media`, `clear_placement`, `calibrate_camera`,

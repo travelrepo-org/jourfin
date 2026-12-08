@@ -226,36 +226,99 @@ internal sealed class ProjectTools(IProjectHost host, bool readOnly)
     });
 
     [McpServerTool(Name = "list_media", Title = "List library media", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Media in the library with time, place, provenance, rating, tags, caption, chapters and the pages that use them. Filters combine.")]
+    [Description("Media in the library with time, place, provenance, rating, tags, caption, chapters and the pages that use them. Filters combine; page through with offset and limit.")]
     public Task<string> ListMedia(
         [Description("A day, yyyy-mm-dd, where the trip was that day.")] string? day = null,
-        [Description("A chapter id: its chosen photos.")] string? chapter = null,
+        [Description("From this day on, yyyy-mm-dd.")] string? from = null,
+        [Description("Up to and including this day, yyyy-mm-dd.")] string? to = null,
+        [Description("A chapter id: its chosen photos, in order.")] string? chapter = null,
         [Description("Text in the name, caption or tags.")] string? text = null,
         [Description("Only this camera.")] string? camera = null,
         [Description("Only media no page uses.")] bool unused = false,
+        [Description("At least this rating, 1 to 5.")] int? minRating = null,
+        [Description("photo, video, 360 or live (a photo with its clip).")] string? kind = null,
+        [Description("Only media without a time.")] bool withoutTime = false,
+        [Description("Only media without a place.")] bool withoutPlace = false,
+        [Description("morning (5–12), afternoon (12–17), evening (17–21) or night, local time.")] string? timeOfDay = null,
+        [Description("Only positions known this way: measured, interpolated, inferred or manual.")] string? provenance = null,
         [Description("Near this latitude, with longitude and radius.")] double? lat = null,
         [Description("Near this longitude.")] double? lon = null,
         [Description("Radius in km around lat/lon (default 5).")] double radiusKm = 5,
-        [Description("At most this many (default 200).")] int limit = 200) => Run(() =>
+        [Description("Skip this many (for paging).")] int offset = 0,
+        [Description("At most this many (default 200, at most 2000).")] int limit = 200) => Run(() =>
     {
         IEnumerable<MediaItem> found = D.Library;
-        if (day is { Length: > 0 })
-        {
-            var date = LocalDatePattern.Iso.Parse(day).GetValueOrThrow();
-            found = found.Where(m => m.Taken?.Instant is { } at && Zones.DateOf(at) == date);
-        }
+        var zones = Zones;
+        LocalDate? Date(string? text) => text is { Length: > 0 } ? LocalDatePattern.Iso.Parse(text).GetValueOrThrow() : null;
+        LocalDate? DayOf(MediaItem m) => m.Taken?.Instant is { } at ? zones.DateOf(at) : m.Taken?.Wall?.Date;
+        if (Date(day) is { } one) found = found.Where(m => DayOf(m) == one);
+        if (Date(from) is { } first) found = found.Where(m => DayOf(m) is { } d && d >= first);
+        if (Date(to) is { } last) found = found.Where(m => DayOf(m) is { } d && d <= last);
         if (chapter is { Length: > 0 })
         {
-            var chosen = Chapter(chapter).Media.Value;
-            found = chosen.Select(id => D.Library.First(m => m.Id == id));
+            var chosen = Chapter(chapter).Media.Value.ToList();
+            found = found.Where(m => chosen.Contains(m.Id)).OrderBy(m => chosen.IndexOf(m.Id));
         }
         if (text is { Length: > 0 }) found = found.Where(m => (m.Name + " " + m.Caption + " " + string.Join(" ", m.Tags)).Contains(text, StringComparison.OrdinalIgnoreCase));
         if (camera is { Length: > 0 }) found = found.Where(m => m.Camera == camera);
         if (unused) found = found.Where(m => D.UsedIn(m.Id).Count == 0);
+        if (minRating is { } rating) found = found.Where(m => m.Rating >= rating);
+        found = kind switch
+        {
+            null or "" => found,
+            "photo" => found.Where(m => m.Kind == MediaKind.Photo),
+            "video" => found.Where(m => m.Kind == MediaKind.Video),
+            "360" => found.Where(m => m.Projection.Value == Projection.Equirectangular),
+            "live" => found.Where(m => m.Motion is not null),
+            _ => throw new ProjectToolException("argument.kind", "kind is photo, video, 360 or live."),
+        };
+        if (withoutTime) found = found.Where(m => m.Taken?.Instant is null);
+        if (withoutPlace) found = found.Where(m => m.Position is null);
+        if (timeOfDay is { Length: > 0 })
+        {
+            (int From, int To) hours = timeOfDay switch
+            {
+                "morning" => (5, 12),
+                "afternoon" => (12, 17),
+                "evening" => (17, 21),
+                "night" => (21, 29),
+                _ => throw new ProjectToolException("argument.time-of-day", "timeOfDay is morning, afternoon, evening or night."),
+            };
+            found = found.Where(m => (m.Taken?.Instant is { } at ? zones.Local(at).Hour : m.Taken?.Wall?.Hour) is { } h && (h >= hours.From && h < hours.To || h + 24 >= hours.From && h + 24 < hours.To));
+        }
+        if (provenance is { Length: > 0 }) found = found.Where(m => m.Position is { } p && p.Provenance.ToString().Equals(provenance, StringComparison.OrdinalIgnoreCase));
         if (lat is { } a && lon is { } b) found = found.Where(m => m.Position is { } p && Geodesy.DistanceKm(new GeoPoint(a, b), new GeoPoint(p.Latitude, p.Longitude)) <= radiusKm);
         var list = found.ToList();
-        return new JsonObject { ["total"] = list.Count, ["media"] = new JsonArray([.. list.Take(Math.Clamp(limit, 1, 2000)).Select(m => (JsonNode)MediaJson(m))]) };
+        var skip = Math.Max(0, offset);
+        var take = Math.Clamp(limit, 1, 2000);
+        return new JsonObject
+        {
+            ["total"] = list.Count,
+            ["offset"] = skip,
+            ["next_offset"] = skip + take < list.Count ? skip + take : null,
+            ["media"] = new JsonArray([.. list.Skip(skip).Take(take).Select(m => (JsonNode)MediaJson(m))]),
+        };
     });
+
+    [McpServerTool(Name = "view_media", Title = "Look at photos", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Shows library photos as pictures: one large, or up to 16 as a contact sheet with each tile labelled by its number and the start of its id. From the thumbnails on this computer; nothing is downloaded.")]
+    public async Task<IEnumerable<ContentBlock>> ViewMedia([Description("Media ids, 1 to 16.")] string[] ids)
+    {
+        await gate.WaitAsync();
+        try
+        {
+            if (ids.Length is 0 or > 16) throw new ProjectToolException("argument.ids", "Give 1 to 16 media ids.");
+            var items = ids.Select(Media).ToList();
+            var png = ContactSheet.Render(items, item => host.Cache.HasThumbnail(item.Hash, 1024) ? host.Cache.ThumbnailPath(item.Hash, 1024)
+                : host.Cache.HasThumbnail(item.Hash, 256) ? host.Cache.ThumbnailPath(item.Hash, 256) : null);
+            var legend = new JsonArray([.. items.Select((m, i) => (JsonNode)new JsonObject { ["tile"] = i + 1, ["id"] = m.Id.Value.ToString(), ["name"] = m.Name, ["caption"] = m.Caption })]);
+            return [ImageContentBlock.FromBytes(png, "image/png"), new TextContentBlock { Text = new JsonObject { ["tiles"] = legend }.ToJsonString(Output) }];
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
 
     [McpServerTool(Name = "search_sources", Title = "Search the sources", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("What the project's sources have and the library does not, from the catalogue: by default suggested for the trip (its days, near its places). Scans folder sources first; server sources answer from what was last browsed in Jourfin.")]
@@ -268,6 +331,8 @@ internal sealed class ProjectTools(IProjectHost host, bool readOnly)
         [Description("Only this camera.")] string? camera = null,
         [Description("Only this source id.")] string? source = null,
         [Description("Use the trip's days and places (default true when there is a trip and no dates are given).")] bool? suggested = null,
+        [Description("Only items with at least this many stars (a favourite counts as five).")] int? minRating = null,
+        [Description("Order: best (stars, favourites, near the trip's places, bursts last; the default with suggested) or time.")] string? order = null,
         [Description("At most this many (default 200).")] int limit = 200) => Run(async () =>
     {
         var items = new List<CatalogItem>();
@@ -283,15 +348,21 @@ internal sealed class ProjectTools(IProjectHost host, bool readOnly)
         if (lat is { } a && lon is { } b) filter = filter with { Places = [(new GeoPoint(a, b), radiusKm)] };
         if (camera is { Length: > 0 }) filter = filter with { Camera = camera };
         if (source is { Length: > 0 }) filter = filter with { Source = Guid(source, "source") };
+        if (minRating is { } stars) filter = filter with { MinRating = Math.Clamp(stars, 0, 5) };
         var found = SourceCatalog.Filter(items, filter, D);
+        var best = order is null ? trip : order == "best";
+        var listed = best ? SourceCatalog.Rank(found, D) : [.. found.Select(i => (i, 0.0, (IReadOnlyList<string>)[]))];
         return new JsonObject
         {
             ["total"] = found.Count,
-            ["items"] = new JsonArray([.. found.Take(Math.Clamp(limit, 1, 2000)).Select(i => (JsonNode)new JsonObject
+            ["order"] = best ? "best" : "time",
+            ["items"] = new JsonArray([.. listed.Take(Math.Clamp(limit, 1, 2000)).Select(r => (JsonNode)new JsonObject
             {
-                ["source"] = i.Source.ToString(), ["ref"] = i.Ref, ["name"] = i.Name, ["video"] = i.IsVideo,
-                ["taken"] = i.Taken is { } t ? InstantPattern.ExtendedIso.Format(t) : i.Wall is { } w ? LocalDateTimePattern.ExtendedIso.Format(w) : null,
-                ["lat"] = i.Latitude, ["lon"] = i.Longitude, ["camera"] = i.Camera, ["place"] = i.Place,
+                ["source"] = r.Item1.Source.ToString(), ["ref"] = r.Item1.Ref, ["name"] = r.Item1.Name, ["video"] = r.Item1.IsVideo,
+                ["taken"] = r.Item1.Taken is { } t ? InstantPattern.ExtendedIso.Format(t) : r.Item1.Wall is { } w ? LocalDateTimePattern.ExtendedIso.Format(w) : null,
+                ["lat"] = r.Item1.Latitude, ["lon"] = r.Item1.Longitude, ["camera"] = r.Item1.Camera, ["place"] = r.Item1.Place,
+                ["rating"] = r.Item1.Rating, ["favorite"] = r.Item1.Favorite ? true : null,
+                ["reasons"] = r.Item3.Count == 0 ? null : new JsonArray([.. r.Item3.Select(x => (JsonNode)x)]),
             })]),
         };
     });
@@ -694,7 +765,7 @@ internal sealed class ProjectTools(IProjectHost host, bool readOnly)
         {
             var import = new MediaImport(w, host.Cache, host.Decoder);
             return host.ReaderFor(s) is IServerSource server
-                ? await ServerImport.ImportAsync(import, server, s, items, Path.Combine(Path.GetDirectoryName(host.Cache.ThumbnailPath(ContentHash.Sha256(new string('0', 64)), 256))!, "..", "..", "downloads"))
+                ? await ServerImport.ImportAsync(import, server, s, items, host.Cache.Downloads)
                 : await import.ImportAsync([.. items.Select(i => Path.Combine(s.Root!, i.Ref))], s.Id);
         });
         return new JsonObject { ["added"] = result.Added, ["duplicates"] = result.Duplicates, ["failed"] = new JsonArray([.. result.Failed.Select(f => (JsonNode)(f.Path + ": " + f.Reason))]) };

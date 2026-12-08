@@ -120,8 +120,10 @@ Tasks for this milestone: `docs/tasks/0.3/`.
 
 ## 0.6 Polish
 
-- Immich follow-ups (the source itself is in 0.3): noticing new photos in a chosen album, re-linking when the
-  server moves.
+- Following sources: a source can be followed, so what is new in it (an Immich album, a folder, a time range)
+  joins the library by itself when the project opens or on request, with a notice in the bell; what the person
+  removed does not come back. Every source kind can be followed, the ones of 1.x too (Nextcloud, Apple
+  Photos, and later OneDrive, Google Photos, iCloud). Immich re-linking when the server moves.
 - Routing opt-in (drawn parts and legs follow roads or paths).
 - Privacy options in exports (strip metadata, hide places, round coordinates).
 - Screenshot capture tool and README screenshots; user guide; macOS notarisation and Windows code
@@ -141,10 +143,14 @@ Tasks for this milestone: `docs/tasks/0.3/`.
 - Acceptance matrix like Jourfold's `V1_ACCEPTANCE_CRITERIA.md`: every documented behaviour verified on
   Windows, macOS, GNOME and KDE, Light and Dark, en and de.
 - Format 1.0 frozen; migration tests from every 0.x fixture.
+- Without a trip: from a folder of photos with no trip, no times and no GPS, a photo book and a photo
+  calendar are made and exported as PDF on Windows, macOS and Linux, in the person's order, with nothing
+  asking for a date or a place the photos do not have. A fixture and one reference PDF each hold it.
 
 ## 1.x, in rough order
 
-- Media sources: Nextcloud/WebDAV, then Apple Photos (macOS, with its people), then phone over USB (MTP).
+- Media sources: Nextcloud/WebDAV, then Apple Photos (macOS, with its people), then phone over USB (MTP);
+  OneDrive, Google Photos and iCloud as candidates. Each can be followed (0.6).
 - Map styles: more providers behind `IMapTileProvider` (a Protomaps PMTiles extract for offline regions,
   satellite imagery where printing is allowed); `relief` with hill shading from an opt-in elevation service or a bundled coarse raster.
 - People on photos through `IPeopleProvider`: Immich people, Apple Photos people.
@@ -156,6 +162,8 @@ Tasks for this milestone: `docs/tasks/0.3/`.
 - Writing the PDF back to the trip as a TravelRepo document; TravelRepo extension for tracks, so Jourfold
   can show the recorded route.
 - CMYK/ICC and PDF/X for print services.
+- Full PDF/UA: every drawn path marked as content or artifact, checked with a validator such as veraPDF
+  (the photo book is a tagged PDF with described figures since 0.3, ADR-006).
 - Audio ducking and per-chapter music in videos.
 
 ## Ideas, not scheduled

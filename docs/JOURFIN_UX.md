@@ -174,8 +174,13 @@ source, which no longer imports the whole folder) scans the folder sources into 
 cache with progress, showing what was known at once. Filters: "Suggested for the trip" (its days, within
 25 km of its places, what the library lacks; the default with a trip), dates, a trip place or all of them
 with a radius, camera, source, kind, and hiding what is imported. Everything that passes is selected at
-first; tiles toggle; "Import N" brings in the selection. Not yet: rating, a place from a map click,
-ranking within the suggestion.
+first; tiles toggle; "Import N" brings in the selection.
+
+Added in the gap round: a rating filter (favourites, or at least one to five stars; a server favourite
+counts as five), a small map below the place choice where a click (or Enter at the cross) picks a point to
+search around, and the order "Best first" (the default with a trip) or "By time". Best first ranks stars and
+favourites, nearness to a trip place, a known time and position, and puts the repeats of a burst (the same
+camera within three seconds) behind the first; each tile names why ("rated, near a trip place").
 
 ### Sources
 List of sources with health (reachable, items, last scan), add source (Folder, Immich; more via registry),
@@ -240,9 +245,18 @@ corner handle resizes. The inspector has every value as a number, the photo swap
 360° view, the text with its font, size, weight, alignment and bindings (shown as chips), and the map's
 style, layers and fit. The filmstrip opens, moves, duplicates and removes pages; "Change layout" and "Add
 page" open the template gallery filtered by the production's aspect; "Reset to template" puts moved
-elements back. Every change is one undo step and marks the page edited, so drafts keep it. Not yet: groups,
-spacing guides, dragging in the filmstrip and from the tray, map regions and 360° views by dragging on the
-element, system fonts in the chooser.
+elements back. Every change is one undo step and marks the page edited, so drafts keep it.
+
+Added in the gap round: Ctrl+G groups the selected elements, Ctrl+Shift+G ungroups; a click on a member
+selects its group (Ctrl+click picks one alone), and the group moves and scales as one box. Dragging snaps
+to edges and centres of the page and the other elements and to the same gap as between the two neighbours
+before it, and shows these as guides. The media tray above the filmstrip offers the chapter's unplaced
+photos, then the library's; a photo dragged onto a frame replaces its photo, onto the page it becomes a new
+one, and Enter or a click places the focused one. Pages are dragged in the filmstrip. Enter (or a double
+click) on a map adjusts its region in place (drag or arrows move, wheel or + and − zoom, 0 fits the content
+again), on a 360° photo its view (drag or arrows turn, wheel or + and − change the field of view). The font
+chooser lists the bundled fonts, the project's font files and this computer's fonts in groups, with "Add a
+font file…" below it.
 The canvas with the current page or spread at true aspect ratio; zoom and pan; rulers in mm or px; snap to
 grid, guides and other elements; smart spacing guides. Filmstrip below with page thumbnails, drag to
 reorder, add page from template gallery, duplicate, delete.

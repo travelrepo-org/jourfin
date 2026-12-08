@@ -60,8 +60,10 @@ written and reports `OutputProgress(page, pages)`. `OutputOptions` carries `Time
   paper (`spine_mm_per_page`).
 - Color: sRGB in v1, with a diagnostic noting that print services may convert. CMYK/ICC profiles are a
   roadmap item.
-- PDF tags: document title, language, alt text for photos from `alt`, reading order per page from slot
-  order. Fonts embedded (subset).
+- PDF tags: document title (shown as the window title), language, a structure tree with each photo as a
+  figure with its description (the element's `alt`, else the item's alt text, else its caption) and each
+  text as a paragraph, in drawing order, which is the page's reading order; map labels are marked as
+  decoration (ADR-006). Fonts embedded (subset).
 - Diagnostics: effective DPI per photo below 200 (warning) or 120 (error), text outside the safe area,
   missing fonts, inferred-position maps without provenance styling when the user disabled it (info).
 - Option: "Remove location metadata" (strips EXIF GPS from embedded images), "Screen version" (smaller,

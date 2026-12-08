@@ -20,7 +20,7 @@ namespace Jourfin.Desktop;
 public static class StoryboardView
 {
     private const double Thumb = 104;
-    private const string Format = "jourfin/storyboard-photo";
+    private const string Format = "jourfin-storyboard-photo";
 
     /// <summary>The toolbar's actions: rebuild with its options, a new chapter, and the first draft.</summary>
     public static Control Actions(MainWindow w)
