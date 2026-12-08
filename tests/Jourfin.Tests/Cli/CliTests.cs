@@ -202,7 +202,6 @@ public sealed class CliTests : IDisposable
     }
 
     [Theory]
-    [InlineData("--mcp", "0.4")]
     [InlineData("--from-trip", "0.2")]
     public void ReservedArgumentsSayWhenTheyCome(string argument, string version)
     {

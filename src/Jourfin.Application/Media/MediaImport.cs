@@ -103,8 +103,12 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache, F
     /// <param name="source">The source they belong to; "Added files" when null.</param>
     /// <param name="progress">Progress.</param>
     /// <param name="cancellation">Stops the import; what was read stays in the cache and continues next time.</param>
-    public async Task<ImportResult> ImportAsync(IEnumerable<string> paths, Id<MediaSource>? source = null, IProgress<ImportProgress>? progress = null, CancellationToken cancellation = default)
+    /// <param name="refs">For files downloaded from a server: the server's reference of each file, kept as its <c>source_ref</c>.</param>
+    /// <param name="pairs">Videos the source says belong to a photo (a Live Photo's video → the photo's file), paired whatever their length.</param>
+    public async Task<ImportResult> ImportAsync(IEnumerable<string> paths, Id<MediaSource>? source = null, IProgress<ImportProgress>? progress = null, CancellationToken cancellation = default,
+        IReadOnlyDictionary<string, string>? refs = null, IReadOnlyDictionary<string, string>? pairs = null)
     {
+        this.refs = refs;
         var document = workspace.Document;
         var target = source is { } s ? document.Sources.First(x => x.Id == s) : document.Sources.First(x => x.Kind == SourceKind.Added);
         var files = new List<string>();
@@ -145,7 +149,7 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache, F
             }
             progress?.Report(new ImportProgress(Interlocked.Increment(ref done), files.Count));
         });
-        PairLivePhotos(read, clips);
+        PairLivePhotos(read, clips, pairs);
 
         var added = new List<MediaItem>();
         var duplicates = 0;
@@ -207,6 +211,8 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache, F
     /// <summary>The longest a video next to a photo of the same name may be to count as its Live Photo clip.</summary>
     public static readonly Duration LivePhotoLimit = Duration.FromSeconds(5);
 
+    private IReadOnlyDictionary<string, string>? refs;
+
     private async Task<(MediaItem Item, string? Clip)> ReadAsync(string file, MediaSource source, CancellationToken cancellation)
     {
         var (mediaType, kind) = MediaTypes.Of(file)!.Value;
@@ -223,7 +229,7 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache, F
             Name = info.Name,
             MediaType = mediaType,
             Source = source.Id,
-            SourceRef = source.Root is { } root ? Path.GetRelativePath(root, file).Replace('\\', '/') : null,
+            SourceRef = refs?.GetValueOrDefault(file) ?? (source.Root is { } root ? Path.GetRelativePath(root, file).Replace('\\', '/') : null),
         };
         return kind == MediaKind.Video ? (await ReadVideoAsync(item, file, cancellation), null) : await ReadPhotoAsync(item, file, cancellation);
     }
@@ -307,8 +313,16 @@ public sealed class MediaImport(ProjectWorkspace workspace, IMediaCache cache, F
     /// An iPhone Live Photo is a photo and a short video of the same name in the same folder: the video becomes the
     /// photo's motion clip and no item of its own (VIDEO_AND_360.md §1).
     /// </summary>
-    private static void PairLivePhotos(ConcurrentDictionary<string, MediaItem> read, ConcurrentDictionary<ContentHash, string> clips)
+    private static void PairLivePhotos(ConcurrentDictionary<string, MediaItem> read, ConcurrentDictionary<ContentHash, string> clips, IReadOnlyDictionary<string, string>? pairs = null)
     {
+        foreach (var (videoFile, photoFile) in pairs ?? new Dictionary<string, string>())
+        {
+            if (!read.TryGetValue(Path.GetFullPath(videoFile), out var v) || !read.TryGetValue(Path.GetFullPath(photoFile), out var ph) || ph.Motion is not null) continue;
+            var length = v.Duration ?? Duration.Zero;
+            read[Path.GetFullPath(photoFile)] = ph with { Motion = new MotionClip(v.Hash, v.MediaType, length, Duration.FromMilliseconds(Math.Min(1500, length.TotalMilliseconds / 2))) };
+            clips[v.Hash] = Path.GetFullPath(videoFile);
+            read.TryRemove(Path.GetFullPath(videoFile), out _);
+        }
         var byStem = read.GroupBy(r => Path.Combine(Path.GetDirectoryName(r.Key)!, Path.GetFileNameWithoutExtension(r.Key)), StringComparer.OrdinalIgnoreCase);
         foreach (var group in byStem)
         {

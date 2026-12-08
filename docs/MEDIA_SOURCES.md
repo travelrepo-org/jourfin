@@ -66,6 +66,16 @@ Sources never write. They never contact anything the user has not configured. A 
 - Live Photos come with Immich's linked video asset and become one item with their clip, as from a folder.
 - Pinned API version; a health check reports version mismatches as a warning, not a failure.
 - Nothing is sent to the server but the queries and the asset ids requested. The source settings say so.
+- As built in 0.3 (T08): `Jourfin.Media.Immich.ImmichSource` against the Immich 2.x API (`server/version`,
+  `api-keys/me`, `albums`, `search/metadata` with `albumIds`, `takenAfter`, `takenBefore`,
+  `assets/<id>/thumbnail`, `assets/<id>/original`). The key is sent only in the `x-api-key` header and kept
+  in the operating system's secret store under `immich/<source id>` (Windows Credential Manager, the macOS
+  keychain, Linux Secret Service; for this session only where none is available). The rights checked are
+  `asset.read`, `asset.view`, `asset.download` and `album.read`. Albums and dates (widened by a day) go to the
+  server; places are filtered locally. Originals are downloaded only for imported items, into the local
+  cache, and keep the asset id as `source_ref`; in a linked project they are downloaded again when needed.
+  A Live Photo's linked video becomes the photo's clip. Positions from Immich's EXIF are `measured`; Immich
+  reports no derived positions through these calls.
 
 ## 4. Tracks
 

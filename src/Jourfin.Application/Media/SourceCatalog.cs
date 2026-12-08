@@ -25,8 +25,10 @@ namespace Jourfin.Application.Media;
 /// <param name="Width">Width in pixels.</param>
 /// <param name="Height">Height in pixels.</param>
 /// <param name="Panorama">Whether it is a 360° panorama.</param>
+/// <param name="Place">The server's place name, if it has one.</param>
+/// <param name="Linked">A linked item's reference, such as a Live Photo's video on a server.</param>
 public sealed record CatalogItem(Guid Source, string Ref, string Name, string MediaType, long Length, long Modified, Instant? Taken, LocalDateTime? Wall,
-    double? Latitude, double? Longitude, string? Camera, int Width, int Height, bool Panorama)
+    double? Latitude, double? Longitude, string? Camera, int Width, int Height, bool Panorama, string? Place = null, string? Linked = null)
 {
     /// <summary>Whether it is a video.</summary>
     public bool IsVideo => MediaType.StartsWith("video/", StringComparison.Ordinal);
@@ -83,12 +85,22 @@ public static class SourceCatalog
     /// <param name="store">The catalogue.</param>
     /// <param name="progress">Items read of how many.</param>
     /// <param name="cancellation">Stops it.</param>
-    public static async Task<IReadOnlyList<CatalogItem>> ScanAsync(MediaSource source, IMediaSource reader, ICatalogStore store, IProgress<ImportProgress>? progress = null, CancellationToken cancellation = default)
+    /// <param name="query">For a server: the albums and time to ask for. Items outside it stay in the catalogue.</param>
+    public static async Task<IReadOnlyList<CatalogItem>> ScanAsync(MediaSource source, IMediaSource reader, ICatalogStore store, IProgress<ImportProgress>? progress = null, CancellationToken cancellation = default, SourceQuery? query = null)
     {
         var id = source.Id.Value;
         var known = store.Catalog(id).ToDictionary(i => i.Ref, StringComparer.Ordinal);
         var entries = new List<SourceEntry>();
-        await foreach (var entry in reader.ListAsync(source, cancellation)) entries.Add(entry);
+        var server = reader as IServerSource;
+        await foreach (var entry in server is not null ? server.ListAsync(source, query ?? SourceQuery.All, cancellation) : reader.ListAsync(source, cancellation)) entries.Add(entry);
+        if (entries.Any(e => e.Details is not null))
+        {
+            // A server already knows the metadata: nothing is downloaded to catalogue it.
+            var listed = entries.Select(e => Item(id, e, e.Details!)).ToList();
+            store.PutCatalog(listed);
+            progress?.Report(new ImportProgress(listed.Count, listed.Count));
+            return listed;
+        }
         var changed = entries.Where(e => !known.TryGetValue(e.SourceRef, out var k) || k.Length != e.Length || k.Modified != (e.Modified?.ToUnixTimeTicks() ?? 0)).ToList();
         var read = new ConcurrentBag<CatalogItem>();
         var done = 0;
@@ -128,11 +140,14 @@ public static class SourceCatalog
             if (rest.Count > 0) lock (store) store.PutCatalog(rest);
         }
         var present = entries.Select(e => e.SourceRef).ToHashSet(StringComparer.Ordinal);
-        var gone = known.Keys.Where(k => !present.Contains(k)).ToList();
+        var gone = server is not null ? [] : known.Keys.Where(k => !present.Contains(k)).ToList();
         if (gone.Count > 0) store.DropCatalog(id, gone);
         var fresh = read.ToDictionary(i => i.Ref, StringComparer.Ordinal);
         return [.. entries.Select(e => fresh.TryGetValue(e.SourceRef, out var f) ? f : known[e.SourceRef])];
     }
+
+    private static CatalogItem Item(Guid source, SourceEntry e, SourceDetails d) =>
+        new(source, e.SourceRef, e.Name, e.MediaType, e.Length, e.Modified?.ToUnixTimeTicks() ?? 0, d.Taken, d.Wall, d.Latitude, d.Longitude, d.Camera, d.Width, d.Height, d.Panorama, d.Place, d.Linked);
 
     /// <summary>The items that pass a filter, by time where there is one, else by name.</summary>
     /// <param name="items">The catalogue.</param>

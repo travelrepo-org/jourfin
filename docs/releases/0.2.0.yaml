@@ -8,17 +8,17 @@ highlights:
     de: "Ein Projekt sammelt jetzt, was eine Reise hinterlassen hat: Fotos und Videos aus Ordnern, die Reise aus Jourfold mit ihren Tagen, Orten und Fahrten, und Aufzeichnungen aus GPX, FIT, TCX, KML, GeoJSON, Dawarich, OwnTracks und dem Google-Standortverlauf."
   - icon: route
     en: "The track editor turns recordings into the route you want: join a pile of one-minute files, cut out the bus ride, trim the lunch break, draw a late start along your photos or add a flight, and watch distance and height change as you go. The recordings themselves never change."
-    de: "Der Track-Editor macht aus Aufzeichnungen die Route, die Sie wollen: einen Stapel Minutendateien verbinden, die Busfahrt herausschneiden, die Mittagspause herausnehmen, einen verspäteten Start entlang Ihrer Fotos nachzeichnen oder einen Flug ergänzen, und dabei sehen, wie sich Strecke und Höhe ändern. Die Aufzeichnungen selbst bleiben unverändert."
+    de: "Der Track-Editor macht aus Aufzeichnungen die Route, die du willst: einen Stapel Minutendateien verbinden, die Busfahrt herausschneiden, die Mittagspause herausnehmen, einen verspäteten Start entlang deiner Fotos nachzeichnen oder einen Flug ergänzen, und dabei sehen, wie sich Strecke und Höhe ändern. Die Aufzeichnungen selbst bleiben unverändert."
   - icon: chart-gantt
     en: "Every photo gets its place: Jourfin finds a camera that stayed on home time and corrects it, puts photos without GPS on the track or at the planned place, and shows the trip day by day on the Timeline and as a whole on the map."
     de: "Jedes Foto bekommt seinen Ort: Jourfin findet eine Kamera, die auf der Heimatzeit geblieben ist, und korrigiert sie, setzt Fotos ohne GPS auf den Track oder an den geplanten Ort und zeigt die Reise Tag für Tag in der Zeitleiste und als Ganzes auf der Karte."
 changes:
   - en: "A linked trip follows new versions from Jourfold within seconds, or waits until you update it; the Trips page says when the trip folder is missing."
-    de: "Eine verknüpfte Reise folgt neuen Versionen aus Jourfold binnen Sekunden oder wartet, bis Sie sie aktualisieren; die Seite Reisen sagt, wenn der Reiseordner fehlt."
+    de: "Eine verknüpfte Reise folgt neuen Versionen aus Jourfold binnen Sekunden oder wartet, bis du sie aktualisierst; die Seite Reisen sagt, wenn der Reiseordner fehlt."
   - en: "Videos get a poster frame, motion photos and Live Photos keep their clip, and 360° photos are recognised."
     de: "Videos bekommen ein Titelbild, Bewegungsfotos und Live Photos behalten ihren Clip, und 360°-Fotos werden erkannt."
   - en: "Maps work offline everywhere. A detailed OpenStreetMap background for the editors comes only when you turn it on, and the switch says what is sent and to whom."
-    de: "Karten funktionieren überall offline. Ein detaillierter OpenStreetMap-Hintergrund für die Editoren kommt nur, wenn Sie ihn einschalten, und der Schalter sagt, was an wen gesendet wird."
+    de: "Karten funktionieren überall offline. Ein detaillierter OpenStreetMap-Hintergrund für die Editoren kommt nur, wenn du ihn einschaltest, und der Schalter sagt, was an wen gesendet wird."
   - en: "The same walk recorded by a watch and a phone is noticed: the more precise recording is used and the other kept as a reference."
     de: "Derselbe Weg, von Uhr und Telefon aufgezeichnet, wird erkannt: Die genauere Aufzeichnung wird verwendet, die andere als Referenz behalten."
   - en: "Long histories such as Google location history are imported only for the days you choose, each day cut in the time zone the trip was in that day; the history file itself never enters the project."

@@ -122,8 +122,55 @@ public sealed partial class Dialogs
                 if (!same) suggested.IsChecked = false;
             }
             busy = false;
+            var before = browser.Filter;
             browser.Apply(Read(), suggested.IsChecked == true);
+            // A server is asked again when the dates change; folders are filtered here.
+            if (browser.HasServer && (before.From != browser.Filter.From || before.To != browser.Filter.To)) _ = Rescan();
+            else Show();
+        }
+        async Task Rescan()
+        {
+            bar.IsVisible = true;
+            bar.IsIndeterminate = true;
+            status.Text = s["CatalogAsking"];
+            try
+            {
+                await browser.ScanAsync(null, stop.Token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            bar.IsVisible = false;
+            Problems();
             Show();
+        }
+        var problems = Ui.V(4);
+        void Problems()
+        {
+            problems.Children.Clear();
+            foreach (var key in browser.Problems.Distinct()) problems.Children.Add(Ui.H(6, Ui.Icon("triangle-alert", 14, "Warning"), Ui.Text(s[key], "caption").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 190; })));
+        }
+        var albums = Ui.V(4);
+        void Albums()
+        {
+            albums.Children.Clear();
+            foreach (var (sourceId, list) in browser.Albums)
+            {
+                if (browser.Albums.Count > 1) albums.Children.Add(Ui.Text(browser.Sources.First(x => x.Id.Value == sourceId).Name ?? "Immich", "label"));
+                foreach (var album in list)
+                {
+                    var box = new CheckBox { Content = Ui.Text(s.Format("AlbumCount", album.Name, album.Count)).Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 170; }), IsChecked = browser.ChosenAlbums.Contains(album.Id) };
+                    AutomationProperties.SetName(box, album.Name);
+                    box.IsCheckedChanged += (_, _) =>
+                    {
+                        if (box.IsChecked == true) browser.ChosenAlbums.Add(album.Id);
+                        else browser.ChosenAlbums.Remove(album.Id);
+                        _ = Rescan();
+                    };
+                    albums.Children.Add(box);
+                }
+            }
+            if (albums.Children.Count > 0) albums.Children.Insert(0, Ui.Text(s["AlbumsHint"], "caption").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 190; }));
         }
         suggested.IsCheckedChanged += (_, _) => Changed(fromSuggested: true);
         from.SelectedDateChanged += (_, _) => Changed();
@@ -142,6 +189,8 @@ public sealed partial class Dialogs
 
         var filters = Ui.V(10,
             project.TripSnapshots.Count > 0 ? Ui.Columns("*,Auto", Ui.V(2, Ui.Text(s["SuggestedForTrip"], "title"), Ui.Text(s["SuggestedForTripHint"], "caption").Also(t => { t.TextWrapping = TextWrapping.Wrap; t.MaxWidth = 170; })), suggested) : null,
+            problems,
+            browser.HasServer ? Ui.Field(s["Albums"], albums) : null,
             Ui.Field(s["RangeFrom"], from), Ui.Field(s["RangeTo"], to),
             Ui.Field(s["Place"], place), Ui.Field(s["RadiusKm"], radius),
             Ui.Field(s["Camera"], camera), Ui.Field(s["Source"], source), Ui.Field(s["Kind"], kind),
@@ -172,6 +221,8 @@ public sealed partial class Dialogs
             {
             }
             bar.IsVisible = false;
+            Albums();
+            Problems();
             Show();
         };
         var result = await sheet.ShowDialog<bool>(owner);

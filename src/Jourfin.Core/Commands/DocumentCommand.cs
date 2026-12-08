@@ -117,6 +117,8 @@ public sealed record Applied(Project Document, DocumentCommand Inverse, ValueLis
 [JsonDerivedType(typeof(SplitChapter), "split_chapter")]
 [JsonDerivedType(typeof(ConfirmChapter), "confirm_chapter")]
 [JsonDerivedType(typeof(SetProductionPages), "set_production_pages")]
+[JsonDerivedType(typeof(UpdateMedia), "update_media")]
+[JsonDerivedType(typeof(UpdateProduction), "update_production")]
 [JsonDerivedType(typeof(SetStill), "set_still")]
 [JsonDerivedType(typeof(SetView), "set_view")]
 [JsonDerivedType(typeof(SetInitialView), "set_initial_view")]

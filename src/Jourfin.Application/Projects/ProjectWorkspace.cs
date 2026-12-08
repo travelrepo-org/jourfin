@@ -201,13 +201,31 @@ public sealed class ProjectWorkspace : IDisposable
     {
         if (assetFiles.TryGetValue(item.Hash, out var file) && File.Exists(file)) return File.OpenRead(file);
         if (item.Stored == StoredForm.Original && File.Exists(Path) && ProjectFile.OpenAsset(Path, item.Hash) is { } stored) return stored;
-        if (Document.Sources.FirstOrDefault(s => s.Id == item.Source) is { Root: { } root } && item.SourceRef is { } relative)
+        if (Document.Sources.FirstOrDefault(s => s.Id == item.Source) is { } source && item.SourceRef is { } relative)
         {
-            var path = System.IO.Path.GetFullPath(System.IO.Path.Combine(root, relative));
-            if (File.Exists(path)) return File.OpenRead(path);
+            if (source.Root is { } root)
+            {
+                var path = System.IO.Path.GetFullPath(System.IO.Path.Combine(root, relative));
+                if (File.Exists(path)) return File.OpenRead(path);
+            }
+            else if (OpenFromServer is { } open)
+            {
+                // A linked item on a server: its original is downloaded when it is needed, such as for print.
+                try
+                {
+                    return open(source, relative, cancellation).GetAwaiter().GetResult();
+                }
+                catch (Exception e) when (e is HttpRequestException or IOException or UnauthorizedAccessException)
+                {
+                    return null;
+                }
+            }
         }
         return null;
     }, cancellation);
+
+    /// <summary>Opens an original on a server source (Immich) by its reference; set by the host, null without servers.</summary>
+    public Func<MediaSource, string, CancellationToken, Task<Stream?>>? OpenFromServer { get; set; }
 
     /// <summary>Opens an asset by its hash: registered just now, or stored in the project file. Null when it is in neither.</summary>
     /// <param name="hash">The asset's hash.</param>

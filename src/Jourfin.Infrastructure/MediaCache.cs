@@ -30,6 +30,17 @@ public sealed class MediaCache : IMediaCache, Jourfin.Application.Media.ICatalog
                 modified INTEGER NOT NULL, taken INTEGER, wall TEXT, lat REAL, lon REAL, camera TEXT, width INTEGER NOT NULL, height INTEGER NOT NULL,
                 panorama INTEGER NOT NULL, PRIMARY KEY (source, ref));
             """);
+        // Columns added in 0.3 for server sources; a cache from before gets them empty.
+        foreach (var column in new[] { "place TEXT", "linked TEXT" })
+        {
+            try
+            {
+                Run($"ALTER TABLE catalog ADD COLUMN {column}");
+            }
+            catch (SqliteException)
+            {
+            }
+        }
     }
 
     /// <summary>The cache folder.</summary>
@@ -176,7 +187,7 @@ public sealed class MediaCache : IMediaCache, Jourfin.Application.Media.ICatalog
         lock (gate)
         {
             using var c = db.CreateCommand();
-            c.CommandText = "SELECT ref, name, type, length, modified, taken, wall, lat, lon, camera, width, height, panorama FROM catalog WHERE source = $s";
+            c.CommandText = "SELECT ref, name, type, length, modified, taken, wall, lat, lon, camera, width, height, panorama, place, linked FROM catalog WHERE source = $s";
             c.Parameters.AddWithValue("$s", source.ToString("D"));
             using var r = c.ExecuteReader();
             var items = new List<Jourfin.Application.Media.CatalogItem>();
@@ -186,7 +197,7 @@ public sealed class MediaCache : IMediaCache, Jourfin.Application.Media.ICatalog
                 items.Add(new Jourfin.Application.Media.CatalogItem(source, r.GetString(0), r.GetString(1), r.GetString(2), r.GetInt64(3), r.GetInt64(4),
                     r.IsDBNull(5) ? null : NodaTime.Instant.FromUnixTimeTicks(r.GetInt64(5)), wall,
                     r.IsDBNull(7) ? null : r.GetDouble(7), r.IsDBNull(8) ? null : r.GetDouble(8), r.IsDBNull(9) ? null : r.GetString(9),
-                    r.GetInt32(10), r.GetInt32(11), r.GetInt32(12) != 0));
+                    r.GetInt32(10), r.GetInt32(11), r.GetInt32(12) != 0, r.IsDBNull(13) ? null : r.GetString(13), r.IsDBNull(14) ? null : r.GetString(14)));
             }
             return items;
         }
@@ -201,10 +212,10 @@ public sealed class MediaCache : IMediaCache, Jourfin.Application.Media.ICatalog
             using var c = db.CreateCommand();
             c.Transaction = t;
             c.CommandText = """
-                INSERT OR REPLACE INTO catalog (source, ref, name, type, length, modified, taken, wall, lat, lon, camera, width, height, panorama)
-                VALUES ($s, $r, $n, $t, $l, $m, $tk, $w, $la, $lo, $c, $wi, $h, $p)
+                INSERT OR REPLACE INTO catalog (source, ref, name, type, length, modified, taken, wall, lat, lon, camera, width, height, panorama, place, linked)
+                VALUES ($s, $r, $n, $t, $l, $m, $tk, $w, $la, $lo, $c, $wi, $h, $p, $pl, $li)
                 """;
-            foreach (var name in new[] { "$s", "$r", "$n", "$t", "$l", "$m", "$tk", "$w", "$la", "$lo", "$c", "$wi", "$h", "$p" }) c.Parameters.Add(new SqliteParameter { ParameterName = name });
+            foreach (var name in new[] { "$s", "$r", "$n", "$t", "$l", "$m", "$tk", "$w", "$la", "$lo", "$c", "$wi", "$h", "$p", "$pl", "$li" }) c.Parameters.Add(new SqliteParameter { ParameterName = name });
             foreach (var i in items)
             {
                 object Db(object? v) => v ?? DBNull.Value;
@@ -222,6 +233,8 @@ public sealed class MediaCache : IMediaCache, Jourfin.Application.Media.ICatalog
                 c.Parameters["$wi"].Value = i.Width;
                 c.Parameters["$h"].Value = i.Height;
                 c.Parameters["$p"].Value = i.Panorama ? 1 : 0;
+                c.Parameters["$pl"].Value = Db(i.Place);
+                c.Parameters["$li"].Value = Db(i.Linked);
                 c.ExecuteNonQuery();
             }
             t.Commit();

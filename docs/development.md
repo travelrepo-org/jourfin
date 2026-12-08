@@ -38,7 +38,8 @@ produces empty assemblies; the roadmap's 0.1 milestone fills them.
 | `jourfin export <file> [--production <title>] [--output <pdf>] [--screen] [--crop-marks] [--dpi <n>] [--force] [--json]` | Exports a production through the output registry: `Prepare`'s problems first, errors stop it (exit 1) unless `--force`; writes the book and, with a cover preset, `<name>-cover.pdf` |
 | `jourfin template validate <folder> [--json]`, `jourfin template preview <folder>` | Checks a template package; writes its gallery preview |
 | `jourfin --version`, `jourfin --help` | Version with commit; help in the language of `--lang` |
-| `--mcp <file>`, `--from-trip <folder>` | Reserved; exit 2 saying the version they come in (0.4, 0.2) |
+| `--mcp <file> [--read-only]` | The MCP server for AI assistants on standard input and output (docs/mcp.md): attached to the window that has the file open, else headless |
+| `--from-trip <folder>` | Reserved; exit 2 saying the version it comes in |
 | `--open <file>` | Hands the file to `Jourfin.Desktop` next to the command (`JOURFIN_DESKTOP` overrides the path) |
 
 Global options: `--lang en|de` (or `JOURFIN_LANG`), `--quiet`, `--verbose`, `--json`. Data goes to standard

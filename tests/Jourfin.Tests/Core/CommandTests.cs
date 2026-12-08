@@ -161,6 +161,8 @@ public sealed class CommandTests
             (Start with { Productions = [] }, new SplitChapter(kyoto, 0, IdOf<Chapter>(990), "Arashiyama", [])),
             (Start, new ConfirmChapter(kyoto)),
             (Start, new SetProductionPages(book, [.. Start.Productions[0].Pages.Reverse()])),
+            (Start, new UpdateMedia(IdOf<MediaItem>(10), "Fushimi Inari Taisha at dawn", "Orange gates up a hill", 4, ["shrine", "kyoto"])),
+            (Start, new UpdateProduction(Start.Productions[0] with { Title = "Spring in Japan 2027", BleedMm = 5 })),
             (Start, new CommandGroup("Command.Rebuild", [new SetProjectTitle("Japan"), new RenameChapter(nara, "Deer of Nara")])),
             (Start, new ReplacePage(Start.Productions[0].Pages[0] with { Template = "jourfin.pages.photos", Elements = [.. Start.Productions[0].Pages[0].Elements.Skip(1)] })),
             (Start, new SetEmbeddedTemplates([new EmbeddedTemplate("jourfin.pages.text", [new TemplateFile("template.yaml", "id: jourfin.pages.text\nkind: page\n")])])),
